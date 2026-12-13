@@ -61,15 +61,6 @@ app.get('/api/v1/health', (req, res) => {
 });
 
 
-// 6. Test Error Route
-app.get('/api/v1/test-error', (req, res, next) => {
-    const error = new Error('This is a test error');
-
-    error.statusCode = HTTP_STATUS.BAD_REQUEST;
-
-    next(error);
-});
-
 
 // Not Found Middleware
 app.use(notFoundMiddleware);
