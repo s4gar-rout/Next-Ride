@@ -1,47 +1,81 @@
-import express from 'express';
-import cors from "cors";
-import helmet from "helmet";
-import cookieParser from "cookie-parser";
-import { rateLimit } from "express-rate-limit";
 
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { rateLimit } from 'express-rate-limit';
+
+// Custom Middleware
+import { errorMiddleware } from './src/middlewares/error.middleware.js';
+
+// Constants
+import { HTTP_STATUS } from './src/constants/httpStatus.js';
+
+// Response Utility
+import { sendResponse } from './src/utils/ApiResponse.js';
+
+// Import Not Found Middleware
+import { notFoundMiddleware } from './src/middlewares/notFound.middleware.js';
 
 const app = express();
-// Middlewares
+
+
+// 1. Basic Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Cookie Parser
 app.use(cookieParser());
 
-// CORS configuration
+
+// 2. CORS Configuration
 app.use(cors({
-    origin: ['http://localhost:3000', 'https://nextride.vercel.app'],
+    origin: [
+        'http://localhost:3000',
+        'https://nextride.vercel.app'
+    ],
     credentials: true
 }));
 
-// Security Middlewares
+
+// 3. Security Middleware
 app.use(helmet());
 
-// Rate Limiting
+
+// 4. Rate Limiting
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 100,
-    standardHeaders: "draft-8",
+    standardHeaders: 'draft-8',
     legacyHeaders: false
 });
 
-// Apply the rate limiting middleware to all requests
-app.use("/api",limiter);
+app.use('/api', limiter);
 
 
-//Health Check Route
-app.get("/api/v1/health", (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "NEXTRIDE API is running!"
-    });
+// 5. Health Check Route
+app.get('/api/v1/health', (req, res) => {
+    sendResponse(
+        res,
+        HTTP_STATUS.OK,
+        'NEXTRIDE API is running!'
+    );
 });
 
-// Importing Routes
+
+// 6. Test Error Route
+app.get('/api/v1/test-error', (req, res, next) => {
+    const error = new Error('This is a test error');
+
+    error.statusCode = HTTP_STATUS.BAD_REQUEST;
+
+    next(error);
+});
+
+
+// Not Found Middleware
+app.use(notFoundMiddleware);
+
+// 7. Global Error Middleware (Always Last)
+app.use(errorMiddleware);
+
 
 export default app;
