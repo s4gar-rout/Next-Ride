@@ -1,7 +1,15 @@
 import { Router } from 'express';
-import { registerValidator,loginValidator } from '../validators/auth.validators.js';
+import { 
+    registerValidator,
+    loginValidator } from '../validators/auth.validators.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { registerUser,loginUser,getMe} from '../controllers/auth.controllers.js';
+import { 
+    registerUser,
+    loginUser, 
+    getMe, 
+    refreshAccessToken,
+    logoutUser
+ } from '../controllers/auth.controllers.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 
 const router = Router();
@@ -26,6 +34,18 @@ router.get(
     verifyToken,
     getMe
 );
+
+
+router.post(
+    '/refresh-token', 
+    refreshAccessToken
+);
+
+
+router.post(
+    '/logout',
+    logoutUser
+)
 
 
 

@@ -1,6 +1,7 @@
 
 import jwt from 'jsonwebtoken';
 import { configs } from '../config/env.js';
+import crypto from 'crypto';
 
 export const generateAccessToken = (user) => {
     return jwt.sign(
@@ -26,3 +27,8 @@ export const generateRefreshToken = (user) => {
         }
     );
 };
+
+
+export const hashRefreshToken=(token)=>{
+    return crypto.createHash('sha256').update(token).digest('hex');
+}
