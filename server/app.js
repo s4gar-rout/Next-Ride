@@ -60,6 +60,11 @@ app.get('/api/v1/health', (req, res) => {
     );
 });
 
+// 6. Routes
+import authRoutes from './src/routes/auth.routes.js';
+
+app.use('/api/v1/auth', authRoutes);
+
 
 
 // Not Found Middleware
@@ -67,6 +72,10 @@ app.use(notFoundMiddleware);
 
 // 7. Global Error Middleware (Always Last)
 app.use(errorMiddleware);
+
+
+
+
 
 
 export default app;
