@@ -78,7 +78,7 @@ export const registerUser = async (req, res, next) => {
                     phone: user.phone,
                     role: user.role
                 },
-             
+
             }
         );
 
@@ -144,7 +144,7 @@ export const loginUser = async (req, res, next) => {
                     phone: user.phone,
                     role: user.role
                 },
-        
+
             }
         );
 
@@ -152,3 +152,33 @@ export const loginUser = async (req, res, next) => {
         next(error);
     }
 };
+
+
+//GetMe
+
+export const getMe = async (req, res, next) => {
+
+    try {
+        //
+        const user = await User.findById(req.user.id);
+        if (!user) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'User not found'
+            );
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'User profile fetched successfully',
+            { id: user._id, name: user.name, email: user.email, phone: user.phone, role: user.role }
+        );
+
+    } catch (error) {
+        next(error);
+
+    }
+
+}
