@@ -44,6 +44,16 @@ const userSchema = new mongoose.Schema(
         refreshTokenHash: {
             type: String,
             select: false
+        },
+        profileImage: {
+            url: {
+                type: String,
+                default: null
+            },
+            fileId: {
+                type: String,
+                default: null
+            }
         }
     },
     {

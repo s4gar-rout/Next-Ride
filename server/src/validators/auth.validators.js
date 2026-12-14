@@ -34,3 +34,37 @@ export const loginValidator = [
         .withMessage('Password is required')
 ];
 
+
+
+
+export const changePasswordValidator = [
+    body('currentPassword')
+        .notEmpty()
+        .withMessage('Current password is required'),
+
+    body('newPassword')
+        .isLength({ min: 8 })
+        .withMessage('New password must be at least 8 characters')
+];
+
+
+export const updateProfileValidator = [
+    body('name')
+        .optional()
+        .trim()
+        .isLength({ min: 2, max: 50 })
+        .withMessage('Name must be 2 to 50 characters'),
+
+    body('email')
+        .optional()
+        .trim()
+        .isEmail()
+        .withMessage('Enter a valid email')
+        .normalizeEmail(),
+
+    body('phone')
+        .optional()
+        .trim()
+        .matches(/^[6-9]\d{9}$/)
+        .withMessage('Enter a valid Indian phone number')
+];

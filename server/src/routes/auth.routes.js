@@ -1,16 +1,23 @@
 import { Router } from 'express';
 import { 
     registerValidator,
-    loginValidator } from '../validators/auth.validators.js';
+    loginValidator,
+    changePasswordValidator,
+    updateProfileValidator
+ } from '../validators/auth.validators.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { 
     registerUser,
     loginUser, 
     getMe, 
     refreshAccessToken,
-    logoutUser
+    logoutUser,
+    changePassword,
+    updateProfile
  } from '../controllers/auth.controllers.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
+import { uploadProfileImage } from '../middlewares/upload.middleware.js';
+
 
 const router = Router();
 
@@ -48,6 +55,22 @@ router.post(
 )
 
 
+router.patch(
+    '/change-password',
+    verifyToken,
+    changePasswordValidator,
+    validate,
+    changePassword
+);
+
+router.patch(
+    '/profile',
+    verifyToken,
+    uploadProfileImage,
+    updateProfileValidator,
+    validate,
+    updateProfile
+);
 
 
 export default router;

@@ -27,8 +27,10 @@
     "express-rate-limit": "^8.7.6",
     "express-validator": "^7.3.2",
     "helmet": "^9.0.0",
+    "imagekit": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.13.4"
+    "mongoose": "^9.13.4",
+    "multer": "^2.5.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

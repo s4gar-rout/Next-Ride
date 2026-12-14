@@ -14,6 +14,8 @@ import {
 } from '../utils/Token.Utils.js';
 
 
+import { uploadImage, deleteImage } from '../utils/imagekit.utils.js';
+
 // Cookie options
 const cookieOptions = {
     httpOnly: true,
@@ -274,8 +276,6 @@ export const refreshAccessToken = async (req, res, next) => {
 
 
 //Logout User
-
-
 export const logoutUser = async (req, res, next) => {
     try {
         // 1. Get refresh token from cookie
@@ -359,3 +359,175 @@ export const logoutUser = async (req, res, next) => {
     }
 
 }
+
+
+//Change Password
+
+export const changePassword = async (req, res, next) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+
+        // 1. Find logged-in user
+        const user = await User.findById(req.user.id)
+            .select('+password +refreshTokenHash');
+
+        if (!user) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'User not found'
+            );
+        }
+
+        // 2. Verify current password
+        const isPasswordValid = await user.comparePassword(
+            currentPassword
+        );
+
+        if (!isPasswordValid) {
+            return sendError(
+                res,
+                HTTP_STATUS.UNAUTHORIZED,
+                'Current password is incorrect'
+            );
+        }
+
+        // 3. Prevent reusing the same password
+        const isSamePassword = await user.comparePassword(
+            newPassword
+        );
+
+        if (isSamePassword) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'New password must be different from current password'
+            );
+        }
+
+        // 4. Update password
+        user.password = newPassword;
+
+        // 5. Revoke refresh session
+        user.refreshTokenHash = undefined;
+
+        // bcrypt pre-save hook will hash the new password
+        await user.save();
+
+        // 6. Clear authentication cookies
+        res.clearCookie('accessToken', cookieOptions);
+        res.clearCookie('refreshToken', cookieOptions);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Password changed successfully. Please login again.'
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+//
+
+export const updateProfile = async (req, res, next) => {
+    try {
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'User not found'
+            );
+        }
+
+        const { name, email, phone } = req.body;
+
+        // Check whether email is already used by another user
+        if (email && email !== user.email) {
+            const existingEmail = await User.findOne({
+                email,
+                _id: { $ne: user._id }
+            });
+
+            if (existingEmail) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.CONFLICT,
+                    'Email is already registered'
+                );
+            }
+        }
+
+        // Check whether phone is already used by another user
+        if (phone && phone !== user.phone) {
+            const existingPhone = await User.findOne({
+                phone,
+                _id: { $ne: user._id }
+            });
+
+            if (existingPhone) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.CONFLICT,
+                    'Phone number is already registered'
+                );
+            }
+        }
+
+        // Update text fields
+        if (name !== undefined) user.name = name;
+        if (email !== undefined) user.email = email;
+        if (phone !== undefined) user.phone = phone;
+
+        let newImage = null;
+        const oldImageFileId = user.profileImage?.fileId;
+
+        // Upload new profile image if provided
+        if (req.file) {
+            newImage = await uploadImage(req.file, user._id);
+
+            user.profileImage = {
+                url: newImage.url,
+                fileId: newImage.fileId
+            };
+        }
+
+        await user.save();
+
+        // Delete old image only after successful database save
+        if (newImage && oldImageFileId) {
+            try {
+                await deleteImage(oldImageFileId);
+            } catch (error) {
+                console.error('Old profile image deletion failed:', error);
+            }
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Profile updated successfully',
+            {
+                user: {
+                    id: user._id,
+                    name: user.name,
+                    email: user.email,
+                    phone: user.phone,
+                    role: user.role,
+                    profileImage: user.profileImage
+                }
+            }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
