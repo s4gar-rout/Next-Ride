@@ -21,3 +21,16 @@ export const registerValidator = [
 ];
 
 
+export const loginValidator = [
+    body('phone')
+        .trim()
+        .notEmpty()
+        .withMessage('Phone number is required')
+        .matches(/^[6-9]\d{9}$/)
+        .withMessage('Please enter a valid phone number'),
+
+    body('password')
+        .notEmpty()
+        .withMessage('Password is required')
+];
+
