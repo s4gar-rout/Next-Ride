@@ -57,4 +57,72 @@ export const createLocalPackage = async (req, res, next) => {
     }
 };
 
+export const getAllLocalPackages = async (req, res, next) => {
+    try {
+        const {
+            page = 1,
+            limit = 10,
+            car,
+            search
+        } = req.query;
+
+        const currentPage = Math.max(1, Number(page));
+        const pageLimit = Math.min(50, Math.max(1, Number(limit)));
+
+        const filter = {
+            isDeleted: false,
+            isActive: true
+        };
+
+        if (car) {
+            if (!mongoose.Types.ObjectId.isValid(car)) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Invalid car ID'
+                );
+            }
+
+            filter.car = car;
+        }
+
+        if (search) {
+            filter.packageName = {
+                $regex: search,
+                $options: 'i'
+            };
+        }
+
+        const [packages, totalPackages] = await Promise.all([
+            LocalPackage.find(filter)
+                .populate(
+                    'car',
+                    'brand model category registrationNumber images'
+                )
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * pageLimit)
+                .limit(pageLimit),
+
+            LocalPackage.countDocuments(filter)
+        ]);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Local packages fetched successfully',
+            {
+                packages,
+                pagination: {
+                    totalPackages,
+                    currentPage,
+                    totalPages: Math.ceil(totalPackages / pageLimit),
+                    limit: pageLimit
+                }
+            }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
 

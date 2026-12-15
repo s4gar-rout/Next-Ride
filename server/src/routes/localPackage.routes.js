@@ -1,7 +1,8 @@
 import express from 'express';
 
 import {
-    createLocalPackage
+    createLocalPackage,
+    getAllLocalPackages,
 } from '../controllers/localPackage.controller.js';
 
 import {
@@ -25,5 +26,9 @@ router.post(
     validate,
     createLocalPackage
 );
+
+
+
+router.get('/', getAllLocalPackages);
 
 export default router;
