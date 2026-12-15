@@ -3,6 +3,7 @@ import express from 'express';
 import {
     createLocalPackage,
     getAllLocalPackages,
+    getLocalPackageById,
 } from '../controllers/localPackage.controller.js';
 
 import {
@@ -30,5 +31,8 @@ router.post(
 
 
 router.get('/', getAllLocalPackages);
+
+
+router.get('/:id', getLocalPackageById);
 
 export default router;

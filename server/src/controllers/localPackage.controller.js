@@ -126,3 +126,63 @@ export const getAllLocalPackages = async (req, res, next) => {
     }
 };
 
+
+
+export const getLocalPackageById = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // Validate package ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid package ID'
+            );
+        }
+
+        // Find active, non-deleted package and populate car details
+        const localPackage = await LocalPackage.findOne({
+            _id: id,
+            isDeleted: false,
+            isActive: true
+        }).populate(
+            'car',
+            'brand model category registrationNumber images isAvailable isDeleted'
+        );
+
+        // Check package existence
+        if (!localPackage) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Local package not found'
+            );
+        }
+
+        // Check linked car existence and availability
+        if (
+            !localPackage.car ||
+            localPackage.car.isDeleted ||
+            !localPackage.car.isAvailable
+        ) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Car is currently unavailable'
+            );
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Local package fetched successfully',
+            localPackage
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
