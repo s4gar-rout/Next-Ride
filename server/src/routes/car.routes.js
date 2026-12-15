@@ -4,6 +4,7 @@ import {
     getAllCars,
     getCarById,
     updateCar,
+    deleteCar
 } from '../controllers/car.controllers.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 import { authorizeRoles } from '../middlewares/role.middleware.js';
@@ -41,6 +42,14 @@ router.patch(
     updateCarValidator,
     validate,
     updateCar
+);
+
+
+router.delete(
+    '/:id',
+    verifyToken,
+    authorizeRoles('admin'),
+    deleteCar
 );
 
 export default router;

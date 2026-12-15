@@ -357,4 +357,49 @@ export const updateCar = async (req, res, next) => {
     }
 };
 
+export const deleteCar = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // Validate car ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid car ID'
+            );
+        }
+
+        // Find car
+        const car = await Car.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!car) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Car not found'
+            );
+        }
+
+        // Soft delete
+        car.isDeleted = true;
+        car.isAvailable = false;
+
+        await car.save();
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Car deleted successfully',
+            null
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
 
