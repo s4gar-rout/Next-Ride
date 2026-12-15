@@ -4,10 +4,13 @@ import {
     createLocalPackage,
     getAllLocalPackages,
     getLocalPackageById,
+    updateLocalPackage,
+
 } from '../controllers/localPackage.controller.js';
 
 import {
-    createLocalPackageValidator
+    createLocalPackageValidator,
+    updateLocalPackageValidator,
 } from '../validators/localPackage.validators.js';
 
 import { validate } from '../middlewares/validate.middleware.js';
@@ -34,5 +37,15 @@ router.get('/', getAllLocalPackages);
 
 
 router.get('/:id', getLocalPackageById);
+
+
+router.patch(
+    '/:id',
+    verifyToken,
+    authorizeRoles('admin'),
+    updateLocalPackageValidator,
+    validate,
+    updateLocalPackage
+);
 
 export default router;

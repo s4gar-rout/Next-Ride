@@ -57,6 +57,7 @@ export const createLocalPackage = async (req, res, next) => {
     }
 };
 
+
 export const getAllLocalPackages = async (req, res, next) => {
     try {
         const {
@@ -127,7 +128,6 @@ export const getAllLocalPackages = async (req, res, next) => {
 };
 
 
-
 export const getLocalPackageById = async (req, res, next) => {
     try {
         const { id } = req.params;
@@ -178,6 +178,109 @@ export const getLocalPackageById = async (req, res, next) => {
             HTTP_STATUS.OK,
             'Local package fetched successfully',
             localPackage
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+export const updateLocalPackage = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        const {
+            car,
+            packageName,
+            durationHours,
+            includedKm,
+            basePrice,
+            extraKmRate,
+            extraHourRate
+        } = req.body;
+
+        // Validate package ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid package ID'
+            );
+        }
+
+        // Check package existence
+        const localPackage = await LocalPackage.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!localPackage) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Local package not found'
+            );
+        }
+
+        // Validate linked car if car ID is provided
+        if (car) {
+            const existingCar = await Car.findOne({
+                _id: car,
+                isDeleted: false,
+                isAvailable: true
+            });
+
+            if (!existingCar) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.NOT_FOUND,
+                    'Available car not found'
+                );
+            }
+
+            localPackage.car = car;
+        }
+
+        // Update only provided fields
+        if (packageName !== undefined) {
+            localPackage.packageName = packageName;
+        }
+
+        if (durationHours !== undefined) {
+            localPackage.durationHours = durationHours;
+        }
+
+        if (includedKm !== undefined) {
+            localPackage.includedKm = includedKm;
+        }
+
+        if (basePrice !== undefined) {
+            localPackage.basePrice = basePrice;
+        }
+
+        if (extraKmRate !== undefined) {
+            localPackage.extraKmRate = extraKmRate;
+        }
+
+        if (extraHourRate !== undefined) {
+            localPackage.extraHourRate = extraHourRate;
+        }
+
+        await localPackage.save();
+
+        // Return updated package with car details
+        const updatedPackage = await LocalPackage.findById(id)
+            .populate(
+                'car',
+                'brand model category registrationNumber images isAvailable isDeleted'
+            );
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Local package updated successfully',
+            updatedPackage
         );
 
     } catch (error) {
