@@ -227,3 +227,134 @@ export const getCarById = async (req, res, next) => {
 };
 
 
+export const updateCar = async (req, res, next) => {
+    let uploadedImages = [];
+
+    try {
+        const { id } = req.params;
+
+        // Validate car ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid car ID'
+            );
+        }
+
+        // Find existing car
+        const car = await Car.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!car) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Car not found'
+            );
+        }
+
+        const {
+            brand,
+            model,
+            category,
+            registrationNumber,
+            fuelType,
+            transmission,
+            seatingCapacity
+        } = req.body;
+
+        // Check duplicate registration number
+        if (registrationNumber) {
+            const normalizedRegistrationNumber =
+                registrationNumber.toUpperCase().trim();
+
+            const existingCar = await Car.findOne({
+                registrationNumber: normalizedRegistrationNumber,
+                _id: { $ne: id }
+            });
+
+            if (existingCar) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.CONFLICT,
+                    'Car with this registration number already exists'
+                );
+            }
+
+            car.registrationNumber = normalizedRegistrationNumber;
+        }
+
+        // Update basic fields
+        if (brand !== undefined) car.brand = brand;
+        if (model !== undefined) car.model = model;
+        if (category !== undefined) car.category = category;
+        if (fuelType !== undefined) car.fuelType = fuelType;
+        if (transmission !== undefined) car.transmission = transmission;
+        if (seatingCapacity !== undefined) {
+            car.seatingCapacity = Number(seatingCapacity);
+        }
+
+        // Update pricing
+        const oneWayPrice = req.body['pricing.oneWayPerKm'];
+        const roundTripPrice = req.body['pricing.roundTripPerKm'];
+
+        if (oneWayPrice !== undefined && oneWayPrice !== '') {
+            car.pricing.oneWayPerKm = Number(oneWayPrice);
+        }
+
+        if (roundTripPrice !== undefined && roundTripPrice !== '') {
+            car.pricing.roundTripPerKm = Number(roundTripPrice);
+        }
+
+        // Validate pricing
+        for (const price of [
+            car.pricing.oneWayPerKm,
+            car.pricing.roundTripPerKm
+        ]) {
+            if (price !== undefined && (!Number.isFinite(price) || price < 0)) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Pricing must contain valid non-negative numbers'
+                );
+            }
+        }
+
+        // Upload new images and append to existing images
+        if (req.files?.length > 0) {
+            if (car.images.length + req.files.length > 5) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Maximum 5 images are allowed per car'
+                );
+            }
+
+            uploadedImages = await uploadMultipleImages(req.files, car._id);
+            car.images.push(...uploadedImages);
+        }
+
+        await car.save();
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Car updated successfully',
+            car
+        );
+
+    } catch (error) {
+        if (uploadedImages.length > 0) {
+            await Promise.allSettled(
+                uploadedImages.map(image => deleteImage(image.fileId))
+            );
+        }
+
+        next(error);
+    }
+};
+
+

@@ -2,12 +2,13 @@ import { Router } from 'express';
 import { 
     createCar,
     getAllCars,
-    getCarById
+    getCarById,
+    updateCar,
 } from '../controllers/car.controllers.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 import { authorizeRoles } from '../middlewares/role.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { createCarValidator } from '../validators/car.validators.js';
+import { createCarValidator,updateCarValidator } from '../validators/car.validators.js';
 import { uploadCarImages } from '../middlewares/upload.middleware.js';
 
 const router = Router();
@@ -27,6 +28,19 @@ router.get(
     '/',
     getAllCars
 );
+
+
 router.get('/:id', getCarById);
+
+
+router.patch(
+    '/:id',
+    verifyToken,
+    authorizeRoles('admin'),
+    uploadCarImages,
+    updateCarValidator,
+    validate,
+    updateCar
+);
 
 export default router;
