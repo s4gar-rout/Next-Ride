@@ -63,9 +63,12 @@ app.get('/api/v1/health', (req, res) => {
 // 6. Routes
 import authRoutes from './src/routes/auth.routes.js';
 import carRoutes from './src/routes/car.routes.js';
+import localPackageRoutes from './src/routes/localPackage.routes.js';
+
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/cars', carRoutes);
+app.use('/api/v1/local-packages', localPackageRoutes);
 
 
 
