@@ -26,3 +26,4 @@ const upload = multer({
 });
 
 export const uploadProfileImage = upload.single('profileImage');
+export const uploadCarImages = upload.array('images', 5);

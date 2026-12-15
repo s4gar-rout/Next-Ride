@@ -23,3 +23,27 @@ export const deleteImage = async (fileId) => {
 
     return await imagekit.deleteFile(fileId);
 };
+
+
+
+
+export const uploadMultipleImages = async (files, carId) => {
+    const uploadedImages = await Promise.all(
+        files.map(async (file, index) => {
+            const extension = file.mimetype.split('/')[1];
+
+            const result = await imagekit.upload({
+                file: file.buffer,
+                fileName: `car-${carId}-${Date.now()}-${index}.${extension}`,
+                folder: '/nextride/cars'
+            });
+
+            return {
+                url: result.url,
+                fileId: result.fileId
+            };
+        })
+    );
+
+    return uploadedImages;
+};
