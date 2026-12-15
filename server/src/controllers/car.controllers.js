@@ -1,4 +1,4 @@
-
+import mongoose from 'mongoose';
 import Car from '../models/car.model.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
@@ -118,3 +118,112 @@ export const createCar = async (req, res, next) => {
         next(error);
     }
 };
+
+
+
+
+export const getAllCars = async (req, res, next) => {
+    try {
+        const {
+            page = 1,
+            limit = 10,
+            category,
+            fuelType,
+            seatingCapacity,
+            search
+        } = req.query;
+
+        const currentPage = Math.max(1, Number(page));
+        const pageLimit = Math.min(50, Math.max(1, Number(limit)));
+        const skip = (currentPage - 1) * pageLimit;
+
+        const filter = {
+            isDeleted: false,
+            isAvailable: true
+        };
+
+        if (category) filter.category = category;
+        if (fuelType) filter.fuelType = fuelType;
+
+        if (seatingCapacity) {
+            filter.seatingCapacity = Number(seatingCapacity);
+        }
+
+        if (search) {
+            filter.$or = [
+                { brand: { $regex: search, $options: 'i' } },
+                { model: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        const [cars, totalCars] = await Promise.all([
+            Car.find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(pageLimit),
+
+            Car.countDocuments(filter)
+        ]);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Cars fetched successfully',
+            {
+                cars,
+                pagination: {
+                    totalCars,
+                    currentPage,
+                    totalPages: Math.ceil(totalCars / pageLimit),
+                    limit: pageLimit
+                }
+            }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+export const getCarById = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // Validate MongoDB ObjectId
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid car ID'
+            );
+        }
+
+        // Find car
+        const car = await Car.findOne({
+            _id: id,
+            isDeleted: false,
+            isAvailable: true
+        });
+
+        if (!car) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Car not found'
+            );
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Car fetched successfully',
+            car
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+

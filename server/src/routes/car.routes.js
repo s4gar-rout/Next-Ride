@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { createCar } from '../controllers/car.controllers.js';
+import { 
+    createCar,
+    getAllCars,
+    getCarById
+} from '../controllers/car.controllers.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 import { authorizeRoles } from '../middlewares/role.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
@@ -18,5 +22,11 @@ router.post(
     validate,
     createCar
 );
+
+router.get(
+    '/',
+    getAllCars
+);
+router.get('/:id', getCarById);
 
 export default router;
