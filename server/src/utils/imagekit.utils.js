@@ -47,3 +47,30 @@ export const uploadMultipleImages = async (files, carId) => {
 
     return uploadedImages;
 };
+
+
+
+
+export const uploadMultipleTourPackageImages = async (
+    files,
+    tourPackageId
+) => {
+    const uploadedImages = await Promise.all(
+        files.map(async (file, index) => {
+            const extension = file.mimetype.split('/')[1];
+
+            const result = await imagekit.upload({
+                file: file.buffer,
+                fileName: `tour-package-${tourPackageId}-${Date.now()}-${index}.${extension}`,
+                folder: '/nextride/tour-packages'
+            });
+
+            return {
+                url: result.url,
+                fileId: result.fileId
+            };
+        })
+    );
+
+    return uploadedImages;
+};
