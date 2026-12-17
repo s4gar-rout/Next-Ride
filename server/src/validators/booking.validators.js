@@ -43,3 +43,11 @@ export const createBookingValidator = [
         .isMobilePhone('en-IN')
         .withMessage('Enter a valid Indian mobile number')
 ];
+
+
+
+export const updateBookingStatusValidator = [
+    body('status')
+        .isIn(['confirmed', 'rejected', 'completed'])
+        .withMessage('Invalid booking status')
+];

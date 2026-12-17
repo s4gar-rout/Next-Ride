@@ -320,3 +320,74 @@ export const getAllBookings = async (req, res, next) => {
         next(error);
     }
 };
+
+
+
+export const updateBookingStatus = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        // 1. Validate booking ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid booking ID'
+            );
+        }
+
+        // 2. Find booking
+        const booking = await Booking.findById(id);
+
+        if (!booking) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Booking not found'
+            );
+        }
+
+        // 3. Check current booking status
+        if (['cancelled', 'rejected', 'completed'].includes(booking.status)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                `Cannot update a ${booking.status} booking`
+            );
+        }
+
+        // 4. Check car availability before confirmation
+        if (status === 'confirmed') {
+            const overlappingBooking = await Booking.findOne({
+                _id: { $ne: booking._id },
+                car: booking.car,
+                status: 'confirmed',
+                startDate: { $lt: booking.endDate },
+                endDate: { $gt: booking.startDate }
+            });
+
+            if (overlappingBooking) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.CONFLICT,
+                    'Car is already confirmed for another booking during these dates'
+                );
+            }
+        }
+
+        // 5. Update booking status
+        booking.status = status;
+        await booking.save();
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Booking status updated successfully',
+            booking
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
