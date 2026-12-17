@@ -252,3 +252,71 @@ export const cancelBooking = async (req, res, next) => {
     }
 };
 
+
+
+export const getAllBookings = async (req, res, next) => {
+    try {
+        const {
+            page = 1,
+            limit = 10,
+            status
+        } = req.query;
+
+        const currentPage = Math.max(1, Number(page) || 1);
+        const pageLimit = Math.min(
+            50,
+            Math.max(1, Number(limit) || 10)
+        );
+
+        const filter = {};
+
+        if (status) {
+            const allowedStatuses = [
+                'pending',
+                'confirmed',
+                'rejected',
+                'cancelled',
+                'completed'
+            ];
+
+            if (!allowedStatuses.includes(status)) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Invalid booking status'
+                );
+            }
+
+            filter.status = status;
+        }
+
+        const [bookings, totalBookings] = await Promise.all([
+            Booking.find(filter)
+                .populate('user', 'name email phone')
+                .populate('car')
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * pageLimit)
+                .limit(pageLimit),
+
+            Booking.countDocuments(filter)
+        ]);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'All bookings fetched successfully',
+            {
+                bookings,
+                pagination: {
+                    totalBookings,
+                    currentPage,
+                    totalPages: Math.ceil(totalBookings / pageLimit),
+                    limit: pageLimit
+                }
+            }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};

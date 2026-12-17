@@ -1,11 +1,11 @@
 
 import { Router } from 'express';
 
-import { createBooking,getMyBookings,getBookingById,cancelBooking } from '../controllers/booking.controller.js';
+import { createBooking,getMyBookings,getBookingById,cancelBooking,getAllBookings } from '../controllers/booking.controller.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 import { createBookingValidator } from '../validators/booking.validators.js';
 import { validate } from '../middlewares/validate.middleware.js';
-
+import { authorizeRoles } from '../middlewares/role.middleware.js';
 const router = Router();
 
 router.post(
@@ -35,6 +35,15 @@ router.patch(
     '/:id/cancel',
     verifyToken,
     cancelBooking
+);
+
+
+
+router.get(
+    '/',
+    verifyToken,
+    authorizeRoles('admin'),
+    getAllBookings
 );
 
 export default router;
