@@ -43,4 +43,4 @@ router.delete(
     authorizeRoles('admin'),
     deleteTourPackage
 );
-export default router;
+export default router;  

@@ -65,12 +65,13 @@ import authRoutes from './src/routes/auth.routes.js';
 import carRoutes from './src/routes/car.routes.js';
 import localPackageRoutes from './src/routes/localPackage.routes.js';
 import tourPackageRoutes from './src/routes/tourPackage.routes.js';
+import bookingRoutes from './src/routes/booking.routes.js';
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/cars', carRoutes);
 app.use('/api/v1/local-packages', localPackageRoutes);
 app.use('/api/v1/tour-packages', tourPackageRoutes);
-
+app.use('/api/v1/bookings', bookingRoutes);
 
 // Not Found Middleware
 app.use(notFoundMiddleware);
