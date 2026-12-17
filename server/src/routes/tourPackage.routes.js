@@ -1,6 +1,6 @@
 
 import express from 'express';
-import { createTourPackage,getAllTourPackages } from '../controllers/tourPackage.controller.js';
+import { createTourPackage,getAllTourPackages,getTourPackageById } from '../controllers/tourPackage.controller.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 import { authorizeRoles } from '../middlewares/role.middleware.js';
 import { uploadTourPackageImage } from '../middlewares/upload.middleware.js';
@@ -23,5 +23,7 @@ router.post(
 
 
 router.get('/', getAllTourPackages);
+
+router.get('/:id', getTourPackageById);
 
 export default router;

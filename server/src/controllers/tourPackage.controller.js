@@ -1,9 +1,9 @@
-
+import mongoose from 'mongoose';
 import TourPackage from '../models/tourPackage.model.js';
 import imagekit from '../config/imagekit.js';
-
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
+import { sendError } from '../utils/ApiError.js';
 
 export const createTourPackage = async (req, res, next) => {
     let uploadedFileId = null;
@@ -115,6 +115,47 @@ export const getAllTourPackages = async (req, res, next) => {
                     limit: pageLimit
                 }
             }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const getTourPackageById = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // Validate package ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid tour package ID'
+            );
+        }
+
+        // Find package
+        const tourPackage = await TourPackage.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!tourPackage) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Tour package not found'
+            );
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Tour package fetched successfully',
+            tourPackage
         );
 
     } catch (error) {
