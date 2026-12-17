@@ -162,3 +162,110 @@ export const getTourPackageById = async (req, res, next) => {
         next(error);
     }
 };
+
+
+
+export const updateTourPackage = async (req, res, next) => {
+    let uploadedFileId = null;
+
+    try {
+        const { id } = req.params;
+
+        // Validate package ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid tour package ID'
+            );
+        }
+
+        // Find existing package
+        const tourPackage = await TourPackage.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!tourPackage) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Tour package not found'
+            );
+        }
+
+        // Update provided fields
+        const {
+            packageName,
+            destination,
+            description,
+            duration,
+            price
+        } = req.body;
+
+        if (packageName !== undefined) {
+            tourPackage.packageName = packageName;
+        }
+
+        if (destination !== undefined) {
+            tourPackage.destination = destination;
+        }
+
+        if (description !== undefined) {
+            tourPackage.description = description;
+        }
+
+        if (duration !== undefined) {
+            tourPackage.duration = duration;
+        }
+
+        if (price !== undefined) {
+            tourPackage.price = Number(price);
+        }
+
+        // Upload new image if provided
+        if (req.file) {
+            const extension = req.file.mimetype.split('/')[1];
+
+            const result = await imagekit.upload({
+                file: req.file.buffer,
+                fileName: `tour-package-${Date.now()}.${extension}`,
+                folder: '/nextride/tour-packages'
+            });
+
+            uploadedFileId = result.fileId;
+
+            // Delete old image after successful upload
+            const oldFileId = tourPackage.image.fileId;
+
+            tourPackage.image = {
+                url: result.url,
+                fileId: result.fileId
+            };
+
+            await tourPackage.save();
+
+            if (oldFileId) {
+                await imagekit.deleteFile(oldFileId).catch(() => { });
+            }
+        } else {
+            await tourPackage.save();
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Tour package updated successfully',
+            tourPackage
+        );
+
+    } catch (error) {
+
+        // Cleanup newly uploaded image if update fails
+        if (uploadedFileId) {
+            await imagekit.deleteFile(uploadedFileId).catch(() => { });
+        }
+
+        next(error);
+    }
+};
