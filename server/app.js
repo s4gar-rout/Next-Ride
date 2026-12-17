@@ -64,12 +64,12 @@ app.get('/api/v1/health', (req, res) => {
 import authRoutes from './src/routes/auth.routes.js';
 import carRoutes from './src/routes/car.routes.js';
 import localPackageRoutes from './src/routes/localPackage.routes.js';
-
+import tourPackageRoutes from './src/routes/tourPackage.routes.js';
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/cars', carRoutes);
 app.use('/api/v1/local-packages', localPackageRoutes);
-
+app.use('/api/v1/tour-packages', tourPackageRoutes);
 
 
 // Not Found Middleware
