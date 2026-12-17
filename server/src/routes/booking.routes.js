@@ -1,7 +1,7 @@
 
 import { Router } from 'express';
 
-import { createBooking } from '../controllers/booking.controller.js';
+import { createBooking,getMyBookings } from '../controllers/booking.controller.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 import { createBookingValidator } from '../validators/booking.validators.js';
 import { validate } from '../middlewares/validate.middleware.js';
@@ -14,6 +14,13 @@ router.post(
     createBookingValidator,
     validate,
     createBooking
+);
+
+
+router.get(
+    '/my-bookings',
+    verifyToken,
+    getMyBookings
 );
 
 export default router;

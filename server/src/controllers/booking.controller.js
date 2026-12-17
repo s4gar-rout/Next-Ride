@@ -107,3 +107,57 @@ export const createBooking = async (req, res, next) => {
         next(error);
     }
 };
+
+
+export const getMyBookings = async (req, res, next) => {
+    try {
+        const {
+            page = 1,
+            limit = 10,
+            status
+        } = req.query;
+
+        const currentPage = Math.max(1, Number(page) || 1);
+        const pageLimit = Math.min(
+            50,
+            Math.max(1, Number(limit) || 10)
+        );
+
+        const filter = {
+            user: req.user.id
+        };
+
+        if (status) {
+            filter.status = status;
+        }
+
+        const [bookings, totalBookings] = await Promise.all([
+            Booking.find(filter)
+                .populate('car')
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * pageLimit)
+                .limit(pageLimit),
+
+            Booking.countDocuments(filter)
+        ]);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Your bookings fetched successfully',
+            {
+                bookings,
+                pagination: {
+                    totalBookings,
+                    currentPage,
+                    totalPages: Math.ceil(totalBookings / pageLimit),
+                    limit: pageLimit
+                }
+            }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
