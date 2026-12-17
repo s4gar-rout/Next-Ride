@@ -1,0 +1,393 @@
+import mongoose from 'mongoose';
+import Booking from '../models/booking.model.js';
+import Car from '../models/car.model.js';
+
+import { HTTP_STATUS } from '../constants/httpStatus.js';
+import { sendResponse } from '../utils/ApiResponse.js';
+import { sendError } from '../utils/ApiError.js';
+
+
+
+export const createBooking = async (req, res, next) => {
+    try {
+        const {
+            car: carId,
+            tripType,
+            pickupLocation,
+            dropLocation,
+            startDate,
+            endDate,
+            totalKm,
+            phone
+        } = req.body;
+
+        // 1. Find selected car
+        const car = await Car.findOne({
+            _id: carId,
+            isDeleted: false
+        });
+
+        if (!car) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Car not found'
+            );
+        }
+
+        // 2. Check car availability
+        if (!car.isAvailable) {
+            return sendError(
+                res,
+                HTTP_STATUS.CONFLICT,
+                'Car is currently unavailable'
+            );
+        }
+
+        // 3. Get price according to trip type
+        const pricePerKm =
+            tripType === 'one-way'
+                ? car.pricing.oneWayPerKm
+                : car.pricing.roundTripPerKm;
+
+        if (typeof pricePerKm !== 'number') {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Pricing not available for this trip type'
+            );
+        }
+
+        // 4. Calculate total price on backend
+        const totalPrice = Number(
+            (Number(totalKm) * pricePerKm).toFixed(2)
+        );
+
+        // 5. Check overlapping active bookings
+        const overlappingBooking = await Booking.findOne({
+            car: carId,
+            status: { $in: ['pending', 'confirmed'] },
+            startDate: { $lt: new Date(endDate) },
+            endDate: { $gt: new Date(startDate) }
+        });
+
+        if (overlappingBooking) {
+            return sendError(
+                res,
+                HTTP_STATUS.CONFLICT,
+                'Car is already booked for the selected dates'
+            );
+        }
+
+        // 6. Create booking
+        const booking = await Booking.create({
+            user: req.user.id,
+            car: carId,
+            tripType,
+            pickupLocation,
+            dropLocation,
+            startDate,
+            endDate,
+            totalKm: Number(totalKm),
+            pricePerKm,
+            totalPrice,
+            phone,
+            status: 'pending'
+        });
+
+        // 7. Send response
+        return sendResponse(
+            res,
+            HTTP_STATUS.CREATED,
+            'Booking request created successfully',
+            booking
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+export const getMyBookings = async (req, res, next) => {
+    try {
+        const {
+            page = 1,
+            limit = 10,
+            status
+        } = req.query;
+
+        const currentPage = Math.max(1, Number(page) || 1);
+        const pageLimit = Math.min(
+            50,
+            Math.max(1, Number(limit) || 10)
+        );
+
+        const filter = {
+            user: req.user.id
+        };
+
+        if (status) {
+            filter.status = status;
+        }
+
+        const [bookings, totalBookings] = await Promise.all([
+            Booking.find(filter)
+                .populate('car')
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * pageLimit)
+                .limit(pageLimit),
+
+            Booking.countDocuments(filter)
+        ]);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Your bookings fetched successfully',
+            {
+                bookings,
+                pagination: {
+                    totalBookings,
+                    currentPage,
+                    totalPages: Math.ceil(totalBookings / pageLimit),
+                    limit: pageLimit
+                }
+            }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const getBookingById = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // Validate MongoDB ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid booking ID'
+            );
+        }
+
+        // Find booking belonging to logged-in user
+        const booking = await Booking.findOne({
+            _id: id,
+            user: req.user.id
+        }).populate('car');
+
+        if (!booking) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Booking not found'
+            );
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Booking details fetched successfully',
+            booking
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const cancelBooking = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid booking ID'
+            );
+        }
+
+        const booking = await Booking.findOne({
+            _id: id,
+            user: req.user.id
+        });
+
+        if (!booking) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Booking not found'
+            );
+        }
+
+        if (!['pending', 'confirmed'].includes(booking.status)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                `Booking cannot be cancelled because its status is ${booking.status}`
+            );
+        }
+
+        booking.status = 'cancelled';
+        await booking.save();
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Booking cancelled successfully',
+            booking
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const getAllBookings = async (req, res, next) => {
+    try {
+        const {
+            page = 1,
+            limit = 10,
+            status
+        } = req.query;
+
+        const currentPage = Math.max(1, Number(page) || 1);
+        const pageLimit = Math.min(
+            50,
+            Math.max(1, Number(limit) || 10)
+        );
+
+        const filter = {};
+
+        if (status) {
+            const allowedStatuses = [
+                'pending',
+                'confirmed',
+                'rejected',
+                'cancelled',
+                'completed'
+            ];
+
+            if (!allowedStatuses.includes(status)) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Invalid booking status'
+                );
+            }
+
+            filter.status = status;
+        }
+
+        const [bookings, totalBookings] = await Promise.all([
+            Booking.find(filter)
+                .populate('user', 'name email phone')
+                .populate('car')
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * pageLimit)
+                .limit(pageLimit),
+
+            Booking.countDocuments(filter)
+        ]);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'All bookings fetched successfully',
+            {
+                bookings,
+                pagination: {
+                    totalBookings,
+                    currentPage,
+                    totalPages: Math.ceil(totalBookings / pageLimit),
+                    limit: pageLimit
+                }
+            }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const updateBookingStatus = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        // 1. Validate booking ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid booking ID'
+            );
+        }
+
+        // 2. Find booking
+        const booking = await Booking.findById(id);
+
+        if (!booking) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Booking not found'
+            );
+        }
+
+        // 3. Check current booking status
+        if (['cancelled', 'rejected', 'completed'].includes(booking.status)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                `Cannot update a ${booking.status} booking`
+            );
+        }
+
+        // 4. Check car availability before confirmation
+        if (status === 'confirmed') {
+            const overlappingBooking = await Booking.findOne({
+                _id: { $ne: booking._id },
+                car: booking.car,
+                status: 'confirmed',
+                startDate: { $lt: booking.endDate },
+                endDate: { $gt: booking.startDate }
+            });
+
+            if (overlappingBooking) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.CONFLICT,
+                    'Car is already confirmed for another booking during these dates'
+                );
+            }
+        }
+
+        // 5. Update booking status
+        booking.status = status;
+        await booking.save();
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Booking status updated successfully',
+            booking
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
