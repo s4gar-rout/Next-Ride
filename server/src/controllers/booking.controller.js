@@ -161,3 +161,44 @@ export const getMyBookings = async (req, res, next) => {
     }
 };
 
+
+
+export const getBookingById = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // Validate MongoDB ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid booking ID'
+            );
+        }
+
+        // Find booking belonging to logged-in user
+        const booking = await Booking.findOne({
+            _id: id,
+            user: req.user.id
+        }).populate('car');
+
+        if (!booking) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Booking not found'
+            );
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Booking details fetched successfully',
+            booking
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
