@@ -66,3 +66,58 @@ export const createTourPackage = async (req, res, next) => {
         next(error);
     }
 };
+
+
+
+export const getAllTourPackages = async (req, res, next) => {
+    try {
+        const {
+            page = 1,
+            limit = 10,
+            search
+        } = req.query;
+
+        const currentPage = Math.max(1, Number(page) || 1);
+        const pageLimit = Math.min(50, Math.max(1, Number(limit) || 10));
+
+        // Only show non-deleted packages
+        const filter = {
+            isDeleted: false
+        };
+
+        // Search by package name or destination
+        if (search) {
+            filter.$or = [
+                { packageName: { $regex: search, $options: 'i' } },
+                { destination: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        const [packages, totalPackages] = await Promise.all([
+            TourPackage.find(filter)
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * pageLimit)
+                .limit(pageLimit),
+
+            TourPackage.countDocuments(filter)
+        ]);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Tour packages fetched successfully',
+            {
+                packages,
+                pagination: {
+                    totalPackages,
+                    currentPage,
+                    totalPages: Math.ceil(totalPackages / pageLimit),
+                    limit: pageLimit
+                }
+            }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
