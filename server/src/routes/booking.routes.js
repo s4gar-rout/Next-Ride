@@ -1,7 +1,7 @@
 
 import { Router } from 'express';
 
-import { createBooking,getMyBookings,getBookingById } from '../controllers/booking.controller.js';
+import { createBooking,getMyBookings,getBookingById,cancelBooking } from '../controllers/booking.controller.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 import { createBookingValidator } from '../validators/booking.validators.js';
 import { validate } from '../middlewares/validate.middleware.js';
@@ -28,6 +28,13 @@ router.get(
     '/:id',
     verifyToken,
     getBookingById
+);
+
+
+router.patch(
+    '/:id/cancel',
+    verifyToken,
+    cancelBooking
 );
 
 export default router;

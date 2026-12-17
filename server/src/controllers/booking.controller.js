@@ -202,3 +202,53 @@ export const getBookingById = async (req, res, next) => {
     }
 };
 
+
+
+export const cancelBooking = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid booking ID'
+            );
+        }
+
+        const booking = await Booking.findOne({
+            _id: id,
+            user: req.user.id
+        });
+
+        if (!booking) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Booking not found'
+            );
+        }
+
+        if (!['pending', 'confirmed'].includes(booking.status)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                `Booking cannot be cancelled because its status is ${booking.status}`
+            );
+        }
+
+        booking.status = 'cancelled';
+        await booking.save();
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Booking cancelled successfully',
+            booking
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
