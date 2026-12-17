@@ -269,3 +269,48 @@ export const updateTourPackage = async (req, res, next) => {
         next(error);
     }
 };
+
+
+
+export const deleteTourPackage = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // Validate package ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid tour package ID'
+            );
+        }
+
+        // Find active package
+        const tourPackage = await TourPackage.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!tourPackage) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Tour package not found'
+            );
+        }
+
+        // Soft delete
+        tourPackage.isDeleted = true;
+        await tourPackage.save();
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Tour package deleted successfully',
+            null
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};

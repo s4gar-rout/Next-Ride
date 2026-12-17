@@ -1,6 +1,6 @@
 
 import express from 'express';
-import { createTourPackage,getAllTourPackages,getTourPackageById,updateTourPackage } from '../controllers/tourPackage.controller.js';
+import { createTourPackage,getAllTourPackages,getTourPackageById,updateTourPackage ,deleteTourPackage} from '../controllers/tourPackage.controller.js';
 import { verifyToken } from '../middlewares/auth.middlewares.js';
 import { authorizeRoles } from '../middlewares/role.middleware.js';
 import { uploadTourPackageImage } from '../middlewares/upload.middleware.js';
@@ -36,4 +36,11 @@ router.patch(
     updateTourPackage
 );
 
+
+router.delete(
+    '/:id',
+    verifyToken,
+    authorizeRoles('admin'),
+    deleteTourPackage
+);
 export default router;
