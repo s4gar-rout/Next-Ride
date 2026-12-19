@@ -12,6 +12,7 @@ import {
     notifyBookingConfirmed,
     notifyBookingRejected,
     notifyBookingCompleted,
+    notifyBookingCancelled
 } from '../services/bookingNotification.service.js';
 export const createBooking = async (req, res, next) => {
     try {
@@ -247,6 +248,8 @@ export const cancelBooking = async (req, res, next) => {
 
         booking.status = 'cancelled';
         await booking.save();
+        // Notify owner about booking cancellation
+        await notifyBookingCancelled(booking._id);
 
         return sendResponse(
             res,
