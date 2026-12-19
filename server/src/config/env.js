@@ -44,7 +44,13 @@ if (!process.env.IMAGEKIT_URL_ENDPOINT) {
     throw new Error("IMAGEKIT_URL_ENDPOINT is not defined in enviroment varriables")
 }
 
+if (!process.env.BREVO_API_KEY){
+    throw new Error("BREVO_API_KEY is not defined in enviroment varriables")
+}
 
+if(!process.env.BREVO_EMAIL){    
+    throw new Error("BREVO_SENDER_EMAIL is not defined in enviroment varriables")
+}
 
 export const configs={
     PORT: process.env.PORT,
@@ -59,5 +65,6 @@ export const configs={
     IMAGEKIT_PUBLIC_KEY: process.env.IMAGEKIT_PUBLIC_KEY,
     IMAGEKIT_PRIVATE_KEY: process.env.IMAGEKIT_PRIVATE_KEY,
     IMAGEKIT_URL_ENDPOINT: process.env.IMAGEKIT_URL_ENDPOINT,
-   
+    BREVO_API_KEY: process.env.BREVO_API_KEY,
+    BREVO_EMAIL: process.env.BREVO_EMAIL
 }
