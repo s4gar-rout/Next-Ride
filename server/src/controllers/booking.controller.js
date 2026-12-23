@@ -102,7 +102,7 @@ export const createBooking = async (req, res, next) => {
         });
 
         // 7. Send booking notification to owner
-        notifyNewBooking(booking._id);
+     void notifyNewBooking(booking._id);
 
         // 7. Send response
         return sendResponse(
