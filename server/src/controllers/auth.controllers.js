@@ -167,7 +167,6 @@ export const getMe = async (req, res, next) => {
 // Refresh Access Token
 export const refreshAccessToken = async (req, res, next) => {
     try {
-        // Get refresh token from cookie
         const refreshToken = req.cookies?.refreshToken;
 
         if (!refreshToken) {
@@ -178,33 +177,54 @@ export const refreshAccessToken = async (req, res, next) => {
             );
         }
 
-        // Verify refresh token
-        const decoded = jwt.verify(
-            refreshToken,
-            configs.REFRESH_TOKEN_SECRET
-        );
+        let decoded;
 
-        // Find user and stored refresh token hash
-        const user = await User.findById(decoded.id)
-            .select('+refreshTokenHash');
-
-        if (
-            !user ||
-            !user.isActive ||
-            !user.emailVerified ||
-            !user.refreshTokenHash
-        ) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid refresh token'
+        try {
+            decoded = jwt.verify(
+                refreshToken,
+                configs.REFRESH_TOKEN_SECRET
             );
+        } catch (error) {
+            if (
+                error.name === 'JsonWebTokenError' ||
+                error.name === 'TokenExpiredError' ||
+                error.name === 'NotBeforeError'
+            ) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.UNAUTHORIZED,
+                    'Invalid or expired refresh token'
+                );
+            }
+
+            throw error;
         }
 
-        // Compare refresh token hash
         const tokenHash = hashRefreshToken(refreshToken);
+        const newRefreshToken = generateRefreshToken({
+            _id: decoded.id
+        });
 
-        if (tokenHash !== user.refreshTokenHash) {
+        // Atomic comparison and rotation
+        const user = await User.findOneAndUpdate(
+            {
+                _id: decoded.id,
+                refreshTokenHash: tokenHash,
+                isActive: true,
+                emailVerified: true
+            },
+            {
+                $set: {
+                    refreshTokenHash: hashRefreshToken(newRefreshToken)
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select('_id role');
+
+        if (!user) {
             return sendError(
                 res,
                 HTTP_STATUS.UNAUTHORIZED,
@@ -212,17 +232,13 @@ export const refreshAccessToken = async (req, res, next) => {
             );
         }
 
-        // Generate new tokens
         const newAccessToken = generateAccessToken(user);
-        const newRefreshToken = generateRefreshToken(user);
 
-        // Rotate refresh token hash
-        user.refreshTokenHash = hashRefreshToken(newRefreshToken);
-
-        await user.save({ validateBeforeSave: false });
-
-        // Set new cookies
-        setAuthCookies(res, newAccessToken, newRefreshToken);
+        setAuthCookies(
+            res,
+            newAccessToken,
+            newRefreshToken
+        );
 
         return sendResponse(
             res,
@@ -231,17 +247,6 @@ export const refreshAccessToken = async (req, res, next) => {
         );
 
     } catch (error) {
-        if (
-            error.name === 'JsonWebTokenError' ||
-            error.name === 'TokenExpiredError'
-        ) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid or expired refresh token'
-            );
-        }
-
         next(error);
     }
 };
@@ -249,54 +254,44 @@ export const refreshAccessToken = async (req, res, next) => {
 // Logout User
 export const logoutUser = async (req, res, next) => {
     try {
-        // Get refresh token from cookie
         const refreshToken = req.cookies?.refreshToken;
 
-        if (!refreshToken) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Refresh token not found'
-            );
-        }
-
-        // Verify refresh token
-        const decoded = jwt.verify(
-            refreshToken,
-            configs.REFRESH_TOKEN_SECRET
-        );
-
-        // Find user
-        const user = await User.findById(decoded.id)
-            .select('+refreshTokenHash');
-
-        if (!user || !user.refreshTokenHash) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid refresh token'
-            );
-        }
-
-        // Compare refresh token hash
-        const tokenHash = hashRefreshToken(refreshToken);
-
-        if (tokenHash !== user.refreshTokenHash) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid or revoked refresh token'
-            );
-        }
-
-        // Remove refresh token hash
-        user.refreshTokenHash = undefined;
-
-        await user.save({ validateBeforeSave: false });
-
-        // Clear authentication cookies
+        // Always clear browser authentication cookies
         res.clearCookie('accessToken', cookieOptions);
         res.clearCookie('refreshToken', cookieOptions);
+
+        if (refreshToken) {
+            try {
+                const decoded = jwt.verify(
+                    refreshToken,
+                    configs.REFRESH_TOKEN_SECRET
+                );
+
+                const tokenHash = hashRefreshToken(refreshToken);
+
+                // Revoke only if this exact token is currently stored
+                await User.findOneAndUpdate(
+                    {
+                        _id: decoded.id,
+                        refreshTokenHash: tokenHash
+                    },
+                    {
+                        $unset: {
+                            refreshTokenHash: 1
+                        }
+                    }
+                );
+
+            } catch (error) {
+                if (
+                    error.name !== 'JsonWebTokenError' &&
+                    error.name !== 'TokenExpiredError' &&
+                    error.name !== 'NotBeforeError'
+                ) {
+                    throw error;
+                }
+            }
+        }
 
         return sendResponse(
             res,
@@ -305,17 +300,6 @@ export const logoutUser = async (req, res, next) => {
         );
 
     } catch (error) {
-        if (
-            error.name === 'JsonWebTokenError' ||
-            error.name === 'TokenExpiredError'
-        ) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid or expired refresh token'
-            );
-        }
-
         next(error);
     }
 };
