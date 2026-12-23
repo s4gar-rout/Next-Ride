@@ -5,7 +5,7 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
 
-import { generateOTP } from '../utils/otp.utils.js';
+import { generateOTP } from '../utils/Otp.utils.js';
 import { hashOTP, verifyOTP } from '../utils/crypto.utils.js';
 
 import {
@@ -33,7 +33,7 @@ import {
     generateAccessToken,
     generateRefreshToken,
     hashRefreshToken
-} from "../utils/token.utils.js";
+} from "../utils/Token.utils.js";
 
 
 // Cookie configuration
