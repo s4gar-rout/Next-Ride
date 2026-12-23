@@ -5,7 +5,7 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
 
-import { generateOTP } from '../utils/Otp.utils.js';
+import { generateOTP } from '../utils/otp.utils.js';
 import { hashOTP, verifyOTP } from '../utils/crypto.utils.js';
 
 import {
@@ -15,6 +15,8 @@ import {
     getOTPAttempts,
     canResendOTP,
     startResendCooldown,
+    resetOTPAttempts,
+    deleteOTPCode,
     deleteOTP,
     MAX_ATTEMPTS
 } from '../services/otp.service.js';
@@ -26,12 +28,12 @@ import {
 } from '../services/pendingAuth.service.js';
 
 import { sendOTPEmail } from '../services/email.service.js';
-
 import {
     generateAccessToken,
     generateRefreshToken,
-    hashRefreshToken
-} from '../utils/Token.Utils.js';
+      hashRefreshToken
+} from "../utils/token.utils.js";
+
 
 // Cookie configuration
 const cookieOptions = {
@@ -60,7 +62,6 @@ export const registerUser = async (req, res, next) => {
 
         const normalizedEmail = email.toLowerCase().trim();
 
-        // Check existing user
         const existingUser = await User.findOne({
             $or: [
                 { email: normalizedEmail },
@@ -76,22 +77,19 @@ export const registerUser = async (req, res, next) => {
             );
         }
 
-        // Check resend cooldown
         const allowed = await canResendOTP(normalizedEmail);
 
         if (!allowed) {
             return sendError(
                 res,
-                HTTP_STATUS.CONFLICT,
+                HTTP_STATUS.TOO_MANY_REQUESTS,
                 'Please wait 60 seconds before requesting another OTP'
             );
         }
 
-        // Generate and hash OTP
         const otp = generateOTP();
         const otpHash = hashOTP(otp);
 
-        // Store pending registration data
         await storePendingRegistration({
             name,
             email: normalizedEmail,
@@ -99,21 +97,14 @@ export const registerUser = async (req, res, next) => {
             phone
         });
 
-        // Store hashed OTP in Redis
         await storeOTP(normalizedEmail, otpHash);
 
         try {
-            // Send original OTP through Brevo
             await sendOTPEmail(normalizedEmail, otp);
-
-            // Start cooldown only after successful email sending
             await startResendCooldown(normalizedEmail);
-
         } catch (error) {
-            // Clean up if email sending fails
-            await deleteOTP(normalizedEmail);
+            await deleteOTPCode(normalizedEmail);
             await deletePendingRegistration(normalizedEmail);
-
             throw error;
         }
 
@@ -128,6 +119,85 @@ export const registerUser = async (req, res, next) => {
     }
 };
 
+// Resend Registration OTP
+export const resendRegistrationOTP = async (req, res, next) => {
+    try {
+        const { email } = req.body;
+
+        const normalizedEmail = email.toLowerCase().trim();
+
+        // Check pending registration
+        const pendingUser =
+            await getPendingRegistration(normalizedEmail);
+
+        if (!pendingUser) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Registration session expired. Please register again.'
+            );
+        }
+
+        // Check if user is already registered
+        const existingUser = await User.findOne({
+            email: normalizedEmail
+        });
+
+        if (existingUser) {
+            await deleteOTP(normalizedEmail);
+            await deletePendingRegistration(normalizedEmail);
+
+            return sendError(
+                res,
+                HTTP_STATUS.CONFLICT,
+                'Email is already registered'
+            );
+        }
+
+        // Check 60-second cooldown
+        const allowed = await canResendOTP(normalizedEmail);
+
+        if (!allowed) {
+            return sendError(
+                res,
+                HTTP_STATUS.TOO_MANY_REQUESTS,
+                'Please wait 60 seconds before requesting another OTP'
+            );
+        }
+
+        // Generate new OTP
+        const otp = generateOTP();
+        const otpHash = hashOTP(otp);
+
+        // Replace old OTP
+        await storeOTP(normalizedEmail, otpHash);
+
+        // Reset incorrect attempts
+        await resetOTPAttempts(normalizedEmail);
+
+        try {
+            // Send new OTP email
+            await sendOTPEmail(normalizedEmail, otp);
+
+            // Start new cooldown
+            await startResendCooldown(normalizedEmail);
+
+        } catch (error) {
+            await deleteOTPCode(normalizedEmail);
+            throw error;
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'A new OTP has been sent to your email.'
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
 // Verify Registration OTP
 export const verifyRegistrationOTP = async (req, res, next) => {
     try {
@@ -135,7 +205,6 @@ export const verifyRegistrationOTP = async (req, res, next) => {
 
         const normalizedEmail = email.toLowerCase().trim();
 
-        // Get stored OTP hash
         const storedOTPHash = await getOTP(normalizedEmail);
 
         if (!storedOTPHash) {
@@ -146,7 +215,6 @@ export const verifyRegistrationOTP = async (req, res, next) => {
             );
         }
 
-        // Check maximum attempts
         const attempts = await getOTPAttempts(normalizedEmail);
 
         if (attempts >= MAX_ATTEMPTS) {
@@ -160,7 +228,6 @@ export const verifyRegistrationOTP = async (req, res, next) => {
             );
         }
 
-        // Verify submitted OTP
         const isValidOTP = verifyOTP(otp, storedOTPHash);
 
         if (!isValidOTP) {
@@ -185,7 +252,6 @@ export const verifyRegistrationOTP = async (req, res, next) => {
             );
         }
 
-        // Get pending registration data
         const pendingUser =
             await getPendingRegistration(normalizedEmail);
 
@@ -199,7 +265,6 @@ export const verifyRegistrationOTP = async (req, res, next) => {
             );
         }
 
-        // Recheck email and phone before creating account
         const existingUser = await User.findOne({
             $or: [
                 { email: normalizedEmail },
@@ -218,7 +283,6 @@ export const verifyRegistrationOTP = async (req, res, next) => {
             );
         }
 
-        // Create verified user
         const user = new User({
             name: pendingUser.name,
             email: normalizedEmail,
@@ -228,24 +292,19 @@ export const verifyRegistrationOTP = async (req, res, next) => {
             emailVerifiedAt: new Date()
         });
 
-        // Password is already hashed in pendingAuth service
         user.$locals.passwordAlreadyHashed = true;
 
         await user.save();
 
-        // Generate authentication tokens
         const accessToken = generateAccessToken(user);
         const refreshToken = generateRefreshToken(user);
 
-        // Store refresh token hash
         user.refreshTokenHash = hashRefreshToken(refreshToken);
 
         await user.save({ validateBeforeSave: false });
 
-        // Set authentication cookies
         setAuthCookies(res, accessToken, refreshToken);
 
-        // Remove temporary registration data
         await deleteOTP(normalizedEmail);
         await deletePendingRegistration(normalizedEmail);
 

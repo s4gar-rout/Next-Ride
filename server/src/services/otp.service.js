@@ -1,11 +1,11 @@
 
 import redisClient from "../config/redis.js";
 
-const OTP_EXPIRY = 300; // 5 minutes
+const OTP_EXPIRY = 300;
 const MAX_ATTEMPTS = 5;
-const RESEND_COOLDOWN = 60; // 60 seconds
+const RESEND_COOLDOWN = 60;
 
-// Store hashed OTP in Redis
+// Store hashed OTP
 export const storeOTP = async (email, otpHash) => {
     const key = `otp:registration:${email.toLowerCase()}`;
 
@@ -21,7 +21,7 @@ export const getOTP = async (email) => {
     return await redisClient.get(key);
 };
 
-// Increment incorrect OTP attempts
+// Increment incorrect attempts
 export const incrementOTPAttempts = async (email) => {
     const key = `otp:attempts:${email.toLowerCase()}`;
 
@@ -34,14 +34,21 @@ export const incrementOTPAttempts = async (email) => {
     return attempts;
 };
 
-// Get current OTP attempts
+// Get current attempts
 export const getOTPAttempts = async (email) => {
     const key = `otp:attempts:${email.toLowerCase()}`;
 
     return Number(await redisClient.get(key) || 0);
 };
 
-// Check whether OTP can be resent
+// Reset attempts after resending OTP
+export const resetOTPAttempts = async (email) => {
+    const key = `otp:attempts:${email.toLowerCase()}`;
+
+    await redisClient.del(key);
+};
+
+// Check resend cooldown
 export const canResendOTP = async (email) => {
     const key = `otp:resend:${email.toLowerCase()}`;
 
@@ -59,7 +66,14 @@ export const startResendCooldown = async (email) => {
     });
 };
 
-// Delete OTP-related Redis keys
+// Delete only OTP code
+export const deleteOTPCode = async (email) => {
+    const key = `otp:registration:${email.toLowerCase()}`;
+
+    await redisClient.del(key);
+};
+
+// Delete all OTP-related keys
 export const deleteOTP = async (email) => {
     const normalizedEmail = email.toLowerCase();
 

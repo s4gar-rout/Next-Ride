@@ -4,6 +4,7 @@ import { Router } from 'express';
 import {
     registerValidator,
     verifyOTPValidator,
+    resendOTPValidator,
     loginValidator,
     changePasswordValidator,
     updateProfileValidator
@@ -22,7 +23,8 @@ import {
 
 import {
     registerUser,
-    verifyRegistrationOTP
+    verifyRegistrationOTP,
+    resendRegistrationOTP
 } from '../controllers/registration.controller.js';
 
 import { verifyToken } from '../middlewares/auth.middlewares.js';
@@ -30,7 +32,7 @@ import { uploadProfileImage } from '../middlewares/upload.middleware.js';
 
 const router = Router();
 
-// Registration - Send OTP
+// Register - Send OTP
 router.post(
     '/register',
     registerValidator,
@@ -38,12 +40,20 @@ router.post(
     registerUser
 );
 
-// Registration - Verify OTP
+// Verify registration OTP
 router.post(
     '/verify-otp',
     verifyOTPValidator,
     validate,
     verifyRegistrationOTP
+);
+
+// Resend registration OTP
+router.post(
+    '/resend-otp',
+    resendOTPValidator,
+    validate,
+    resendRegistrationOTP
 );
 
 // Login

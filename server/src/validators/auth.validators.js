@@ -79,3 +79,10 @@ export const updateProfileValidator = [
         .matches(/^[6-9]\d{9}$/)
         .withMessage('Enter a valid Indian phone number')
 ];
+export const resendOTPValidator = [
+    body('email')
+        .trim()
+        .isEmail()
+        .withMessage('Enter a valid email')
+        .normalizeEmail()
+];
