@@ -347,11 +347,9 @@ export const changePassword = async (req, res, next) => {
             );
         }
 
-        // Update password
         user.password = newPassword;
-
-        // Revoke refresh session
         user.refreshTokenHash = undefined;
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
 
         // bcrypt pre-save hook will hash new password
         await user.save();
@@ -371,7 +369,6 @@ export const changePassword = async (req, res, next) => {
     }
 };
 
-// Update Profile
 
 // Update Profile - name and profile image only
 export const updateProfile = async (req, res, next) => {
@@ -587,8 +584,9 @@ export const resetPassword = async (req, res, next) => {
         }
 
         // 5. Update password and revoke refresh token
-        user.password = newPassword;
-        user.refreshTokenHash = undefined;
+user.password = newPassword;
+user.refreshTokenHash = undefined;
+user.tokenVersion = (user.tokenVersion ?? 0) + 1;
 
         await user.save();
 

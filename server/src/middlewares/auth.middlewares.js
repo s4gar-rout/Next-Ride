@@ -37,8 +37,8 @@ export const verifyToken = async (req, res, next) => {
             throw error;
         }
 
-        const user = await User.findById(decoded.id)
-            .select('_id role isActive');
+      const user = await User.findById(decoded.id)
+    .select('+tokenVersion _id role isActive');
 
         if (!user) {
             return sendError(
@@ -55,6 +55,14 @@ export const verifyToken = async (req, res, next) => {
                 'Your account is inactive'
             );
         }
+
+        if (decoded.tokenVersion !== (user.tokenVersion ?? 0)) {
+    return sendError(
+        res,
+        HTTP_STATUS.UNAUTHORIZED,
+        'Session expired. Please login again.'
+    );
+}
 
         req.user = {
             id: user._id.toString(),
