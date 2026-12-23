@@ -466,9 +466,7 @@ export const updateProfile = async (req, res, next) => {
 };
 
 
-
-
-    export const forgotPassword = async (req, res, next) => {
+export const forgotPassword = async (req, res, next) => {
         const normalizedEmail = req.body.email.toLowerCase().trim();
 
         let cooldownAcquired = false;
@@ -507,8 +505,6 @@ export const updateProfile = async (req, res, next) => {
             const otpHash = hashOTP(otp);
             await resetPasswordResetAttempts(normalizedEmail);
             await storePasswordResetOTP(normalizedEmail, otpHash);
-            await storePasswordResetOTP(normalizedEmail, otpHash);
-
             await sendPasswordResetOTPEmail(normalizedEmail, otp);
 
             return sendResponse(
@@ -530,10 +526,10 @@ export const updateProfile = async (req, res, next) => {
 
             next(error);
         }
-    };
+};
 
 
-    export const resetPassword = async (req, res, next) => {
+export const resetPassword = async (req, res, next) => {
         try {
             const { email, otp, newPassword } = req.body;
 
@@ -627,4 +623,4 @@ export const updateProfile = async (req, res, next) => {
         } catch (error) {
             next(error);
         }
-    };
+};
