@@ -39,8 +39,9 @@ import { hashOTP, verifyOTP } from "../utils/crypto.utils.js";
 // Cookie options
 const cookieOptions = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax'
+    secure: configs.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/'
 };
 
 // Set authentication cookies

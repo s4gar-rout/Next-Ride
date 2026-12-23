@@ -4,10 +4,10 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
-
+import { configs } from './src/config/env.js';
 // Custom Middleware
 import { errorMiddleware } from './src/middlewares/error.middleware.js';
-
+import { csrfProtection } from './src/middlewares/csrf.middleware.js';
 // Constants
 import { HTTP_STATUS } from './src/constants/httpStatus.js';
 
@@ -27,14 +27,31 @@ app.use(cookieParser());
 
 
 // 2. CORS Configuration
+const allowedOrigins = configs.CLIENT_URL
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
 app.use(cors({
-    origin: [
-        'http://localhost:3000',
-        'https://nextride.vercel.app'
-    ],
-    credentials: true
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        return callback(
+            new Error('Origin not allowed by CORS')
+        );
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-CSRF-Protection'
+    ]
 }));
 
+app.use(csrfProtection);
 
 // 3. Security Middleware
 app.use(helmet());
