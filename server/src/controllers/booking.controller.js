@@ -334,12 +334,12 @@ export const getAllBookings = async (req, res, next) => {
 
 
 
+
 export const updateBookingStatus = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { status } = req.body;
 
-        // 1. Validate booking ID
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return sendError(
                 res,
@@ -348,7 +348,14 @@ export const updateBookingStatus = async (req, res, next) => {
             );
         }
 
-        // 2. Find booking
+        const allowedTransitions = {
+            pending: ['confirmed', 'rejected'],
+            confirmed: ['completed'],
+            rejected: [],
+            cancelled: [],
+            completed: []
+        };
+
         const booking = await Booking.findById(id);
 
         if (!booking) {
@@ -359,16 +366,14 @@ export const updateBookingStatus = async (req, res, next) => {
             );
         }
 
-        // 3. Check current booking status
-        if (['cancelled', 'rejected', 'completed'].includes(booking.status)) {
+        if (!allowedTransitions[booking.status]?.includes(status)) {
             return sendError(
                 res,
                 HTTP_STATUS.BAD_REQUEST,
-                `Cannot update a ${booking.status} booking`
+                `Cannot change booking status from ${booking.status} to ${status}`
             );
         }
 
-        // 4. Check car availability before confirmation
         if (status === 'confirmed') {
             const overlappingBooking = await Booking.findOne({
                 _id: { $ne: booking._id },
@@ -387,26 +392,46 @@ export const updateBookingStatus = async (req, res, next) => {
             }
         }
 
-        // 5. Update booking status
-        booking.status = status;
-        await booking.save();
-        // 6. Send email notification based on booking status
+        // Atomic status transition prevents stale concurrent updates
+        const updatedBooking = await Booking.findOneAndUpdate(
+            {
+                _id: id,
+                status: booking.status
+            },
+            {
+                $set: { status }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!updatedBooking) {
+            return sendError(
+                res,
+                HTTP_STATUS.CONFLICT,
+                'Booking status was changed by another request. Please refresh.'
+            );
+        }
+
         if (status === 'confirmed') {
-            await notifyBookingConfirmed(booking._id);
+            await notifyBookingConfirmed(updatedBooking._id);
         } else if (status === 'rejected') {
-            await notifyBookingRejected(booking._id);
+            await notifyBookingRejected(updatedBooking._id);
         } else if (status === 'completed') {
-            await notifyBookingCompleted(booking._id);
+            await notifyBookingCompleted(updatedBooking._id);
         }
 
         return sendResponse(
             res,
             HTTP_STATUS.OK,
             'Booking status updated successfully',
-            booking
+            updatedBooking
         );
 
     } catch (error) {
         next(error);
     }
 };
+
