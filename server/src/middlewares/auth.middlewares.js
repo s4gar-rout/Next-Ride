@@ -1,13 +1,14 @@
 import jwt from 'jsonwebtoken';
+import User from '../models/user.model.js';
+
 import { configs } from '../config/env.js';
 import { sendError } from '../utils/ApiError.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 
-
-export const verifyToken = (req,res, next) => {
+export const verifyToken = async (req, res, next) => {
     try {
+        const token = req.cookies?.accessToken;
 
-        const token = req.cookies.accessToken;
         if (!token) {
             return sendError(
                 res,
@@ -16,15 +17,53 @@ export const verifyToken = (req,res, next) => {
             );
         }
 
-        const decoded = jwt.verify(token, configs.JWT_SECRET);
-        req.user = decoded;
+        let decoded;
+
+        try {
+            decoded = jwt.verify(token, configs.JWT_SECRET);
+        } catch (error) {
+            if (
+                error.name === 'JsonWebTokenError' ||
+                error.name === 'TokenExpiredError' ||
+                error.name === 'NotBeforeError'
+            ) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.UNAUTHORIZED,
+                    'Invalid or expired access token'
+                );
+            }
+
+            throw error;
+        }
+
+        const user = await User.findById(decoded.id)
+            .select('_id role isActive');
+
+        if (!user) {
+            return sendError(
+                res,
+                HTTP_STATUS.UNAUTHORIZED,
+                'User account not found'
+            );
+        }
+
+        if (!user.isActive) {
+            return sendError(
+                res,
+                HTTP_STATUS.FORBIDDEN,
+                'Your account is inactive'
+            );
+        }
+
+        req.user = {
+            id: user._id.toString(),
+            role: user.role
+        };
+
         next();
 
     } catch (error) {
-        return sendError(
-            res,
-            HTTP_STATUS.UNAUTHORIZED,
-            'Invalid or expired access token'
-        );
+        next(error);
     }
-}
+};
