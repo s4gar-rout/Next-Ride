@@ -1,3 +1,4 @@
+
 import { body } from 'express-validator';
 
 export const registerValidator = [
@@ -9,17 +10,31 @@ export const registerValidator = [
     body('email')
         .trim()
         .isEmail()
-        .withMessage('Enter a valid email'),
+        .withMessage('Enter a valid email')
+        .normalizeEmail(),
 
     body('password')
         .isLength({ min: 8 })
         .withMessage('Password must be at least 8 characters'),
 
     body('phone')
+        .trim()
         .matches(/^[6-9]\d{9}$/)
         .withMessage('Enter a valid phone number')
 ];
 
+export const verifyOTPValidator = [
+    body('email')
+        .trim()
+        .isEmail()
+        .withMessage('Enter a valid email')
+        .normalizeEmail(),
+
+    body('otp')
+        .trim()
+        .matches(/^\d{6}$/)
+        .withMessage('OTP must be exactly 6 digits')
+];
 
 export const loginValidator = [
     body('phone')
@@ -34,9 +49,6 @@ export const loginValidator = [
         .withMessage('Password is required')
 ];
 
-
-
-
 export const changePasswordValidator = [
     body('currentPassword')
         .notEmpty()
@@ -46,7 +58,6 @@ export const changePasswordValidator = [
         .isLength({ min: 8 })
         .withMessage('New password must be at least 8 characters')
 ];
-
 
 export const updateProfileValidator = [
     body('name')

@@ -51,8 +51,15 @@ if (!process.env.BREVO_API_KEY){
 if(!process.env.BREVO_EMAIL){    
     throw new Error("BREVO_SENDER_EMAIL is not defined in enviroment varriables")
 }
-if (!process.env.REDIS_URL) {
-    throw new Error("REDIS_URL is not defined in environment variables");
+if (!process.env.UPSTASH_REDIS_REST_URL){
+    throw new Error("UPSTASH_REDIS_REST_URL is not defined in enviroment varriables")
+}
+if(!process.env.UPSTASH_REDIS_REST_TOKEN){
+    throw new Error("UPSTASH_REDIS_REST_TOKEN is not defined in enviroment varriables")
+}
+
+if(!process.env.OTP_HASH_SECRET){
+    throw new Error ("OTP_HASH_SECRET is not defiend ine nviroment varriables ")
 }
 
 export const configs={
@@ -70,5 +77,9 @@ export const configs={
     IMAGEKIT_URL_ENDPOINT: process.env.IMAGEKIT_URL_ENDPOINT,
     BREVO_API_KEY: process.env.BREVO_API_KEY,
     BREVO_EMAIL: process.env.BREVO_EMAIL,
-    REDIS_URL: process.env.REDIS_URL
+    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+    OTP_HASH_SECRET: process.env.OTP_HASH_SECRET,
+    
+
 }
