@@ -256,6 +256,27 @@ export const updateCar = async (req, res, next) => {
             );
         }
 
+        // Update car availability
+        if (req.body.isAvailable !== undefined) {
+            const availability = req.body.isAvailable;
+
+            if (
+                availability !== true &&
+                availability !== false &&
+                availability !== 'true' &&
+                availability !== 'false'
+            ) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'isAvailable must be a boolean value'
+                );
+            }
+
+            car.isAvailable =
+                availability === true || availability === 'true';
+        }
+
         const {
             brand,
             model,

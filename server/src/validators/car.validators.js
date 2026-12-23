@@ -78,5 +78,10 @@ export const updateCarValidator = [
 
     body('pricing.roundTripPerKm').optional()
         .isFloat({ min: 0 })
-        .withMessage('Round-trip price must be a non-negative number')
+        .withMessage('Round-trip price must be a non-negative number'),
+
+    body('isAvailable')
+    .optional()
+    .isBoolean()
+    .withMessage('Availability must be true or false')    
 ];
