@@ -2,18 +2,21 @@
 import bcrypt from "bcryptjs";
 import redisClient from "../config/redis.js";
 
-const PENDING_AUTH_EXPIRY = 300; // 5 minutes
+const PENDING_AUTH_EXPIRY = 300;
 
-// Store pending registration data
+const normalizeEmail = (email) => email.toLowerCase().trim();
+
+const getPendingRegistrationKey = (email) =>
+    `pending:registration:${normalizeEmail(email)}`;
+
+// Store pending registration
 export const storePendingRegistration = async ({
     name,
     email,
     password,
     phone
 }) => {
-    const normalizedEmail = email.toLowerCase();
-
-    // Hash password before storing it in Redis
+    const normalizedEmail = normalizeEmail(email);
     const passwordHash = await bcrypt.hash(password, 12);
 
     const pendingData = {
@@ -23,41 +26,37 @@ export const storePendingRegistration = async ({
         phone
     };
 
-    const key = `pending:registration:${normalizedEmail}`;
-
     await redisClient.set(
-        key,
+        getPendingRegistrationKey(normalizedEmail),
         JSON.stringify(pendingData),
-        {
-            ex: PENDING_AUTH_EXPIRY
-        }
+        { ex: PENDING_AUTH_EXPIRY }
     );
 
     return true;
 };
 
-// Retrieve pending registration data
+// Get pending registration
 export const getPendingRegistration = async (email) => {
-    const normalizedEmail = email.toLowerCase();
+    const pendingData = await redisClient.get(
+        getPendingRegistrationKey(email)
+    );
 
-    const key = `pending:registration:${normalizedEmail}`;
-
-    const pendingData = await redisClient.get(key);
-
-    if (!pendingData) {
-        return null;
-    }
+    if (!pendingData) return null;
 
     return typeof pendingData === "string"
         ? JSON.parse(pendingData)
         : pendingData;
 };
 
-// Delete pending registration data
+// Refresh pending registration expiry
+export const refreshPendingRegistrationTTL = async (email) => {
+    return await redisClient.expire(
+        getPendingRegistrationKey(email),
+        PENDING_AUTH_EXPIRY
+    );
+};
+
+// Delete pending registration
 export const deletePendingRegistration = async (email) => {
-    const normalizedEmail = email.toLowerCase();
-
-    const key = `pending:registration:${normalizedEmail}`;
-
-    await redisClient.del(key);
+    await redisClient.del(getPendingRegistrationKey(email));
 };

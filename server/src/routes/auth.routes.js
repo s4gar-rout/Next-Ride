@@ -7,7 +7,9 @@ import {
     resendOTPValidator,
     loginValidator,
     changePasswordValidator,
-    updateProfileValidator
+    updateProfileValidator,forgotPasswordValidator,
+    resetPasswordValidator
+    
 } from '../validators/auth.validators.js';
 
 import { validate } from '../middlewares/validate.middleware.js';
@@ -18,7 +20,9 @@ import {
     refreshAccessToken,
     logoutUser,
     changePassword,
-    updateProfile
+    updateProfile,forgotPassword,
+    resetPassword
+    
 } from '../controllers/auth.controllers.js';
 
 import {
@@ -100,6 +104,22 @@ router.patch(
     updateProfileValidator,
     validate,
     updateProfile
+);
+
+
+
+router.post(
+    "/forgot-password",
+    forgotPasswordValidator,
+    validate,
+    forgotPassword
+);
+
+router.post(
+    "/reset-password",
+    resetPasswordValidator,
+    validate,
+    resetPassword
 );
 
 export default router;

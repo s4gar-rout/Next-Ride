@@ -6,17 +6,35 @@ import { configs } from '../config/env.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
-
 import {
     generateAccessToken,
     generateRefreshToken,
     hashRefreshToken
-} from '../utils/Token.Utils.js';
-
+} from "../utils/token.utils.js";
 import {
     uploadImage,
     deleteImage
 } from '../utils/imagekit.utils.js';
+
+
+import {
+    storePasswordResetOTP,
+    getPasswordResetOTP,
+    incrementPasswordResetAttempts,
+    consumePasswordResetOTP,
+    startPasswordResetCooldown,
+    clearPasswordResetCooldown,
+    deletePasswordResetOTP,
+    MAX_ATTEMPTS,
+    resetPasswordResetAttempts
+} from "../services/passwordReset.service.js";
+
+
+
+import { sendPasswordResetOTPEmail } from "../services/email.service.js";
+
+import { generateOTP } from "../utils/otp.utils.js";
+import { hashOTP, verifyOTP } from "../utils/crypto.utils.js";
 
 // Cookie options
 const cookieOptions = {
@@ -462,6 +480,169 @@ export const updateProfile = async (req, res, next) => {
                     profileImage: user.profileImage
                 }
             }
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const forgotPassword = async (req, res, next) => {
+    const normalizedEmail = req.body.email.toLowerCase().trim();
+
+    let cooldownAcquired = false;
+
+    const genericMessage =
+        "If an account exists with this email, a password reset OTP has been sent.";
+
+    try {
+        const user = await User.findOne({
+            email: normalizedEmail,
+            emailVerified: true,
+            isActive: true
+        });
+
+        // Prevent email enumeration
+        if (!user) {
+            return sendResponse(
+                res,
+                HTTP_STATUS.OK,
+                genericMessage
+            );
+        }
+
+        cooldownAcquired =
+            await startPasswordResetCooldown(normalizedEmail);
+
+        if (!cooldownAcquired) {
+            return sendResponse(
+                res,
+                HTTP_STATUS.OK,
+                genericMessage
+            );
+        }
+
+        const otp = generateOTP();
+        const otpHash = hashOTP(otp);
+        await resetPasswordResetAttempts(normalizedEmail);
+        await storePasswordResetOTP(normalizedEmail, otpHash);
+        await storePasswordResetOTP(normalizedEmail, otpHash);
+
+        await sendPasswordResetOTPEmail(normalizedEmail, otp);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            genericMessage
+        );
+
+    } catch (error) {
+        try {
+            await deletePasswordResetOTP(normalizedEmail);
+
+            if (cooldownAcquired) {
+                await clearPasswordResetCooldown(normalizedEmail);
+            }
+        } catch (cleanupError) {
+            error.cleanupError = cleanupError;
+        }
+
+        next(error);
+    }
+};
+
+
+export const resetPassword = async (req, res, next) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+
+        const normalizedEmail = email.toLowerCase().trim();
+
+        // 1. Get stored OTP hash
+        const storedOTPHash =
+            await getPasswordResetOTP(normalizedEmail);
+
+        if (!storedOTPHash) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                "OTP is invalid or expired. Please request a new OTP."
+            );
+        }
+
+        // 2. Verify submitted OTP
+        const isValidOTP = verifyOTP(otp, storedOTPHash);
+
+        if (!isValidOTP) {
+            const attempts =
+                await incrementPasswordResetAttempts(normalizedEmail);
+
+            if (attempts === -1 || attempts >= MAX_ATTEMPTS) {
+                await deletePasswordResetOTP(normalizedEmail);
+
+                return sendError(
+                    res,
+                    HTTP_STATUS.TOO_MANY_REQUESTS,
+                    "Maximum OTP attempts reached. Please request a new OTP."
+                );
+            }
+
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                `Invalid OTP. ${MAX_ATTEMPTS - attempts} attempts remaining.`
+            );
+        }
+
+        // 3. Find active verified user
+        const user = await User.findOne({
+            email: normalizedEmail,
+            emailVerified: true,
+            isActive: true
+        }).select("+refreshTokenHash");
+
+        if (!user) {
+            await deletePasswordResetOTP(normalizedEmail);
+
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                "Unable to reset password. Please request a new OTP."
+            );
+        }
+
+        // 4. Atomically consume OTP to prevent reuse
+        const consumed = await consumePasswordResetOTP(
+            normalizedEmail,
+            storedOTPHash
+        );
+
+        if (!consumed) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                "OTP is invalid, expired or already used."
+            );
+        }
+
+        // 5. Update password and revoke refresh token
+        user.password = newPassword;
+        user.refreshTokenHash = undefined;
+
+        await user.save();
+
+        // 6. Clear authentication cookies
+        res.clearCookie("accessToken", cookieOptions);
+        res.clearCookie("refreshToken", cookieOptions);
+
+        await clearPasswordResetCooldown(normalizedEmail);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            "Password reset successfully. Please login with your new password."
         );
 
     } catch (error) {
