@@ -1,6 +1,7 @@
 
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+
 const userSchema = new mongoose.Schema(
     {
         name: {
@@ -17,10 +18,20 @@ const userSchema = new mongoose.Schema(
             trim: true
         },
 
+        emailVerified: {
+            type: Boolean,
+            default: false
+        },
+
+        emailVerifiedAt: {
+            type: Date,
+            default: null
+        },
+
         password: {
             type: String,
             required: [true, 'Password is required'],
-            minlength: [6, 'Password must be at least 6 characters long'],
+            minlength: [8, 'Password must be at least 8 characters long'],
             select: false
         },
 
@@ -41,10 +52,12 @@ const userSchema = new mongoose.Schema(
             type: Boolean,
             default: true
         },
+
         refreshTokenHash: {
             type: String,
             select: false
         },
+
         profileImage: {
             url: {
                 type: String,
@@ -61,12 +74,16 @@ const userSchema = new mongoose.Schema(
     }
 );
 
-
+// Hash password only if it is not already hashed
 userSchema.pre('save', async function () {
     if (!this.isModified('password')) return;
+
+    if (this.$locals.passwordAlreadyHashed) {
+        return;
+    }
+
     this.password = await bcrypt.hash(this.password, 12);
 });
-
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
     return bcrypt.compare(candidatePassword, this.password);

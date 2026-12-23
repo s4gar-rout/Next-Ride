@@ -1,17 +1,20 @@
-import {createClient} from "redis";
+
+import { Redis } from "@upstash/redis";
 import { configs } from "./env.js";
 
-const redisClient = createClient({
-    url:configs.REDIS_URL
-})
-
-redisClient.on("error",(error)=>{
-    console.error("Redis client error:", error)
+const redisClient = new Redis({
+    url: configs.UPSTASH_REDIS_REST_URL,
+    token: configs.UPSTASH_REDIS_REST_TOKEN
 });
 
+export const connectRedis = async () => {
+    const response = await redisClient.ping();
 
-export const connectRedis= async()=>{
-    await redisClient.connect();
-    console.log('Redis Connected Successfully ✅');
-}
-export default redisClient
+    if (response !== "PONG") {
+        throw new Error("Upstash Redis connection failed");
+    }
+
+    console.log("Upstash Redis Connected Successfully ✅");
+};
+
+export default redisClient;

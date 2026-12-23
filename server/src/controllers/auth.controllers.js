@@ -6,15 +6,35 @@ import { configs } from '../config/env.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
-
 import {
     generateAccessToken,
     generateRefreshToken,
     hashRefreshToken
-} from '../utils/Token.Utils.js';
+} from "../utils/token.utils.js";
+import {
+    uploadImage,
+    deleteImage
+} from '../utils/imagekit.utils.js';
 
 
-import { uploadImage, deleteImage } from '../utils/imagekit.utils.js';
+import {
+    storePasswordResetOTP,
+    getPasswordResetOTP,
+    incrementPasswordResetAttempts,
+    consumePasswordResetOTP,
+    startPasswordResetCooldown,
+    clearPasswordResetCooldown,
+    deletePasswordResetOTP,
+    MAX_ATTEMPTS,
+    resetPasswordResetAttempts
+} from "../services/passwordReset.service.js";
+
+
+
+import { sendPasswordResetOTPEmail } from "../services/email.service.js";
+
+import { generateOTP } from "../utils/otp.utils.js";
+import { hashOTP, verifyOTP } from "../utils/crypto.utils.js";
 
 // Cookie options
 const cookieOptions = {
@@ -22,7 +42,6 @@ const cookieOptions = {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax'
 };
-
 
 // Set authentication cookies
 const setAuthCookies = (res, accessToken, refreshToken) => {
@@ -36,65 +55,6 @@ const setAuthCookies = (res, accessToken, refreshToken) => {
         maxAge: 7 * 24 * 60 * 60 * 1000
     });
 };
-
-
-// Register User
-export const registerUser = async (req, res, next) => {
-    try {
-        const { name, email, password, phone } = req.body;
-
-        // Check existing user
-        const existingUser = await User.findOne({
-            $or: [{ email }, { phone }]
-        });
-
-        if (existingUser) {
-            return sendError(
-                res,
-                HTTP_STATUS.CONFLICT,
-                'Email or phone already registered'
-            );
-        }
-
-        // Create user
-        const user = await User.create({
-            name,
-            email,
-            password,
-            phone
-        });
-
-        // Generate tokens
-        const accessToken = generateAccessToken(user);
-        const refreshToken = generateRefreshToken(user);
-
-        // Store refresh token hash
-        user.refreshTokenHash = hashRefreshToken(refreshToken);
-        await user.save({ validateBeforeSave: false });
-
-        // Set cookies
-        setAuthCookies(res, accessToken, refreshToken);
-
-        return sendResponse(
-            res,
-            HTTP_STATUS.CREATED,
-            'User registered successfully',
-            {
-                user: {
-                    id: user._id,
-                    name: user.name,
-                    email: user.email,
-                    phone: user.phone,
-                    role: user.role
-                }
-            }
-        );
-
-    } catch (error) {
-        next(error);
-    }
-};
-
 
 // Login User
 export const loginUser = async (req, res, next) => {
@@ -119,6 +79,15 @@ export const loginUser = async (req, res, next) => {
                 res,
                 HTTP_STATUS.FORBIDDEN,
                 'Your account is inactive'
+            );
+        }
+
+        // Check email verification
+        if (!user.emailVerified) {
+            return sendError(
+                res,
+                HTTP_STATUS.FORBIDDEN,
+                'Please verify your email before logging in'
             );
         }
 
@@ -164,7 +133,6 @@ export const loginUser = async (req, res, next) => {
     }
 };
 
-
 // Get Logged-in User
 export const getMe = async (req, res, next) => {
     try {
@@ -196,7 +164,6 @@ export const getMe = async (req, res, next) => {
     }
 };
 
-
 // Refresh Access Token
 export const refreshAccessToken = async (req, res, next) => {
     try {
@@ -221,7 +188,12 @@ export const refreshAccessToken = async (req, res, next) => {
         const user = await User.findById(decoded.id)
             .select('+refreshTokenHash');
 
-        if (!user || !user.isActive || !user.refreshTokenHash) {
+        if (
+            !user ||
+            !user.isActive ||
+            !user.emailVerified ||
+            !user.refreshTokenHash
+        ) {
             return sendError(
                 res,
                 HTTP_STATUS.UNAUTHORIZED,
@@ -274,12 +246,11 @@ export const refreshAccessToken = async (req, res, next) => {
     }
 };
 
-
-//Logout User
+// Logout User
 export const logoutUser = async (req, res, next) => {
     try {
-        // 1. Get refresh token from cookie
-        const refreshToken = req.cookies.refreshToken
+        // Get refresh token from cookie
+        const refreshToken = req.cookies?.refreshToken;
 
         if (!refreshToken) {
             return sendError(
@@ -289,14 +260,13 @@ export const logoutUser = async (req, res, next) => {
             );
         }
 
-
-        // 2. Verify refresh token
+        // Verify refresh token
         const decoded = jwt.verify(
             refreshToken,
             configs.REFRESH_TOKEN_SECRET
         );
 
-        // 3. Find user
+        // Find user
         const user = await User.findById(decoded.id)
             .select('+refreshTokenHash');
 
@@ -308,9 +278,7 @@ export const logoutUser = async (req, res, next) => {
             );
         }
 
-
-
-        // 4. Compare refresh token hash
+        // Compare refresh token hash
         const tokenHash = hashRefreshToken(refreshToken);
 
         if (tokenHash !== user.refreshTokenHash) {
@@ -321,21 +289,15 @@ export const logoutUser = async (req, res, next) => {
             );
         }
 
-
-        // 5. Remove refresh token hash
+        // Remove refresh token hash
         user.refreshTokenHash = undefined;
+
         await user.save({ validateBeforeSave: false });
 
-
-
-
-        // 6. Clear authentication cookies
+        // Clear authentication cookies
         res.clearCookie('accessToken', cookieOptions);
         res.clearCookie('refreshToken', cookieOptions);
 
-
-
-        // 7. Send response
         return sendResponse(
             res,
             HTTP_STATUS.OK,
@@ -355,19 +317,15 @@ export const logoutUser = async (req, res, next) => {
         }
 
         next(error);
-
     }
+};
 
-}
-
-
-//Change Password
-
+// Change Password
 export const changePassword = async (req, res, next) => {
     try {
         const { currentPassword, newPassword } = req.body;
 
-        // 1. Find logged-in user
+        // Find logged-in user
         const user = await User.findById(req.user.id)
             .select('+password +refreshTokenHash');
 
@@ -379,7 +337,7 @@ export const changePassword = async (req, res, next) => {
             );
         }
 
-        // 2. Verify current password
+        // Verify current password
         const isPasswordValid = await user.comparePassword(
             currentPassword
         );
@@ -392,7 +350,7 @@ export const changePassword = async (req, res, next) => {
             );
         }
 
-        // 3. Prevent reusing the same password
+        // Prevent reusing the same password
         const isSamePassword = await user.comparePassword(
             newPassword
         );
@@ -405,16 +363,16 @@ export const changePassword = async (req, res, next) => {
             );
         }
 
-        // 4. Update password
+        // Update password
         user.password = newPassword;
 
-        // 5. Revoke refresh session
+        // Revoke refresh session
         user.refreshTokenHash = undefined;
 
-        // bcrypt pre-save hook will hash the new password
+        // bcrypt pre-save hook will hash new password
         await user.save();
 
-        // 6. Clear authentication cookies
+        // Clear authentication cookies
         res.clearCookie('accessToken', cookieOptions);
         res.clearCookie('refreshToken', cookieOptions);
 
@@ -429,10 +387,7 @@ export const changePassword = async (req, res, next) => {
     }
 };
 
-
-
-//
-
+// Update Profile
 export const updateProfile = async (req, res, next) => {
     try {
         const user = await User.findById(req.user.id);
@@ -499,12 +454,15 @@ export const updateProfile = async (req, res, next) => {
 
         await user.save();
 
-        // Delete old image only after successful database save
+        // Delete old image after successful database save
         if (newImage && oldImageFileId) {
             try {
                 await deleteImage(oldImageFileId);
             } catch (error) {
-                console.error('Old profile image deletion failed:', error);
+                console.error(
+                    'Old profile image deletion failed:',
+                    error
+                );
             }
         }
 
@@ -531,3 +489,163 @@ export const updateProfile = async (req, res, next) => {
 
 
 
+export const forgotPassword = async (req, res, next) => {
+    const normalizedEmail = req.body.email.toLowerCase().trim();
+
+    let cooldownAcquired = false;
+
+    const genericMessage =
+        "If an account exists with this email, a password reset OTP has been sent.";
+
+    try {
+        const user = await User.findOne({
+            email: normalizedEmail,
+            emailVerified: true,
+            isActive: true
+        });
+
+        // Prevent email enumeration
+        if (!user) {
+            return sendResponse(
+                res,
+                HTTP_STATUS.OK,
+                genericMessage
+            );
+        }
+
+        cooldownAcquired =
+            await startPasswordResetCooldown(normalizedEmail);
+
+        if (!cooldownAcquired) {
+            return sendResponse(
+                res,
+                HTTP_STATUS.OK,
+                genericMessage
+            );
+        }
+
+        const otp = generateOTP();
+        const otpHash = hashOTP(otp);
+        await resetPasswordResetAttempts(normalizedEmail);
+        await storePasswordResetOTP(normalizedEmail, otpHash);
+        await storePasswordResetOTP(normalizedEmail, otpHash);
+
+        await sendPasswordResetOTPEmail(normalizedEmail, otp);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            genericMessage
+        );
+
+    } catch (error) {
+        try {
+            await deletePasswordResetOTP(normalizedEmail);
+
+            if (cooldownAcquired) {
+                await clearPasswordResetCooldown(normalizedEmail);
+            }
+        } catch (cleanupError) {
+            error.cleanupError = cleanupError;
+        }
+
+        next(error);
+    }
+};
+
+
+export const resetPassword = async (req, res, next) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+
+        const normalizedEmail = email.toLowerCase().trim();
+
+        // 1. Get stored OTP hash
+        const storedOTPHash =
+            await getPasswordResetOTP(normalizedEmail);
+
+        if (!storedOTPHash) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                "OTP is invalid or expired. Please request a new OTP."
+            );
+        }
+
+        // 2. Verify submitted OTP
+        const isValidOTP = verifyOTP(otp, storedOTPHash);
+
+        if (!isValidOTP) {
+            const attempts =
+                await incrementPasswordResetAttempts(normalizedEmail);
+
+            if (attempts === -1 || attempts >= MAX_ATTEMPTS) {
+                await deletePasswordResetOTP(normalizedEmail);
+
+                return sendError(
+                    res,
+                    HTTP_STATUS.TOO_MANY_REQUESTS,
+                    "Maximum OTP attempts reached. Please request a new OTP."
+                );
+            }
+
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                `Invalid OTP. ${MAX_ATTEMPTS - attempts} attempts remaining.`
+            );
+        }
+
+        // 3. Find active verified user
+        const user = await User.findOne({
+            email: normalizedEmail,
+            emailVerified: true,
+            isActive: true
+        }).select("+refreshTokenHash");
+
+        if (!user) {
+            await deletePasswordResetOTP(normalizedEmail);
+
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                "Unable to reset password. Please request a new OTP."
+            );
+        }
+
+        // 4. Atomically consume OTP to prevent reuse
+        const consumed = await consumePasswordResetOTP(
+            normalizedEmail,
+            storedOTPHash
+        );
+
+        if (!consumed) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                "OTP is invalid, expired or already used."
+            );
+        }
+
+        // 5. Update password and revoke refresh token
+        user.password = newPassword;
+        user.refreshTokenHash = undefined;
+
+        await user.save();
+
+        // 6. Clear authentication cookies
+        res.clearCookie("accessToken", cookieOptions);
+        res.clearCookie("refreshToken", cookieOptions);
+
+        await clearPasswordResetCooldown(normalizedEmail);
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            "Password reset successfully. Please login with your new password."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
