@@ -79,6 +79,8 @@ export const changePasswordValidator = [
 ];
 
 // Update profile validation
+
+// Update profile validation
 export const updateProfileValidator = [
     body('name')
         .optional()
@@ -87,18 +89,16 @@ export const updateProfileValidator = [
         .withMessage('Name must be 2 to 50 characters'),
 
     body('email')
-        .optional()
-        .trim()
-        .isEmail()
-        .withMessage('Enter a valid email')
-        .normalizeEmail(),
+        .not()
+        .exists()
+        .withMessage('Email cannot be updated through profile'),
 
     body('phone')
-        .optional()
-        .trim()
-        .matches(/^[6-9]\d{9}$/)
-        .withMessage('Enter a valid Indian phone number')
+        .not()
+        .exists()
+        .withMessage('Phone cannot be updated through profile')
 ];
+
 
 
 
