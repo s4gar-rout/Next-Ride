@@ -32,7 +32,7 @@ import { sendOTPEmail } from '../services/email.service.js';
 import {
     generateAccessToken,
     generateRefreshToken,
-      hashRefreshToken
+    hashRefreshToken
 } from "../utils/token.utils.js";
 
 
@@ -266,19 +266,19 @@ export const verifyRegistrationOTP = async (req, res, next) => {
         const isValidOTP = verifyOTP(otp, storedOTPHash);
 
         if (!isValidOTP) {
-         const updatedAttempts =
-    await incrementOTPAttempts(normalizedEmail);
+            const updatedAttempts =
+                await incrementOTPAttempts(normalizedEmail);
 
-if (updatedAttempts === -1 || updatedAttempts >= MAX_ATTEMPTS) {
-    await deleteOTP(normalizedEmail);
-    await deletePendingRegistration(normalizedEmail);
+            if (updatedAttempts === -1 || updatedAttempts >= MAX_ATTEMPTS) {
+                await deleteOTP(normalizedEmail);
+                await deletePendingRegistration(normalizedEmail);
 
-    return sendError(
-        res,
-        HTTP_STATUS.TOO_MANY_REQUESTS,
-        'Maximum OTP attempts reached. Please register again.'
-    );
-}
+                return sendError(
+                    res,
+                    HTTP_STATUS.TOO_MANY_REQUESTS,
+                    'Maximum OTP attempts reached. Please register again.'
+                );
+            }
 
             return sendError(
                 res,

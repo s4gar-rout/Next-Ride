@@ -3,7 +3,7 @@ import Car from '../models/car.model.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
-import { uploadMultipleImages,deleteImage } from '../utils/imagekit.utils.js';
+import { uploadMultipleImages, deleteImage } from '../utils/imagekit.utils.js';
 
 export const createCar = async (req, res, next) => {
     let uploadedImages = [];
