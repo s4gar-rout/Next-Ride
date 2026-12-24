@@ -1,10 +1,8 @@
-
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendError } from '../utils/ApiError.js';
 
 export const authorizeRoles = (...allowedRoles) => {
     return (req, res, next) => {
-        // Check authentication
         if (!req.user) {
             return sendError(
                 res,
@@ -13,7 +11,6 @@ export const authorizeRoles = (...allowedRoles) => {
             );
         }
 
-        // Check user role
         if (!allowedRoles.includes(req.user.role)) {
             return sendError(
                 res,

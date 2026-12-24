@@ -5,7 +5,7 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
 
-import { generateOTP } from '../utils/otp.utils.js';
+import { generateOTP } from '../utils/Otp.utils.js';
 import { hashOTP, verifyOTP } from '../utils/crypto.utils.js';
 
 import {
@@ -32,8 +32,8 @@ import { sendOTPEmail } from '../services/email.service.js';
 import {
     generateAccessToken,
     generateRefreshToken,
-      hashRefreshToken
-} from "../utils/token.utils.js";
+    hashRefreshToken
+} from "../utils/Token.utils.js";
 
 
 // Cookie configuration
@@ -266,19 +266,19 @@ export const verifyRegistrationOTP = async (req, res, next) => {
         const isValidOTP = verifyOTP(otp, storedOTPHash);
 
         if (!isValidOTP) {
-         const updatedAttempts =
-    await incrementOTPAttempts(normalizedEmail);
+            const updatedAttempts =
+                await incrementOTPAttempts(normalizedEmail);
 
-if (updatedAttempts === -1 || updatedAttempts >= MAX_ATTEMPTS) {
-    await deleteOTP(normalizedEmail);
-    await deletePendingRegistration(normalizedEmail);
+            if (updatedAttempts === -1 || updatedAttempts >= MAX_ATTEMPTS) {
+                await deleteOTP(normalizedEmail);
+                await deletePendingRegistration(normalizedEmail);
 
-    return sendError(
-        res,
-        HTTP_STATUS.TOO_MANY_REQUESTS,
-        'Maximum OTP attempts reached. Please register again.'
-    );
-}
+                return sendError(
+                    res,
+                    HTTP_STATUS.TOO_MANY_REQUESTS,
+                    'Maximum OTP attempts reached. Please register again.'
+                );
+            }
 
             return sendError(
                 res,

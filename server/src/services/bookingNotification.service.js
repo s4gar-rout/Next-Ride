@@ -10,6 +10,24 @@ import {
     bookingCompletedTemplate,
 } from '../utils/emailTemplates.js';
 
+const MAX_ATTEMPTS = 3;
+
+const delay = (ms) =>
+    new Promise(resolve => setTimeout(resolve, ms));
+
+const isRetryableError = (error) => {
+    // Retry rate limits and temporary Brevo server errors.
+    if (
+        error.statusCode === 429 ||
+        error.statusCode >= 500
+    ) {
+        return true;
+    }
+
+    // Network-level failures can be temporary.
+    return error instanceof TypeError;
+};
+
 const sendBookingNotification = async ({
     bookingId,
     recipient,
@@ -25,19 +43,56 @@ const sendBookingNotification = async ({
                 ? owner.email
                 : booking.user.email;
 
+        if (!to) {
+            throw new Error(
+                `Recipient email not found for booking ${bookingId}`
+            );
+        }
+
         const htmlContent = template(bookingData);
 
-        await sendEmail({
-            to,
-            subject,
-            htmlContent,
-            textContent: subject,
-        });
+        for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                await sendEmail({
+                    to,
+                    subject,
+                    htmlContent,
+                    textContent: subject,
+                });
 
-        console.log(`Notification sent: ${subject}`);
+                console.log(
+                    `Booking notification sent successfully: ${subject}`
+                );
+
+                return true;
+
+            } catch (error) {
+                const shouldRetry =
+                    isRetryableError(error) &&
+                    attempt < MAX_ATTEMPTS;
+
+                console.error(
+                    `Booking notification attempt ${attempt}/${MAX_ATTEMPTS} failed:`,
+                    error.message
+                );
+
+                if (!shouldRetry) {
+                    throw error;
+                }
+
+                // Wait 1 second, then 2 seconds before retrying.
+                await delay(attempt * 1000);
+            }
+        }
+
     } catch (error) {
-        // Notification failure must not interrupt booking operations.
-        console.error('Booking Notification Error:', error.message);
+        // Notification failure must never interrupt booking operations.
+        console.error(
+            `Booking notification permanently failed for booking ${bookingId}:`,
+            error.message
+        );
+
+        return false;
     }
 };
 

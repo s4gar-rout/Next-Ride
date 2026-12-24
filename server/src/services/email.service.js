@@ -47,9 +47,12 @@ export const sendEmail = async ({
         }
 
         if (!response.ok) {
-            throw new Error(
+            const error = new Error(
                 data?.message || "Email sending failed"
             );
+
+            error.statusCode = response.status;
+            throw error;
         }
 
         return data;

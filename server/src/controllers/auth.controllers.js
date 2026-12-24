@@ -10,7 +10,7 @@ import {
     generateAccessToken,
     generateRefreshToken,
     hashRefreshToken
-} from "../utils/token.utils.js";
+} from "../utils/Token.utils.js";
 import {
     uploadImage,
     deleteImage
@@ -33,14 +33,15 @@ import {
 
 import { sendPasswordResetOTPEmail } from "../services/email.service.js";
 
-import { generateOTP } from "../utils/otp.utils.js";
+import { generateOTP } from "../utils/Otp.utils.js";
 import { hashOTP, verifyOTP } from "../utils/crypto.utils.js";
 
 // Cookie options
 const cookieOptions = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax'
+    secure: configs.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/'
 };
 
 // Set authentication cookies
@@ -167,7 +168,6 @@ export const getMe = async (req, res, next) => {
 // Refresh Access Token
 export const refreshAccessToken = async (req, res, next) => {
     try {
-        // Get refresh token from cookie
         const refreshToken = req.cookies?.refreshToken;
 
         if (!refreshToken) {
@@ -178,33 +178,54 @@ export const refreshAccessToken = async (req, res, next) => {
             );
         }
 
-        // Verify refresh token
-        const decoded = jwt.verify(
-            refreshToken,
-            configs.REFRESH_TOKEN_SECRET
-        );
+        let decoded;
 
-        // Find user and stored refresh token hash
-        const user = await User.findById(decoded.id)
-            .select('+refreshTokenHash');
-
-        if (
-            !user ||
-            !user.isActive ||
-            !user.emailVerified ||
-            !user.refreshTokenHash
-        ) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid refresh token'
+        try {
+            decoded = jwt.verify(
+                refreshToken,
+                configs.REFRESH_TOKEN_SECRET
             );
+        } catch (error) {
+            if (
+                error.name === 'JsonWebTokenError' ||
+                error.name === 'TokenExpiredError' ||
+                error.name === 'NotBeforeError'
+            ) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.UNAUTHORIZED,
+                    'Invalid or expired refresh token'
+                );
+            }
+
+            throw error;
         }
 
-        // Compare refresh token hash
         const tokenHash = hashRefreshToken(refreshToken);
+        const newRefreshToken = generateRefreshToken({
+            _id: decoded.id
+        });
 
-        if (tokenHash !== user.refreshTokenHash) {
+        // Atomic comparison and rotation
+        const user = await User.findOneAndUpdate(
+            {
+                _id: decoded.id,
+                refreshTokenHash: tokenHash,
+                isActive: true,
+                emailVerified: true
+            },
+            {
+                $set: {
+                    refreshTokenHash: hashRefreshToken(newRefreshToken)
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select('_id role');
+
+        if (!user) {
             return sendError(
                 res,
                 HTTP_STATUS.UNAUTHORIZED,
@@ -212,17 +233,13 @@ export const refreshAccessToken = async (req, res, next) => {
             );
         }
 
-        // Generate new tokens
         const newAccessToken = generateAccessToken(user);
-        const newRefreshToken = generateRefreshToken(user);
 
-        // Rotate refresh token hash
-        user.refreshTokenHash = hashRefreshToken(newRefreshToken);
-
-        await user.save({ validateBeforeSave: false });
-
-        // Set new cookies
-        setAuthCookies(res, newAccessToken, newRefreshToken);
+        setAuthCookies(
+            res,
+            newAccessToken,
+            newRefreshToken
+        );
 
         return sendResponse(
             res,
@@ -231,17 +248,6 @@ export const refreshAccessToken = async (req, res, next) => {
         );
 
     } catch (error) {
-        if (
-            error.name === 'JsonWebTokenError' ||
-            error.name === 'TokenExpiredError'
-        ) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid or expired refresh token'
-            );
-        }
-
         next(error);
     }
 };
@@ -249,54 +255,47 @@ export const refreshAccessToken = async (req, res, next) => {
 // Logout User
 export const logoutUser = async (req, res, next) => {
     try {
-        // Get refresh token from cookie
         const refreshToken = req.cookies?.refreshToken;
 
-        if (!refreshToken) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Refresh token not found'
-            );
-        }
-
-        // Verify refresh token
-        const decoded = jwt.verify(
-            refreshToken,
-            configs.REFRESH_TOKEN_SECRET
-        );
-
-        // Find user
-        const user = await User.findById(decoded.id)
-            .select('+refreshTokenHash');
-
-        if (!user || !user.refreshTokenHash) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid refresh token'
-            );
-        }
-
-        // Compare refresh token hash
-        const tokenHash = hashRefreshToken(refreshToken);
-
-        if (tokenHash !== user.refreshTokenHash) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid or revoked refresh token'
-            );
-        }
-
-        // Remove refresh token hash
-        user.refreshTokenHash = undefined;
-
-        await user.save({ validateBeforeSave: false });
-
-        // Clear authentication cookies
+        // Always clear browser authentication cookies
         res.clearCookie('accessToken', cookieOptions);
         res.clearCookie('refreshToken', cookieOptions);
+
+        if (refreshToken) {
+            try {
+                const decoded = jwt.verify(
+                    refreshToken,
+                    configs.REFRESH_TOKEN_SECRET
+                );
+
+                const tokenHash = hashRefreshToken(refreshToken);
+
+                // Revoke only if this exact token is currently stored
+                await User.findOneAndUpdate(
+                    {
+                        _id: decoded.id,
+                        refreshTokenHash: tokenHash
+                    },
+                    {
+                        $unset: {
+                            refreshTokenHash: 1
+                        },
+                        $inc: {
+                            tokenVersion: 1
+                        }
+                    }
+                );
+
+            } catch (error) {
+                if (
+                    error.name !== 'JsonWebTokenError' &&
+                    error.name !== 'TokenExpiredError' &&
+                    error.name !== 'NotBeforeError'
+                ) {
+                    throw error;
+                }
+            }
+        }
 
         return sendResponse(
             res,
@@ -305,17 +304,6 @@ export const logoutUser = async (req, res, next) => {
         );
 
     } catch (error) {
-        if (
-            error.name === 'JsonWebTokenError' ||
-            error.name === 'TokenExpiredError'
-        ) {
-            return sendError(
-                res,
-                HTTP_STATUS.UNAUTHORIZED,
-                'Invalid or expired refresh token'
-            );
-        }
-
         next(error);
     }
 };
@@ -327,7 +315,7 @@ export const changePassword = async (req, res, next) => {
 
         // Find logged-in user
         const user = await User.findById(req.user.id)
-            .select('+password +refreshTokenHash');
+            .select('+password +refreshTokenHash +tokenVersion');
 
         if (!user) {
             return sendError(
@@ -363,11 +351,9 @@ export const changePassword = async (req, res, next) => {
             );
         }
 
-        // Update password
         user.password = newPassword;
-
-        // Revoke refresh session
         user.refreshTokenHash = undefined;
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
 
         // bcrypt pre-save hook will hash new password
         await user.save();
@@ -387,9 +373,21 @@ export const changePassword = async (req, res, next) => {
     }
 };
 
-// Update Profile
+
+// Update Profile - name and profile image only
 export const updateProfile = async (req, res, next) => {
     try {
+        const { name, email, phone } = req.body;
+
+        // Email and phone cannot be changed through profile update
+        if (email !== undefined || phone !== undefined) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Email and phone number cannot be changed through profile update'
+            );
+        }
+
         const user = await User.findById(req.user.id);
 
         if (!user) {
@@ -400,44 +398,9 @@ export const updateProfile = async (req, res, next) => {
             );
         }
 
-        const { name, email, phone } = req.body;
-
-        // Check whether email is already used by another user
-        if (email && email !== user.email) {
-            const existingEmail = await User.findOne({
-                email,
-                _id: { $ne: user._id }
-            });
-
-            if (existingEmail) {
-                return sendError(
-                    res,
-                    HTTP_STATUS.CONFLICT,
-                    'Email is already registered'
-                );
-            }
+        if (name !== undefined) {
+            user.name = name;
         }
-
-        // Check whether phone is already used by another user
-        if (phone && phone !== user.phone) {
-            const existingPhone = await User.findOne({
-                phone,
-                _id: { $ne: user._id }
-            });
-
-            if (existingPhone) {
-                return sendError(
-                    res,
-                    HTTP_STATUS.CONFLICT,
-                    'Phone number is already registered'
-                );
-            }
-        }
-
-        // Update text fields
-        if (name !== undefined) user.name = name;
-        if (email !== undefined) user.email = email;
-        if (phone !== undefined) user.phone = phone;
 
         let newImage = null;
         const oldImageFileId = user.profileImage?.fileId;
@@ -488,7 +451,6 @@ export const updateProfile = async (req, res, next) => {
 };
 
 
-
 export const forgotPassword = async (req, res, next) => {
     const normalizedEmail = req.body.email.toLowerCase().trim();
 
@@ -528,8 +490,6 @@ export const forgotPassword = async (req, res, next) => {
         const otpHash = hashOTP(otp);
         await resetPasswordResetAttempts(normalizedEmail);
         await storePasswordResetOTP(normalizedEmail, otpHash);
-        await storePasswordResetOTP(normalizedEmail, otpHash);
-
         await sendPasswordResetOTPEmail(normalizedEmail, otp);
 
         return sendResponse(
@@ -601,7 +561,7 @@ export const resetPassword = async (req, res, next) => {
             email: normalizedEmail,
             emailVerified: true,
             isActive: true
-        }).select("+refreshTokenHash");
+        }).select('+refreshTokenHash +tokenVersion');
 
         if (!user) {
             await deletePasswordResetOTP(normalizedEmail);
@@ -630,6 +590,7 @@ export const resetPassword = async (req, res, next) => {
         // 5. Update password and revoke refresh token
         user.password = newPassword;
         user.refreshTokenHash = undefined;
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
 
         await user.save();
 

@@ -3,7 +3,7 @@ import Car from '../models/car.model.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
-import { uploadMultipleImages,deleteImage } from '../utils/imagekit.utils.js';
+import { uploadMultipleImages, deleteImage } from '../utils/imagekit.utils.js';
 
 export const createCar = async (req, res, next) => {
     let uploadedImages = [];
@@ -254,6 +254,27 @@ export const updateCar = async (req, res, next) => {
                 HTTP_STATUS.NOT_FOUND,
                 'Car not found'
             );
+        }
+
+        // Update car availability
+        if (req.body.isAvailable !== undefined) {
+            const availability = req.body.isAvailable;
+
+            if (
+                availability !== true &&
+                availability !== false &&
+                availability !== 'true' &&
+                availability !== 'false'
+            ) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'isAvailable must be a boolean value'
+                );
+            }
+
+            car.isAvailable =
+                availability === true || availability === 'true';
         }
 
         const {

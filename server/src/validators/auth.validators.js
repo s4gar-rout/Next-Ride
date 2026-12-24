@@ -17,12 +17,15 @@ export const registerValidator = [
         .withMessage('Enter a valid email')
         .normalizeEmail(),
 
-    body('password')
-        .notEmpty()
-        .withMessage('Password is required')
-        .bail()
-        .isLength({ min: 8 })
-        .withMessage('Password must be at least 8 characters'),
+body('password')
+    .notEmpty()
+    .withMessage('Password is required')
+    .bail()
+    .isLength({ min: 8 })
+    .withMessage('Password must be at least 8 characters')
+    .bail()
+    .custom(value => Buffer.byteLength(value, 'utf8') <= 72)
+    .withMessage('Password cannot exceed 72 bytes'),
 
     body('phone')
         .trim()
@@ -79,6 +82,8 @@ export const changePasswordValidator = [
 ];
 
 // Update profile validation
+
+// Update profile validation
 export const updateProfileValidator = [
     body('name')
         .optional()
@@ -87,18 +92,16 @@ export const updateProfileValidator = [
         .withMessage('Name must be 2 to 50 characters'),
 
     body('email')
-        .optional()
-        .trim()
-        .isEmail()
-        .withMessage('Enter a valid email')
-        .normalizeEmail(),
+        .not()
+        .exists()
+        .withMessage('Email cannot be updated through profile'),
 
     body('phone')
-        .optional()
-        .trim()
-        .matches(/^[6-9]\d{9}$/)
-        .withMessage('Enter a valid Indian phone number')
+        .not()
+        .exists()
+        .withMessage('Phone cannot be updated through profile')
 ];
+
 
 
 
