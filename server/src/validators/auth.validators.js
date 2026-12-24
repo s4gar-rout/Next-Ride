@@ -17,12 +17,15 @@ export const registerValidator = [
         .withMessage('Enter a valid email')
         .normalizeEmail(),
 
-    body('password')
-        .notEmpty()
-        .withMessage('Password is required')
-        .bail()
-        .isLength({ min: 8 })
-        .withMessage('Password must be at least 8 characters'),
+body('password')
+    .notEmpty()
+    .withMessage('Password is required')
+    .bail()
+    .isLength({ min: 8 })
+    .withMessage('Password must be at least 8 characters')
+    .bail()
+    .custom(value => Buffer.byteLength(value, 'utf8') <= 72)
+    .withMessage('Password cannot exceed 72 bytes'),
 
     body('phone')
         .trim()

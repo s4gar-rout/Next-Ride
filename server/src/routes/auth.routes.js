@@ -41,6 +41,12 @@ router.post(
     '/register',
     registerValidator,
     validate,
+    authRateLimit({
+        name: 'register',
+        maxAttempts: 5,
+        windowSeconds: 15 * 60,
+        identityField: 'email'
+    }),
     registerUser
 );
 

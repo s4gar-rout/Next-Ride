@@ -14,8 +14,13 @@ export const csrfProtection = (req, res, next) => {
         return next();
     }
 
+
     const origin = req.get('Origin');
-    const csrfHeader = req.get('X-CSRF-Protection');
+const csrfHeader = req.get('X-CSRF-Protection');
+
+console.log('Request Origin:', origin);
+console.log('Allowed Origins:', allowedOrigins);
+console.log('CSRF Header:', csrfHeader);
 
     if (!origin || !allowedOrigins.includes(origin)) {
         return sendError(

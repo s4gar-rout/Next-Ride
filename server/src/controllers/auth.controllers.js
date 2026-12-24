@@ -279,6 +279,9 @@ export const logoutUser = async (req, res, next) => {
                     {
                         $unset: {
                             refreshTokenHash: 1
+                        },
+                        $inc: {
+                            tokenVersion: 1
                         }
                     }
                 );
@@ -312,7 +315,7 @@ export const changePassword = async (req, res, next) => {
 
         // Find logged-in user
         const user = await User.findById(req.user.id)
-            .select('+password +refreshTokenHash');
+            .select('+password +refreshTokenHash +tokenVersion');
 
         if (!user) {
             return sendError(
@@ -558,7 +561,7 @@ export const resetPassword = async (req, res, next) => {
             email: normalizedEmail,
             emailVerified: true,
             isActive: true
-        }).select("+refreshTokenHash");
+        }).select('+refreshTokenHash +tokenVersion');
 
         if (!user) {
             await deletePasswordResetOTP(normalizedEmail);
@@ -585,9 +588,9 @@ export const resetPassword = async (req, res, next) => {
         }
 
         // 5. Update password and revoke refresh token
-user.password = newPassword;
-user.refreshTokenHash = undefined;
-user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+        user.password = newPassword;
+        user.refreshTokenHash = undefined;
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
 
         await user.save();
 
