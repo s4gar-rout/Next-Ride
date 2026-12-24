@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 
 import {
@@ -7,12 +6,13 @@ import {
     resendOTPValidator,
     loginValidator,
     changePasswordValidator,
-    updateProfileValidator,forgotPasswordValidator,
+    updateProfileValidator,
+    forgotPasswordValidator,
     resetPasswordValidator
-    
 } from '../validators/auth.validators.js';
 
 import { validate } from '../middlewares/validate.middleware.js';
+import { authRateLimit } from '../middlewares/authRateLimit.middleware.js';
 
 import {
     loginUser,
@@ -20,9 +20,9 @@ import {
     refreshAccessToken,
     logoutUser,
     changePassword,
-    updateProfile,forgotPassword,
+    updateProfile,
+    forgotPassword,
     resetPassword
-    
 } from '../controllers/auth.controllers.js';
 
 import {
@@ -36,7 +36,7 @@ import { uploadProfileImage } from '../middlewares/upload.middleware.js';
 
 const router = Router();
 
-// Register - Send OTP
+// Registration - Send OTP
 router.post(
     '/register',
     registerValidator,
@@ -49,6 +49,12 @@ router.post(
     '/verify-otp',
     verifyOTPValidator,
     validate,
+    authRateLimit({
+        name: 'verify-otp',
+        maxAttempts: 5,
+        windowSeconds: 10 * 60,
+        identityField: 'email'
+    }),
     verifyRegistrationOTP
 );
 
@@ -57,6 +63,12 @@ router.post(
     '/resend-otp',
     resendOTPValidator,
     validate,
+    authRateLimit({
+        name: 'resend-otp',
+        maxAttempts: 3,
+        windowSeconds: 15 * 60,
+        identityField: 'email'
+    }),
     resendRegistrationOTP
 );
 
@@ -65,6 +77,12 @@ router.post(
     '/login',
     loginValidator,
     validate,
+    authRateLimit({
+        name: 'login',
+        maxAttempts: 10,
+        windowSeconds: 15 * 60,
+        identityField: 'phone'
+    }),
     loginUser
 );
 
@@ -106,19 +124,31 @@ router.patch(
     updateProfile
 );
 
-
-
+// Forgot password
 router.post(
-    "/forgot-password",
+    '/forgot-password',
     forgotPasswordValidator,
     validate,
+    authRateLimit({
+        name: 'forgot-password',
+        maxAttempts: 3,
+        windowSeconds: 15 * 60,
+        identityField: 'email'
+    }),
     forgotPassword
 );
 
+// Reset password
 router.post(
-    "/reset-password",
+    '/reset-password',
     resetPasswordValidator,
     validate,
+    authRateLimit({
+        name: 'reset-password',
+        maxAttempts: 5,
+        windowSeconds: 15 * 60,
+        identityField: 'email'
+    }),
     resetPassword
 );
 
