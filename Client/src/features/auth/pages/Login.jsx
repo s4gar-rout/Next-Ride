@@ -1,16 +1,20 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { FiEye, FiEyeOff, FiMail, FiLock } from "react-icons/fi";
+import { FiMail } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import AuthAlert from "../components/AuthAlert";
 import AuthShell from "../components/AuthShell";
+import PasswordField from "../components/PasswordField";
 import {
+  EMAIL_REGEX,
+  INDIAN_PHONE_REGEX,
   authErrorClass,
   authIconClass,
   authInputClass,
   authLabelClass,
   authLinkClass,
   authPrimaryButtonClass,
-  authToggleButtonClass,
+  mapBackendErrors,
   resolveRedirectPath,
 } from "../components/authStyles";
 
@@ -20,62 +24,88 @@ export default function Login() {
   const location = useLocation();
 
   const [formData, setFormData] = useState({
-    identifier: "",
+    identifier:
+      typeof location.state?.email === "string" ? location.state.email : "",
     password: "",
   });
 
   const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const submittingRef = useRef(false);
+
   const redirectTo = resolveRedirectPath(location.state?.from);
+  const notice =
+    typeof location.state?.notice === "string" ? location.state.notice : "";
+
+  const trimmedIdentifier = formData.identifier.trim();
+  const forgotPasswordState = {
+    ...(location.state?.from ? { from: location.state.from } : {}),
+    ...(EMAIL_REGEX.test(trimmedIdentifier)
+      ? { email: trimmedIdentifier.toLowerCase() }
+      : {}),
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
 
     setFormData((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: "" }));
+    setFormError("");
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (submittingRef.current) return;
+
     const identifier = formData.identifier.trim();
     const password = formData.password;
     const newErrors = {};
 
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
-    const isPhone = /^[6-9]\d{9}$/.test(identifier);
+    const isEmail = EMAIL_REGEX.test(identifier);
+    const isPhone = INDIAN_PHONE_REGEX.test(identifier);
 
     if (!identifier) {
       newErrors.identifier = "Email or phone number is required.";
     } else if (!isEmail && !isPhone) {
-      newErrors.identifier = "Enter a valid email or phone number.";
+      newErrors.identifier =
+        "Enter a valid email address or 10-digit Indian phone number.";
     }
 
     if (!password) {
       newErrors.password = "Password is required.";
     }
 
-    if (Object.keys(newErrors).length) {
+    if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
+      setFormError("");
       return;
     }
 
     setErrors({});
+    setFormError("");
     setSubmitting(true);
+    submittingRef.current = true;
 
     try {
-      await login({ identifier, password });
+      await login({
+        identifier: isEmail ? identifier.toLowerCase() : identifier,
+        password,
+      });
       navigate(redirectTo, { replace: true });
     } catch (error) {
-      setErrors({
-        password:
-          error.response?.data?.message ||
-          error.message ||
-          "Invalid email/phone number or password.",
-      });
+      const mapped = mapBackendErrors(error, ["identifier", "password"]);
+      setErrors(mapped.fieldErrors);
+      setFormError(
+        mapped.formError ||
+          (Object.keys(mapped.fieldErrors).length === 0
+            ? "Invalid email/phone number or password."
+            : "")
+      );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -111,6 +141,18 @@ export default function Login() {
         </p>
       </div>
 
+      {notice && !formError && (
+        <div className="mb-4">
+          <AuthAlert variant="success" message={notice} />
+        </div>
+      )}
+
+      {formError && (
+        <div className="mb-4">
+          <AuthAlert variant="error" message={formError} />
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
           <label htmlFor="identifier" className={authLabelClass}>
@@ -125,68 +167,45 @@ export default function Login() {
               name="identifier"
               type="text"
               autoComplete="username"
-              placeholder="Email or mobile number"
+              placeholder="Email or 10-digit mobile number"
               value={formData.identifier}
               onChange={handleChange}
               disabled={submitting}
               aria-invalid={Boolean(errors.identifier)}
+              aria-describedby={
+                errors.identifier ? "identifier-error" : undefined
+              }
               className={authInputClass(errors.identifier)}
             />
           </div>
 
           {errors.identifier && (
-            <p className={authErrorClass} role="alert">
+            <p id="identifier-error" className={authErrorClass} role="alert">
               {errors.identifier}
             </p>
           )}
         </div>
 
-        <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <label htmlFor="password" className="text-xs font-semibold text-[#F8F0E5]/90">
-              Password
-            </label>
-
+        <PasswordField
+          id="password"
+          name="password"
+          label="Password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          value={formData.password}
+          onChange={handleChange}
+          error={errors.password}
+          disabled={submitting}
+          labelAction={
             <Link
               to="/forgot-password"
+              state={forgotPasswordState}
               className={`text-xs ${authLinkClass}`}
             >
               Forgot password?
             </Link>
-          </div>
-
-          <div className="relative">
-            <FiLock size={16} className={authIconClass} />
-
-            <input
-              id="password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              placeholder="Enter your password"
-              value={formData.password}
-              onChange={handleChange}
-              disabled={submitting}
-              aria-invalid={Boolean(errors.password)}
-              className={`${authInputClass(errors.password)} pr-12`}
-            />
-
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className={authToggleButtonClass}
-            >
-              {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
-            </button>
-          </div>
-
-          {errors.password && (
-            <p className={authErrorClass} role="alert">
-              {errors.password}
-            </p>
-          )}
-        </div>
+          }
+        />
 
         <button
           type="submit"
@@ -202,7 +221,7 @@ export default function Login() {
           Don&apos;t have an account?{" "}
           <Link
             to="/register"
-            state={location.state}
+            state={location.state?.from ? { from: location.state.from } : null}
             className={authLinkClass}
           >
             Create account

@@ -1,32 +1,34 @@
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  FiEye,
-  FiEyeOff,
-  FiUser,
-  FiMail,
-  FiPhone,
-  FiLock,
-  FiShield,
-} from "react-icons/fi";
+import { useRef, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { FiMail, FiPhone, FiShield, FiUser } from "react-icons/fi";
 
 import {
   registerUser,
-  verifyRegistrationOTP,
   resendRegistrationOTP,
+  verifyRegistrationOTP,
 } from "../../../services/auth.service";
 
 import useAuth from "../../../hooks/useAuth";
+import AuthAlert from "../components/AuthAlert";
 import AuthShell from "../components/AuthShell";
+import OtpInput from "../components/OtpInput";
+import PasswordField from "../components/PasswordField";
+import useCooldown from "../hooks/useCooldown";
 import {
+  EMAIL_REGEX,
+  INDIAN_PHONE_REGEX,
+  OTP_REGEX,
+  RESEND_COOLDOWN_SECONDS,
   authErrorClass,
   authIconClass,
   authInputClass,
   authLabelClass,
   authLinkClass,
   authPrimaryButtonClass,
-  authToggleButtonClass,
+  extractRetryAfterSeconds,
+  mapBackendErrors,
   resolveRedirectPath,
+  validatePassword,
 } from "../components/authStyles";
 
 const initialForm = {
@@ -40,12 +42,11 @@ const initialForm = {
 export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { refreshUser } = useAuth();
+  const { isAuthenticated, loading, setAuthenticatedUser } = useAuth();
 
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState("");
@@ -56,43 +57,50 @@ export default function Register() {
   const [resending, setResending] = useState(false);
   const [notice, setNotice] = useState("");
 
+  const submittingRef = useRef(false);
+  const resendingRef = useRef(false);
+
+  const cooldown = useCooldown(0);
   const redirectTo = resolveRedirectPath(location.state?.from);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
+    const nextValue =
+      name === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value;
 
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: nextValue }));
     setErrors((prev) => ({ ...prev, [name]: "" }));
+    setFormError("");
   };
 
   const validateForm = () => {
     const newErrors = {};
-    const { name, email, phone, password, confirmPassword } = formData;
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const phone = formData.phone.trim();
+    const { password, confirmPassword } = formData;
 
-    if (!name.trim()) {
+    if (!name) {
       newErrors.name = "Full name is required.";
-    } else if (name.trim().length < 2 || name.trim().length > 50) {
+    } else if (name.length < 2 || name.length > 50) {
       newErrors.name = "Name must be 2 to 50 characters.";
     }
 
-    if (!email.trim()) {
+    if (!email) {
       newErrors.email = "Email address is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    } else if (!EMAIL_REGEX.test(email)) {
       newErrors.email = "Enter a valid email address.";
     }
 
-    if (!phone.trim()) {
+    if (!phone) {
       newErrors.phone = "Phone number is required.";
-    } else if (!/^[6-9]\d{9}$/.test(phone.trim())) {
+    } else if (!INDIAN_PHONE_REGEX.test(phone)) {
       newErrors.phone = "Enter a valid 10-digit Indian phone number.";
     }
 
-    if (!password) {
-      newErrors.password = "Password is required.";
-    } else if (password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters.";
-    } else if (new TextEncoder().encode(password).length > 72) {
-      newErrors.password = "Password cannot exceed 72 bytes.";
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      newErrors.password = passwordError;
     }
 
     if (!confirmPassword) {
@@ -107,11 +115,16 @@ export default function Register() {
 
   const handleRegister = async (event) => {
     event.preventDefault();
+
+    if (submittingRef.current) return;
+
     setNotice("");
+    setFormError("");
 
     if (!validateForm()) return;
 
     setSubmitting(true);
+    submittingRef.current = true;
 
     try {
       const payload = {
@@ -127,74 +140,126 @@ export default function Register() {
       setOtpStep(true);
       setOtp("");
       setOtpError("");
-      setNotice("Verification code sent to your email.");
+      setFormError("");
+      setNotice("A 6-digit verification code has been sent to your email.");
+      cooldown.start(RESEND_COOLDOWN_SECONDS);
     } catch (error) {
-      setErrors((prev) => ({
-        ...prev,
-        email:
-          error.response?.data?.message ||
-          error.message ||
-          "Registration failed. Please try again.",
-      }));
+      const mapped = mapBackendErrors(error, [
+        "name",
+        "email",
+        "phone",
+        "password",
+      ]);
+      setErrors(mapped.fieldErrors);
+      setFormError(mapped.formError);
+
+      if (error.response?.status === 429) {
+        cooldown.start(extractRetryAfterSeconds(error));
+      }
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleVerifyOTP = async (event) => {
     event.preventDefault();
+
+    if (submittingRef.current) return;
+
     setOtpError("");
     setNotice("");
 
-    if (!/^\d{6}$/.test(otp)) {
-      setOtpError("Enter a valid 6-digit OTP.");
+    if (!OTP_REGEX.test(otp)) {
+      setOtpError("Enter a valid 6-digit verification code.");
       return;
     }
 
     setSubmitting(true);
+    submittingRef.current = true;
 
     try {
-      await verifyRegistrationOTP({
+      const result = await verifyRegistrationOTP({
         email: emailForVerification,
         otp,
       });
 
-      await refreshUser();
-      navigate(redirectTo, { replace: true });
+      if (result?.user) {
+        setAuthenticatedUser(result.user);
+        navigate(redirectTo, { replace: true });
+      } else {
+        navigate("/login", {
+          replace: true,
+          state: {
+            ...(location.state?.from ? { from: location.state.from } : {}),
+            email: emailForVerification,
+            notice: "Email verified successfully. Please sign in to continue.",
+          },
+        });
+      }
     } catch (error) {
+      const mapped = mapBackendErrors(error, ["otp", "email"]);
       setOtpError(
-        error.response?.data?.message ||
-          error.message ||
-          "OTP verification failed. Please try again.",
+        mapped.fieldErrors.otp ||
+          mapped.fieldErrors.email ||
+          mapped.formError ||
+          "OTP verification failed. Please try again."
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleResendOTP = async () => {
+    if (resendingRef.current || submittingRef.current || cooldown.isActive) {
+      return;
+    }
+
     setOtpError("");
     setNotice("");
     setResending(true);
+    resendingRef.current = true;
 
     try {
       await resendRegistrationOTP(emailForVerification);
       setOtp("");
-      setNotice("A new verification code has been sent.");
+      setNotice("A new verification code has been sent to your email.");
+      cooldown.start(RESEND_COOLDOWN_SECONDS);
     } catch (error) {
       setOtpError(
         error.response?.data?.message ||
           error.message ||
-          "Unable to resend OTP. Please try again.",
+          "Unable to resend OTP. Please try again."
       );
+
+      if (error.response?.status === 429) {
+        cooldown.start(extractRetryAfterSeconds(error));
+      }
     } finally {
+      resendingRef.current = false;
       setResending(false);
     }
   };
 
-  const renderError = (message) =>
+  if (loading) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-[#06132F]">
+        <div
+          className="h-7 w-7 animate-spin rounded-full border-2 border-white/15 border-t-[#80AFFF]"
+          aria-label="Loading session"
+        />
+      </main>
+    );
+  }
+
+  if (isAuthenticated && !otpStep) {
+    return <Navigate to={redirectTo} replace />;
+  }
+
+  const renderError = (id, message) =>
     message ? (
-      <p className={authErrorClass} role="alert">
+      <p id={`${id}-error`} className={authErrorClass} role="alert">
         {message}
       </p>
     ) : null;
@@ -217,6 +282,12 @@ export default function Register() {
             </p>
           </div>
 
+          {formError && (
+            <div className="mb-4">
+              <AuthAlert variant="error" message={formError} />
+            </div>
+          )}
+
           <form onSubmit={handleRegister} noValidate className="space-y-4">
             <div>
               <label htmlFor="name" className={authLabelClass}>
@@ -236,11 +307,12 @@ export default function Register() {
                   onChange={handleChange}
                   disabled={submitting}
                   aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? "name-error" : undefined}
                   className={authInputClass(errors.name)}
                 />
               </div>
 
-              {renderError(errors.name)}
+              {renderError("name", errors.name)}
             </div>
 
             <div>
@@ -261,11 +333,12 @@ export default function Register() {
                   onChange={handleChange}
                   disabled={submitting}
                   aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "email-error" : undefined}
                   className={authInputClass(errors.email)}
                 />
               </div>
 
-              {renderError(errors.email)}
+              {renderError("email", errors.email)}
             </div>
 
             <div>
@@ -283,91 +356,43 @@ export default function Register() {
                   inputMode="numeric"
                   autoComplete="tel-national"
                   maxLength={10}
-                  placeholder="10-digit mobile number"
+                  placeholder="10-digit Indian mobile number"
                   value={formData.phone}
                   onChange={handleChange}
                   disabled={submitting}
                   aria-invalid={Boolean(errors.phone)}
+                  aria-describedby={errors.phone ? "phone-error" : undefined}
                   className={authInputClass(errors.phone)}
                 />
               </div>
 
-              {renderError(errors.phone)}
+              {renderError("phone", errors.phone)}
             </div>
 
-            <div>
-              <label htmlFor="password" className={authLabelClass}>
-                Password
-              </label>
+            <PasswordField
+              id="password"
+              name="password"
+              label="Password"
+              placeholder="Create a password"
+              autoComplete="new-password"
+              value={formData.password}
+              onChange={handleChange}
+              error={errors.password}
+              disabled={submitting}
+              helperText="At least 8 characters."
+            />
 
-              <div className="relative">
-                <FiLock size={16} className={authIconClass} />
-
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Create a password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  disabled={submitting}
-                  aria-invalid={Boolean(errors.password)}
-                  className={`${authInputClass(errors.password)} pr-12`}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className={authToggleButtonClass}
-                >
-                  {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
-                </button>
-              </div>
-
-              {renderError(errors.password)}
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className={authLabelClass}>
-                Confirm password
-              </label>
-
-              <div className="relative">
-                <FiLock size={16} className={authIconClass} />
-
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Confirm your password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  disabled={submitting}
-                  aria-invalid={Boolean(errors.confirmPassword)}
-                  className={`${authInputClass(errors.confirmPassword)} pr-12`}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  aria-label={
-                    showConfirmPassword ? "Hide password" : "Show password"
-                  }
-                  className={authToggleButtonClass}
-                >
-                  {showConfirmPassword ? (
-                    <FiEyeOff size={16} />
-                  ) : (
-                    <FiEye size={16} />
-                  )}
-                </button>
-              </div>
-
-              {renderError(errors.confirmPassword)}
-            </div>
+            <PasswordField
+              id="confirmPassword"
+              name="confirmPassword"
+              label="Confirm password"
+              placeholder="Confirm your password"
+              autoComplete="new-password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              error={errors.confirmPassword}
+              disabled={submitting}
+            />
 
             <button
               type="submit"
@@ -402,35 +427,24 @@ export default function Register() {
             </p>
           </div>
 
-          <form onSubmit={handleVerifyOTP} noValidate className="space-y-4">
-            <div>
-              <label htmlFor="otp" className={authLabelClass}>
-                Verification code
-              </label>
-
-              <input
-                id="otp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="Enter 6-digit OTP"
-                value={otp}
-                onChange={(event) => {
-                  setOtp(event.target.value.replace(/\D/g, "").slice(0, 6));
-                  setOtpError("");
-                }}
-                disabled={submitting}
-                aria-invalid={Boolean(otpError)}
-                className={`h-12 w-full rounded-xl border bg-[#06132F] px-4 text-center text-lg font-bold tracking-[0.4em] text-white outline-none transition-colors placeholder:text-sm placeholder:font-medium placeholder:tracking-normal placeholder:text-white/40 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
-                  otpError
-                    ? "border-red-400/75 focus:border-red-300 focus:ring-red-400/20"
-                    : "border-white/15 focus:border-[#80AFFF] focus:ring-[#80AFFF]/20"
-                }`}
-              />
-
-              {renderError(otpError)}
+          {notice && (
+            <div className="mb-4">
+              <AuthAlert variant="info" message={notice} />
             </div>
+          )}
+
+          <form onSubmit={handleVerifyOTP} noValidate className="space-y-4">
+            <OtpInput
+              id="register-otp"
+              label="Verification code"
+              value={otp}
+              onChange={(nextValue) => {
+                setOtp(nextValue);
+                setOtpError("");
+              }}
+              error={otpError}
+              disabled={submitting}
+            />
 
             <button
               type="submit"
@@ -443,10 +457,14 @@ export default function Register() {
             <button
               type="button"
               onClick={handleResendOTP}
-              disabled={resending || submitting}
+              disabled={resending || submitting || cooldown.isActive}
               className={`w-full py-1 text-xs ${authLinkClass} disabled:cursor-not-allowed disabled:opacity-50`}
             >
-              {resending ? "SENDING..." : "Resend verification code"}
+              {resending
+                ? "Sending..."
+                : cooldown.isActive
+                  ? `Resend code in ${cooldown.secondsLeft}s`
+                  : "Resend verification code"}
             </button>
 
             <button
@@ -456,6 +474,7 @@ export default function Register() {
                 setOtp("");
                 setOtpError("");
                 setNotice("");
+                setFormError("");
               }}
               disabled={submitting || resending}
               className="w-full py-1 text-xs font-medium text-white/60 transition-colors hover:text-white disabled:opacity-50"
@@ -466,21 +485,12 @@ export default function Register() {
         </>
       )}
 
-      {notice && (
-        <p
-          className="mt-4 rounded-xl border border-[#80AFFF]/30 bg-[#06132F] px-3.5 py-2.5 text-center text-xs font-medium text-[#F8F0E5]"
-          role="status"
-        >
-          {notice}
-        </p>
-      )}
-
       <div className="mt-6 border-t border-white/15 pt-5 text-center">
         <p className="text-xs text-white/70">
           Already have an account?{" "}
           <Link
             to="/login"
-            state={location.state}
+            state={location.state?.from ? { from: location.state.from } : null}
             className={authLinkClass}
           >
             Sign in

@@ -92,8 +92,14 @@ export const changePasswordValidator = [
         .withMessage('Current password is required'),
 
     body('newPassword')
+        .notEmpty()
+        .withMessage('New password is required')
+        .bail()
         .isLength({ min: 8 })
         .withMessage('New password must be at least 8 characters')
+        .bail()
+        .custom(value => Buffer.byteLength(value, 'utf8') <= 72)
+        .withMessage('Password cannot exceed 72 bytes')
 ];
 
 // Update profile validation
@@ -146,4 +152,7 @@ export const resetPasswordValidator = [
         .bail()
         .isLength({ min: 8 })
         .withMessage("Password must be at least 8 characters")
+        .bail()
+        .custom(value => Buffer.byteLength(value, "utf8") <= 72)
+        .withMessage("Password cannot exceed 72 bytes")
 ];

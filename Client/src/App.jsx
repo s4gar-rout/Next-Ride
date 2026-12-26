@@ -8,6 +8,8 @@ import Cars from "./features/cars/pages/Cars";
 import Booking from "./features/booking/pages/Booking";
 import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
+import ForgotPassword from "./features/auth/pages/ForgotPassword";
+import ResetPassword from "./features/auth/pages/ResetPassword";
 
 function NotFound() {
   return (
@@ -53,6 +55,8 @@ function App() {
 
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
     </Routes>
   );
 }

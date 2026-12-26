@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  FiMenu,
-  FiX,
-  FiSun,
-  FiMoon,
-  FiUser,
   FiCalendar,
+  FiChevronDown,
   FiLogOut,
+  FiMenu,
+  FiMoon,
+  FiSun,
+  FiUser,
+  FiX,
 } from "react-icons/fi";
 
 import useAuth from "../../../hooks/useAuth";
@@ -23,6 +24,17 @@ const links = [
 const authButtonClass =
   "inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-[#F8F0E5] bg-[#F8F0E5] px-4 text-xs font-bold tracking-wide text-[#082052] transition-colors hover:border-white hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]";
 
+function getUserInitial(user) {
+  const source = (user?.name || user?.email || "U").trim();
+  return source.charAt(0).toUpperCase();
+}
+
+function getFirstName(user) {
+  const fullName = (user?.name || "").trim();
+  if (!fullName) return "Account";
+  return fullName.split(/\s+/)[0];
+}
+
 function ProfileMenu({
   user,
   mobile = false,
@@ -32,6 +44,7 @@ function ProfileMenu({
 }) {
   return (
     <div
+      role={mobile ? undefined : "menu"}
       className={
         mobile
           ? "space-y-1"
@@ -53,8 +66,9 @@ function ProfileMenu({
 
       <Link
         to="/profile"
+        role={mobile ? undefined : "menuitem"}
         onClick={onNavigate}
-        className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#80AFFF]"
       >
         <FiUser size={16} className="shrink-0 text-[#80AFFF]" />
         My Profile
@@ -62,8 +76,9 @@ function ProfileMenu({
 
       <Link
         to="/my-bookings"
+        role={mobile ? undefined : "menuitem"}
         onClick={onNavigate}
-        className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#80AFFF]"
       >
         <FiCalendar size={16} className="shrink-0 text-[#80AFFF]" />
         My Bookings
@@ -71,9 +86,10 @@ function ProfileMenu({
 
       <button
         type="button"
+        role={mobile ? undefined : "menuitem"}
         onClick={onLogout}
         disabled={loggingOut}
-        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-300 transition-colors hover:bg-red-500/15 disabled:opacity-50"
+        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-300 transition-colors hover:bg-red-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <FiLogOut size={16} className="shrink-0" />
         {loggingOut ? "Logging out..." : "Logout"}
@@ -83,7 +99,7 @@ function ProfileMenu({
 }
 
 export default function Navbar({ dark = true, setDark }) {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, loading, isAuthenticated, logout } = useAuth();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -92,12 +108,19 @@ export default function Navbar({ dark = true, setDark }) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const location = useLocation();
+  const navigate = useNavigate();
 
   const menuRef = useRef(null);
   const menuButtonRef = useRef(null);
   const profileRef = useRef(null);
   const profileButtonRef = useRef(null);
   const lastScrollY = useRef(0);
+  const loggingOutRef = useRef(false);
+
+  const authLinkState =
+    location.pathname === "/" && !location.search && !location.hash
+      ? null
+      : { from: location };
 
   const closeMenus = () => {
     setMenuOpen(false);
@@ -109,15 +132,20 @@ export default function Navbar({ dark = true, setDark }) {
   };
 
   const handleLogout = async () => {
-    closeMenus();
+    if (loggingOutRef.current) return;
+
+    loggingOutRef.current = true;
     setLoggingOut(true);
+    closeMenus();
 
     try {
       await logout();
     } catch (error) {
       console.error("Logout failed:", error);
     } finally {
+      loggingOutRef.current = false;
       setLoggingOut(false);
+      navigate("/", { replace: true });
     }
   };
 
@@ -282,17 +310,34 @@ export default function Navbar({ dark = true, setDark }) {
             {dark ? <FiSun size={17} /> : <FiMoon size={17} />}
           </button>
 
-          {isAuthenticated ? (
+          {loading ? (
+            <div
+              aria-hidden="true"
+              className="h-10 w-[132px] animate-pulse rounded-lg border border-white/15 bg-white/10"
+            />
+          ) : isAuthenticated ? (
             <div ref={profileRef} className="relative">
               <button
                 ref={profileButtonRef}
                 type="button"
                 onClick={() => setProfileOpen((previous) => !previous)}
-                aria-label="Open profile menu"
+                aria-label="Open account menu"
                 aria-expanded={profileOpen}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]"
+                aria-haspopup="menu"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/20 bg-white/10 pl-2 pr-3 text-xs font-semibold text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]"
               >
-                <FiUser size={18} />
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F8F0E5] text-[11px] font-bold text-[#082052]">
+                  {getUserInitial(user)}
+                </span>
+                <span className="max-w-[96px] truncate">
+                  {getFirstName(user)}
+                </span>
+                <FiChevronDown
+                  size={14}
+                  className={`shrink-0 text-white/70 transition-transform ${
+                    profileOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
 
               {profileOpen && (
@@ -307,6 +352,7 @@ export default function Navbar({ dark = true, setDark }) {
           ) : (
             <Link
               to="/login"
+              state={authLinkState}
               onClick={closeMenus}
               className={authButtonClass}
             >
@@ -367,17 +413,27 @@ export default function Navbar({ dark = true, setDark }) {
 
         <div className="my-3 border-t border-white/15" />
 
-        {isAuthenticated ? (
+        {loading ? (
+          <div
+            aria-hidden="true"
+            className="h-11 w-full animate-pulse rounded-lg border border-white/15 bg-white/10"
+          />
+        ) : isAuthenticated ? (
           <div>
-            <div className="mb-2 rounded-xl border border-white/12 bg-[#06132F]/60 px-3 py-2.5">
-              <p className="truncate text-sm font-semibold text-white">
-                {user?.name || "NEXTRIDE User"}
-              </p>
-              {user?.email && (
-                <p className="mt-0.5 truncate text-xs text-white/60">
-                  {user.email}
+            <div className="mb-2 flex items-center gap-3 rounded-xl border border-white/12 bg-[#06132F]/60 px-3 py-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F8F0E5] text-xs font-bold text-[#082052]">
+                {getUserInitial(user)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-white">
+                  {user?.name || "NEXTRIDE User"}
                 </p>
-              )}
+                {user?.email && (
+                  <p className="truncate text-xs text-white/60">
+                    {user.email}
+                  </p>
+                )}
+              </div>
             </div>
 
             <ProfileMenu
@@ -391,9 +447,10 @@ export default function Navbar({ dark = true, setDark }) {
         ) : (
           <Link
             to="/login"
+            state={authLinkState}
             tabIndex={menuOpen ? 0 : -1}
             onClick={closeMenus}
-            className={`${authButtonClass} h-11 w-full`}
+            className={`${authButtonClass} w-full`}
           >
             Sign In / Sign Up
           </Link>

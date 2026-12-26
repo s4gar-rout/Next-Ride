@@ -2,6 +2,39 @@ import axios from "axios";
 
 const SAFE_METHODS = new Set(["get", "head", "options"]);
 
+const AUTH_REFRESH_EXCLUDED_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/verify-otp",
+  "/auth/resend-otp",
+  "/auth/refresh-token",
+  "/auth/logout",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+];
+
+let refreshPromise = null;
+let unauthorizedHandler = null;
+
+export const setUnauthorizedHandler = (handler) => {
+  unauthorizedHandler = typeof handler === "function" ? handler : null;
+};
+
+const isExcludedFromRefresh = (url = "") => {
+  const path = String(url).split("?")[0].replace(/\/+$/, "").toLowerCase();
+  return AUTH_REFRESH_EXCLUDED_PATHS.some((excluded) =>
+    path.endsWith(excluded)
+  );
+};
+
+const normalizeError = (error) => {
+  error.message =
+    error.response?.data?.message ||
+    error.message ||
+    "Something went wrong. Please try again.";
+  return error;
+};
+
 const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_BASE_URL ||
@@ -26,17 +59,52 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (error.code === "ERR_CANCELED") {
       return Promise.reject(error);
     }
 
-    error.message =
-      error.response?.data?.message ||
-      error.message ||
-      "Something went wrong. Please try again.";
+    const originalRequest = error.config;
+    const status = error.response?.status;
 
-    return Promise.reject(error);
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._skipAuthRefresh &&
+      !isExcludedFromRefresh(originalRequest.url)
+    ) {
+      if (originalRequest._retry) {
+        unauthorizedHandler?.();
+        return Promise.reject(normalizeError(error));
+      }
+
+      originalRequest._retry = true;
+
+      try {
+        if (!refreshPromise) {
+          refreshPromise = api
+            .post("/auth/refresh-token", null, {
+              _skipAuthRefresh: true,
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+
+        await refreshPromise;
+        return api(originalRequest);
+      } catch (refreshError) {
+        const refreshStatus = refreshError.response?.status;
+
+        if (refreshStatus === 401 || refreshStatus === 403) {
+          unauthorizedHandler?.();
+        }
+
+        return Promise.reject(normalizeError(refreshError));
+      }
+    }
+
+    return Promise.reject(normalizeError(error));
   }
 );
 

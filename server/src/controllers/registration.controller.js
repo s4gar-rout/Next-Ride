@@ -1,6 +1,7 @@
 
 import User from '../models/user.model.js';
 
+import { configs } from '../config/env.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
@@ -39,8 +40,9 @@ import {
 // Cookie configuration
 const cookieOptions = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax'
+    secure: configs.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/'
 };
 
 // Set authentication cookies
@@ -181,7 +183,15 @@ export const resendRegistrationOTP = async (req, res, next) => {
         const previousAttempts = await getOTPAttempts(normalizedEmail);
 
         if (!previousOTPHash) {
-            throw new Error("OTP expired. Please register again.");
+            if (cooldownAcquired) {
+                await clearResendCooldown(normalizedEmail);
+                cooldownAcquired = false;
+            }
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                "OTP expired. Please register again."
+            );
         }
 
         // 6. Store new OTP and reset attempts
@@ -197,7 +207,15 @@ export const resendRegistrationOTP = async (req, res, next) => {
                 await refreshPendingRegistrationTTL(normalizedEmail);
 
             if (!sessionExtended) {
-                throw new Error("Registration session expired. Please register again.");
+                if (cooldownAcquired) {
+                    await clearResendCooldown(normalizedEmail);
+                    cooldownAcquired = false;
+                }
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    "Registration session expired. Please register again."
+                );
             }
 
         } catch (error) {

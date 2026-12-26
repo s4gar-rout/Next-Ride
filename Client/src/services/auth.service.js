@@ -1,46 +1,59 @@
-
 import api from "../lib/api";
 
 const getResponseData = (response) => response.data?.data;
 
 // LOGIN
 export const loginUser = async (credentials) => {
-    const response = await api.post("/auth/login", credentials);
-    return getResponseData(response)?.user;
+  const response = await api.post("/auth/login", credentials);
+  return getResponseData(response)?.user;
 };
 
 // REGISTER
 export const registerUser = async (userData) => {
-    const response = await api.post("/auth/register", userData);
-    return getResponseData(response);
+  const response = await api.post("/auth/register", userData);
+  return getResponseData(response);
 };
 
 // VERIFY REGISTRATION OTP
 export const verifyRegistrationOTP = async (credentials) => {
-    const response = await api.post("/auth/verify-otp", credentials);
-    return getResponseData(response);
+  const response = await api.post("/auth/verify-otp", credentials);
+  return getResponseData(response);
 };
 
 // RESEND REGISTRATION OTP
 export const resendRegistrationOTP = async (email) => {
-    const response = await api.post("/auth/resend-otp", { email });
-    return getResponseData(response);
+  const response = await api.post("/auth/resend-otp", { email });
+  return getResponseData(response);
+};
+
+// FORGOT PASSWORD (SEND RESET OTP)
+export const forgotPassword = async (email) => {
+  const response = await api.post("/auth/forgot-password", { email });
+  return response.data;
+};
+
+// RESET PASSWORD
+export const resetPassword = async (payload) => {
+  const response = await api.post("/auth/reset-password", payload);
+  return response.data;
 };
 
 // GET CURRENT USER
 export const getCurrentUser = async () => {
-    const response = await api.get("/auth/me");
-    return getResponseData(response);
+  const response = await api.get("/auth/me");
+  return getResponseData(response);
 };
 
 // REFRESH ACCESS TOKEN
 export const refreshAccessToken = async () => {
-    const response = await api.post("/auth/refresh-token");
-    return response.data;
+  const response = await api.post("/auth/refresh-token", null, {
+    _skipAuthRefresh: true,
+  });
+  return response.data;
 };
 
 // LOGOUT
 export const logoutUser = async () => {
-    const response = await api.post("/auth/logout");
-    return response.data;
+  const response = await api.post("/auth/logout");
+  return response.data;
 };
