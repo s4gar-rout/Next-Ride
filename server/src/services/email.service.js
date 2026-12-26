@@ -1,39 +1,57 @@
-
 import { configs } from "../config/env.js";
+import {
+    registrationOtpTemplate,
+    passwordResetOtpTemplate,
+} from "../utils/emailTemplates.js";
 
 const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 const EMAIL_TIMEOUT = 15000;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const isValidEmail = (email) =>
+    typeof email === "string" && EMAIL_REGEX.test(email.trim());
 
 // Send email through Brevo
 export const sendEmail = async ({
     to,
     subject,
     htmlContent,
-    textContent
+    textContent,
 }) => {
+    const recipient = typeof to === "string" ? to.trim() : "";
+
+    if (!isValidEmail(recipient)) {
+        throw new Error("Invalid recipient email address");
+    }
+
+    if (!configs.BREVO_API_KEY || !configs.BREVO_SENDER_EMAIL) {
+        throw new Error("Brevo email configuration is incomplete");
+    }
+
+    console.info(`Attempting email delivery: "${subject}"`);
+
     try {
         const response = await fetch(BREVO_API_URL, {
             method: "POST",
             headers: {
                 "api-key": configs.BREVO_API_KEY,
                 "Content-Type": "application/json",
-                Accept: "application/json"
+                Accept: "application/json",
             },
             body: JSON.stringify({
                 sender: {
-                    name: configs.BREVO_SENDER_NAME,
-                    email: configs.BREVO_EMAIL
+                    name: configs.BREVO_SENDER_NAME || "NEXTRIDES",
+                    email: configs.BREVO_SENDER_EMAIL,
                 },
-                to: [{ email: to }],
+                to: [{ email: recipient }],
                 subject,
                 htmlContent,
-                textContent
+                textContent,
             }),
-            signal: AbortSignal.timeout(EMAIL_TIMEOUT)
+            signal: AbortSignal.timeout(EMAIL_TIMEOUT),
         });
 
         const responseText = await response.text();
-
         let data = null;
 
         if (responseText) {
@@ -50,107 +68,58 @@ export const sendEmail = async ({
             const error = new Error(
                 data?.message || "Email sending failed"
             );
-
             error.statusCode = response.status;
             throw error;
         }
 
+        console.info(`Email delivered successfully: "${subject}"`);
         return data;
-
     } catch (error) {
         if (
             error.name === "TimeoutError" ||
             error.name === "AbortError"
         ) {
+            console.error(`Email delivery timed out: "${subject}"`);
             throw new Error("Email service request timed out");
         }
 
+        console.error(
+            `Email delivery failed: "${subject}" - ${error.message}`
+        );
         throw error;
     }
 };
 
 // Send registration OTP
 export const sendOTPEmail = async (email, otp) => {
+    const { html, text } = registrationOtpTemplate({
+        otp,
+        expiryMinutes: 5,
+        supportEmail: configs.SUPPORT_EMAIL,
+        supportPhone: configs.SUPPORT_PHONE,
+    });
+
     return sendEmail({
         to: email,
-        subject: "NEXTRIDE - Email Verification OTP",
-
-        htmlContent: `
-            <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 25px; border: 1px solid #eee; border-radius: 10px;">
-                <h2 style="color: #222;">Verify Your Email</h2>
-
-                <p>Welcome to NEXTRIDE!</p>
-
-                <p>Use the following OTP to verify your email address:</p>
-
-                <h1 style="letter-spacing: 8px; color: #111;">
-                    ${otp}
-                </h1>
-
-                <p>This OTP is valid for <strong>5 minutes</strong>.</p>
-
-                <p>If you did not request this verification, please ignore this email.</p>
-
-                <hr style="border: none; border-top: 1px solid #eee;">
-
-                <p style="font-size: 12px; color: #777;">
-                    This is an automated email from NEXTRIDE. Please do not reply.
-                </p>
-            </div>
-        `,
-
-        textContent: `
-Welcome to NEXTRIDE!
-
-Your email verification OTP is: ${otp}
-
-This OTP is valid for 5 minutes.
-
-If you did not request this verification, please ignore this email.
-
-NEXTRIDE Team
-        `
+        subject: "Verify Your Email – NEXTRIDES",
+        htmlContent: html,
+        textContent: text,
     });
 };
 
-
-//
+// Send password reset OTP
 export const sendPasswordResetOTPEmail = async (email, otp) => {
+    const { html, text } = passwordResetOtpTemplate({
+        otp,
+        expiryMinutes: 5,
+        supportEmail: configs.SUPPORT_EMAIL,
+        supportPhone: configs.SUPPORT_PHONE,
+    });
+
     return sendEmail({
         to: email,
-        subject: "NEXTRIDE - Password Reset OTP",
-
-        htmlContent: `
-            <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 25px; border: 1px solid #eee; border-radius: 10px;">
-                <h2 style="color: #222;">Reset Your Password</h2>
-
-                <p>We received a request to reset your NEXTRIDE account password.</p>
-
-                <p>Your password reset OTP is:</p>
-
-                <h1 style="letter-spacing: 8px; color: #111;">
-                    ${otp}
-                </h1>
-
-                <p>This OTP is valid for <strong>5 minutes</strong>.</p>
-
-                <p>If you did not request a password reset, please ignore this email.</p>
-
-                <p style="font-size: 12px; color: #777;">
-                    NEXTRIDE Team
-                </p>
-            </div>
-        `,
-
-        textContent: `
-Your NEXTRIDE password reset OTP is: ${otp}
-
-This OTP is valid for 5 minutes.
-
-If you did not request a password reset, please ignore this email.
-
-NEXTRIDE Team
-        `
+        subject: "Password Reset Request – NEXTRIDES",
+        htmlContent: html,
+        textContent: text,
     });
 };
-

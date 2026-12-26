@@ -6,9 +6,9 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
 
-import { notifyNewBooking } from '../services/bookingNotification.service.js';
-
 import {
+    notifyNewBooking,
+    notifyBookingRequestCustomer,
     notifyBookingConfirmed,
     notifyBookingRejected,
     notifyBookingCompleted,
@@ -126,8 +126,9 @@ export const createBooking = async (req, res, next) => {
             status: 'pending'
         });
 
-        // 7. Send booking notification to owner
-     void notifyNewBooking(booking._id);
+        // 7. Send booking notifications to owner and customer
+        void notifyNewBooking(booking._id);
+        void notifyBookingRequestCustomer(booking._id);
 
         // 7. Send response
         return sendResponse(
@@ -479,6 +480,8 @@ export const updateBookingStatus = async (req, res, next) => {
             await notifyBookingConfirmed(updatedBooking._id);
         } else if (status === 'rejected') {
             await notifyBookingRejected(updatedBooking._id);
+        } else if (status === 'cancelled') {
+            await notifyBookingCancelled(updatedBooking._id);
         } else if (status === 'completed') {
             await notifyBookingCompleted(updatedBooking._id);
         }
