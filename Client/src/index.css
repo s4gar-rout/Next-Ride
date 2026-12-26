@@ -1,5 +1,21 @@
 
+@import url("https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700,800&display=swap");
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Satoshi", sans-serif;
+
+  --color-navy: #082052;
+  --color-ivory: #F8F0E5;
+  --color-champagne: #D2B48C;
+}
+
+:root {
+  font-family: "Satoshi", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
 
 * {
   box-sizing: border-box;
@@ -7,5 +23,447 @@
 
 body {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  min-width: 320px;
+  font-family: "Satoshi", sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #082052;
+  color: #F8F0E5;
+}
+
+/* =====================================
+   DESTINATION BACKGROUND
+===================================== */
+
+.destination-background {
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  animation: destinationImageReveal 900ms
+    cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.destination-content {
+  animation: destinationContentReveal 700ms ease both;
+}
+
+/* =====================================
+   HORIZONTAL DESTINATION CAROUSEL
+===================================== */
+
+.destination-carousel {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior-x: contain;
+}
+
+.destination-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.destination-carousel:active {
+  cursor: grabbing;
+}
+
+.destination-carousel-track {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  width: max-content;
+  min-width: 100%;
+}
+
+.destination-preview {
+  position: relative;
+  display: block;
+  flex: 0 0 clamp(155px, 19vw, 220px);
+  height: 260px;
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.4s ease;
+}
+
+.destination-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: transform 0.7s ease;
+}
+
+.destination-preview:hover img {
+  transform: scale(1.08);
+}
+
+.destination-preview-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(6, 19, 47, 0.96),
+    rgba(6, 19, 47, 0.08) 75%
+  );
+}
+
+.destination-preview-info {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 14px;
+  pointer-events: none;
+}
+
+.destination-preview-border {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  pointer-events: none;
+  transition: border-color 0.3s ease;
+}
+
+.destination-preview:hover .destination-preview-border,
+.destination-preview:focus-visible .destination-preview-border {
+  border-color: #70A8FF;
+}
+
+.destination-preview:focus-visible {
+  outline: 2px solid #70A8FF;
+  outline-offset: 3px;
+}
+
+/* =====================================
+   ANIMATIONS
+===================================== */
+
+@keyframes destinationImageReveal {
+  from {
+    opacity: 0.5;
+    transform: scale(1.06);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes destinationContentReveal {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =====================================
+   DESTINATION RESPONSIVE
+===================================== */
+
+@media (max-width: 1023px) {
+  .destination-preview {
+    height: 220px;
+  }
+}
+
+@media (max-width: 639px) {
+  .destination-carousel-track {
+    gap: 10px;
+  }
+
+  .destination-preview {
+    flex-basis: 155px;
+    height: 190px;
+  }
+
+  .destination-preview-info {
+    padding: 9px;
+  }
+}
+
+/* =====================================
+   NEXTRIDE - BLUE NEON HERO EXPERIENCE
+===================================== */
+
+.nex-hero {
+  isolation: isolate;
+  position: relative;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 110%,
+      rgba(22, 77, 160, 0.55) 0%,
+      transparent 48%
+    );
+}
+
+/* Ambient floating lights */
+
+.nex-glow {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(85px);
+  z-index: -1;
+}
+
+.nex-glow-one {
+  width: 420px;
+  height: 420px;
+  top: -160px;
+  left: -100px;
+  background: rgba(30, 105, 235, 0.32);
+}
+
+.nex-glow-two {
+  width: 520px;
+  height: 520px;
+  top: 5%;
+  right: -180px;
+  background: rgba(35, 100, 255, 0.23);
+}
+
+.nex-glow-three {
+  width: 500px;
+  height: 300px;
+  bottom: -150px;
+  left: 30%;
+  background: rgba(25, 110, 255, 0.25);
+}
+
+/* Perspective floor grid */
+
+.nex-grid {
+  position: absolute;
+  left: -50%;
+  bottom: -42%;
+  width: 200%;
+  height: 75%;
+  opacity: 0.17;
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(rgba(150, 190, 255, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(150, 190, 255, 0.22) 1px, transparent 1px);
+
+  background-size: 65px 65px;
+
+  transform: perspective(420px) rotateX(58deg);
+  transform-origin: center top;
+
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 25%,
+    transparent 90%
+  );
+}
+
+/* Large background typography */
+
+.nex-lettermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+
+  color: rgba(160, 195, 255, 0.035);
+  font-size: clamp(18rem, 48vw, 48rem);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.12em;
+  white-space: nowrap;
+
+  transform: translate(-54%, -50%) rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  text-shadow: 0 30px 100px rgba(55, 130, 255, 0.12);
+}
+
+/* Gradient headline */
+
+.nex-hero-title {
+  position: relative;
+
+  text-shadow:
+    0 3px 0 rgba(255, 255, 255, 0.025),
+    0 12px 35px rgba(0, 0, 0, 0.25),
+    0 35px 80px rgba(0, 70, 200, 0.2);
+}
+
+.nex-gradient-text {
+  color: transparent;
+
+  background: linear-gradient(
+    110deg,
+    #f8f0e5 5%,
+    #a9caff 40%,
+    #5795ff 72%,
+    #d9e8ff 100%
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  filter: drop-shadow(0 12px 25px rgba(44, 117, 255, 0.24));
+}
+
+/* Hero CTA */
+
+.nex-hero-cta {
+  box-shadow:
+    0 10px 35px rgba(0, 70, 200, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* =====================================
+   BOOKING PANEL
+===================================== */
+
+.nex-booking-panel {
+  background:
+    radial-gradient(
+      circle at 90% 0%,
+      rgba(55, 120, 255, 0.19),
+      transparent 38%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(8, 32, 82, 0.96),
+      rgba(5, 19, 48, 0.97)
+    );
+
+  box-shadow:
+    0 30px 100px rgba(0, 0, 0, 0.35),
+    0 10px 30px rgba(12, 57, 130, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.nex-booking-field {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 5px 15px rgba(0, 0, 0, 0.08);
+}
+
+.nex-booking-field:focus-within {
+  box-shadow:
+    0 0 0 3px rgba(76, 145, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* =====================================
+   MOBILE HERO + BOOKING TRANSITION
+===================================== */
+
+@media (max-width: 639px) {
+  .nex-hero {
+    min-height: 720px;
+
+    background:
+      radial-gradient(
+        ellipse at 50% 80%,
+        rgba(35, 105, 220, 0.32) 0%,
+        transparent 65%
+      ),
+      linear-gradient(
+        180deg,
+        #06132f 0%,
+        #082052 72%,
+        #0a2455 100%
+      );
+  }
+
+  /*
+    The adjacent section is the BookingPanel section.
+    Matching its top colour to the Hero bottom removes
+    the abrupt visual boundary on narrow screens.
+  */
+
+  .nex-hero + section {
+    background-color: #0a2455 !important;
+    background-image: linear-gradient(
+      180deg,
+      #0a2455 0%,
+      #082052 100%
+    ) !important;
+  }
+
+  .nex-lettermark {
+    font-size: 19rem;
+  }
+
+  .nex-glow {
+    filter: blur(65px);
+  }
+
+  .nex-booking-panel {
+    border-radius: 20px;
+
+    background:
+      radial-gradient(
+        circle at 90% 0%,
+        rgba(65, 130, 255, 0.22),
+        transparent 45%
+      ),
+      linear-gradient(
+        145deg,
+        rgba(15, 48, 105, 0.96),
+        rgba(6, 24, 62, 0.98)
+      );
+  }
+}
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .destination-background,
+  .destination-content {
+    animation: none;
+  }
+
+  .destination-preview,
+  .destination-preview img,
+  .nex-hero-cta,
+  .nex-booking-button,
+  .nex-booking-field {
+    transition: none;
+  }
 }

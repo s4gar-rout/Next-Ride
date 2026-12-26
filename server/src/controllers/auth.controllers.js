@@ -6,16 +6,17 @@ import { configs } from '../config/env.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
+
 import {
     generateAccessToken,
     generateRefreshToken,
     hashRefreshToken
-} from "../utils/Token.utils.js";
+} from '../utils/Token.utils.js';
+
 import {
     uploadImage,
     deleteImage
 } from '../utils/imagekit.utils.js';
-
 
 import {
     storePasswordResetOTP,
@@ -27,14 +28,12 @@ import {
     deletePasswordResetOTP,
     MAX_ATTEMPTS,
     resetPasswordResetAttempts
-} from "../services/passwordReset.service.js";
+} from '../services/passwordReset.service.js';
 
+import { sendPasswordResetOTPEmail } from '../services/email.service.js';
 
-
-import { sendPasswordResetOTPEmail } from "../services/email.service.js";
-
-import { generateOTP } from "../utils/Otp.utils.js";
-import { hashOTP, verifyOTP } from "../utils/crypto.utils.js";
+import { generateOTP } from '../utils/Otp.utils.js';
+import { hashOTP, verifyOTP } from '../utils/crypto.utils.js';
 
 // Cookie options
 const cookieOptions = {
@@ -62,9 +61,9 @@ export const loginUser = async (req, res, next) => {
     try {
         const { phone, password } = req.body;
 
-        // Find user
+        // Find user and explicitly select hidden fields
         const user = await User.findOne({ phone })
-            .select('+password');
+            .select('+password +tokenVersion');
 
         if (!user) {
             return sendError(
@@ -103,15 +102,16 @@ export const loginUser = async (req, res, next) => {
             );
         }
 
-        // Generate tokens
+        // Generate tokens using the actual tokenVersion
         const accessToken = generateAccessToken(user);
         const refreshToken = generateRefreshToken(user);
 
         // Store refresh token hash
         user.refreshTokenHash = hashRefreshToken(refreshToken);
+
         await user.save({ validateBeforeSave: false });
 
-        // Set cookies
+        // Set authentication cookies
         setAuthCookies(res, accessToken, refreshToken);
 
         return sendResponse(
@@ -185,6 +185,7 @@ export const refreshAccessToken = async (req, res, next) => {
                 refreshToken,
                 configs.REFRESH_TOKEN_SECRET
             );
+
         } catch (error) {
             if (
                 error.name === 'JsonWebTokenError' ||
@@ -202,6 +203,7 @@ export const refreshAccessToken = async (req, res, next) => {
         }
 
         const tokenHash = hashRefreshToken(refreshToken);
+
         const newRefreshToken = generateRefreshToken({
             _id: decoded.id
         });
@@ -223,7 +225,7 @@ export const refreshAccessToken = async (req, res, next) => {
                 new: true,
                 runValidators: true
             }
-        ).select('_id role');
+        ).select('_id role +tokenVersion');
 
         if (!user) {
             return sendError(
@@ -233,6 +235,7 @@ export const refreshAccessToken = async (req, res, next) => {
             );
         }
 
+        // Generate access token with the actual tokenVersion
         const newAccessToken = generateAccessToken(user);
 
         setAuthCookies(
@@ -373,7 +376,6 @@ export const changePassword = async (req, res, next) => {
     }
 };
 
-
 // Update Profile - name and profile image only
 export const updateProfile = async (req, res, next) => {
     try {
@@ -450,14 +452,14 @@ export const updateProfile = async (req, res, next) => {
     }
 };
 
-
+// Forgot Password
 export const forgotPassword = async (req, res, next) => {
     const normalizedEmail = req.body.email.toLowerCase().trim();
 
     let cooldownAcquired = false;
 
     const genericMessage =
-        "If an account exists with this email, a password reset OTP has been sent.";
+        'If an account exists with this email, a password reset OTP has been sent.';
 
     try {
         const user = await User.findOne({
@@ -488,6 +490,7 @@ export const forgotPassword = async (req, res, next) => {
 
         const otp = generateOTP();
         const otpHash = hashOTP(otp);
+
         await resetPasswordResetAttempts(normalizedEmail);
         await storePasswordResetOTP(normalizedEmail, otpHash);
         await sendPasswordResetOTPEmail(normalizedEmail, otp);
@@ -505,6 +508,7 @@ export const forgotPassword = async (req, res, next) => {
             if (cooldownAcquired) {
                 await clearPasswordResetCooldown(normalizedEmail);
             }
+
         } catch (cleanupError) {
             error.cleanupError = cleanupError;
         }
@@ -513,14 +517,14 @@ export const forgotPassword = async (req, res, next) => {
     }
 };
 
-
+// Reset Password
 export const resetPassword = async (req, res, next) => {
     try {
         const { email, otp, newPassword } = req.body;
 
         const normalizedEmail = email.toLowerCase().trim();
 
-        // 1. Get stored OTP hash
+        // Get stored OTP hash
         const storedOTPHash =
             await getPasswordResetOTP(normalizedEmail);
 
@@ -528,11 +532,11 @@ export const resetPassword = async (req, res, next) => {
             return sendError(
                 res,
                 HTTP_STATUS.BAD_REQUEST,
-                "OTP is invalid or expired. Please request a new OTP."
+                'OTP is invalid or expired. Please request a new OTP.'
             );
         }
 
-        // 2. Verify submitted OTP
+        // Verify submitted OTP
         const isValidOTP = verifyOTP(otp, storedOTPHash);
 
         if (!isValidOTP) {
@@ -545,7 +549,7 @@ export const resetPassword = async (req, res, next) => {
                 return sendError(
                     res,
                     HTTP_STATUS.TOO_MANY_REQUESTS,
-                    "Maximum OTP attempts reached. Please request a new OTP."
+                    'Maximum OTP attempts reached. Please request a new OTP.'
                 );
             }
 
@@ -556,7 +560,7 @@ export const resetPassword = async (req, res, next) => {
             );
         }
 
-        // 3. Find active verified user
+        // Find active verified user
         const user = await User.findOne({
             email: normalizedEmail,
             emailVerified: true,
@@ -569,11 +573,11 @@ export const resetPassword = async (req, res, next) => {
             return sendError(
                 res,
                 HTTP_STATUS.BAD_REQUEST,
-                "Unable to reset password. Please request a new OTP."
+                'Unable to reset password. Please request a new OTP.'
             );
         }
 
-        // 4. Atomically consume OTP to prevent reuse
+        // Atomically consume OTP to prevent reuse
         const consumed = await consumePasswordResetOTP(
             normalizedEmail,
             storedOTPHash
@@ -583,27 +587,27 @@ export const resetPassword = async (req, res, next) => {
             return sendError(
                 res,
                 HTTP_STATUS.BAD_REQUEST,
-                "OTP is invalid, expired or already used."
+                'OTP is invalid, expired or already used.'
             );
         }
 
-        // 5. Update password and revoke refresh token
+        // Update password and revoke refresh token
         user.password = newPassword;
         user.refreshTokenHash = undefined;
         user.tokenVersion = (user.tokenVersion ?? 0) + 1;
 
         await user.save();
 
-        // 6. Clear authentication cookies
-        res.clearCookie("accessToken", cookieOptions);
-        res.clearCookie("refreshToken", cookieOptions);
+        // Clear authentication cookies
+        res.clearCookie('accessToken', cookieOptions);
+        res.clearCookie('refreshToken', cookieOptions);
 
         await clearPasswordResetCooldown(normalizedEmail);
 
         return sendResponse(
             res,
             HTTP_STATUS.OK,
-            "Password reset successfully. Please login with your new password."
+            'Password reset successfully. Please login with your new password.'
         );
 
     } catch (error) {
