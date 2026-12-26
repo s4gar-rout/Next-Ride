@@ -19,12 +19,12 @@ export const testEmail = async (req, res, next) => {
 
         const result = await sendEmail({
             to: user.email,
-            subject: 'NEXTRIDE Email Integration Test',
+            subject: 'NEXTRIDES Email Integration Test',
             htmlContent: `
-        <h2>Welcome to NEXTRIDE!</h2>
+        <h2>Welcome to NEXTRIDES!</h2>
         <p>Your Brevo email integration is working successfully.</p>
       `,
-            textContent: 'NEXTRIDE Brevo email integration is working.',
+            textContent: 'NEXTRIDES Brevo email integration is working.',
         });
 
         return sendResponse(

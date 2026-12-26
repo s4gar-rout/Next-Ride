@@ -1,9 +1,9 @@
-
 import { sendEmail } from './email.service.js';
 import { getBookingNotificationData } from './notification.service.js';
 
 import {
-    bookingRequestTemplate,
+    bookingRequestCustomerTemplate,
+    bookingRequestAdminTemplate,
     bookingConfirmedTemplate,
     bookingRejectedTemplate,
     bookingCancelledTemplate,
@@ -35,13 +35,13 @@ const sendBookingNotification = async ({
     template,
 }) => {
     try {
-        const { booking, owner, bookingData } =
+        const { booking, adminEmail, bookingData } =
             await getBookingNotificationData(bookingId);
 
         const to =
             recipient === 'owner'
-                ? owner.email
-                : booking.user.email;
+                ? adminEmail
+                : booking.user?.email;
 
         if (!to) {
             throw new Error(
@@ -49,18 +49,18 @@ const sendBookingNotification = async ({
             );
         }
 
-        const htmlContent = template(bookingData);
+        const { html, text } = template(bookingData);
 
         for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
                 await sendEmail({
                     to,
                     subject,
-                    htmlContent,
-                    textContent: subject,
+                    htmlContent: html,
+                    textContent: text,
                 });
 
-                console.log(
+                console.info(
                     `Booking notification sent successfully: ${subject}`
                 );
 
@@ -96,13 +96,22 @@ const sendBookingNotification = async ({
     }
 };
 
-// 1. New booking request → Owner
+// 1a. New booking request → Admin/Owner
 export const notifyNewBooking = (bookingId) =>
     sendBookingNotification({
         bookingId,
         recipient: 'owner',
-        subject: 'New Booking Request - NEXTRIDE',
-        template: bookingRequestTemplate,
+        subject: 'New Booking Request – NEXTRIDES',
+        template: bookingRequestAdminTemplate,
+    });
+
+// 1b. Booking request received → Customer
+export const notifyBookingRequestCustomer = (bookingId) =>
+    sendBookingNotification({
+        bookingId,
+        recipient: 'customer',
+        subject: 'Booking Request Received – NEXTRIDES',
+        template: bookingRequestCustomerTemplate,
     });
 
 // 2. Booking confirmed → Customer
@@ -110,7 +119,7 @@ export const notifyBookingConfirmed = (bookingId) =>
     sendBookingNotification({
         bookingId,
         recipient: 'customer',
-        subject: 'Your Booking is Confirmed - NEXTRIDE',
+        subject: 'Your Booking is Confirmed – NEXTRIDES',
         template: bookingConfirmedTemplate,
     });
 
@@ -119,16 +128,16 @@ export const notifyBookingRejected = (bookingId) =>
     sendBookingNotification({
         bookingId,
         recipient: 'customer',
-        subject: 'Booking Rejected - NEXTRIDE',
+        subject: 'Booking Request Update – NEXTRIDES',
         template: bookingRejectedTemplate,
     });
 
-// 4. Booking cancelled → Owner
+// 4. Booking cancelled → Customer
 export const notifyBookingCancelled = (bookingId) =>
     sendBookingNotification({
         bookingId,
-        recipient: 'owner',
-        subject: 'Booking Cancelled - NEXTRIDE',
+        recipient: 'customer',
+        subject: 'Booking Cancelled – NEXTRIDES',
         template: bookingCancelledTemplate,
     });
 
@@ -137,6 +146,6 @@ export const notifyBookingCompleted = (bookingId) =>
     sendBookingNotification({
         bookingId,
         recipient: 'customer',
-        subject: 'Trip Completed - NEXTRIDE',
+        subject: 'Trip Completed – NEXTRIDES',
         template: bookingCompletedTemplate,
     });

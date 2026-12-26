@@ -50,6 +50,11 @@ export const configs = {
 
     BREVO_API_KEY: process.env.BREVO_API_KEY,
     BREVO_EMAIL: process.env.BREVO_EMAIL,
+    BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL?.trim() || process.env.BREVO_EMAIL,
+    BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME?.trim() || 'NEXTRIDES',
+    ADMIN_NOTIFICATION_EMAIL: process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || '',
+    SUPPORT_EMAIL: process.env.SUPPORT_EMAIL?.trim() || '',
+    SUPPORT_PHONE: process.env.SUPPORT_PHONE?.trim() || '',
 
 
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
