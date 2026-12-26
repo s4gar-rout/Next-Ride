@@ -3,6 +3,7 @@ import { Link, Routes, Route } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
 import Home from "./features/home/pages/Home";
+import Cars from "./features/cars/pages/Cars";
 
 function NotFound() {
   return (
@@ -35,8 +36,10 @@ function App() {
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
 
+        {/* Cars Listing Page */}
+        <Route path="/cars" element={<Cars />} />
+
         {/* Future pages */}
-        {/* <Route path="/cars" element={<Cars />} /> */}
         {/* <Route path="/packages" element={<Packages />} /> */}
         {/* <Route path="/login" element={<Login />} /> */}
         {/* <Route path="/contact" element={<Contact />} /> */}
