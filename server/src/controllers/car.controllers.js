@@ -73,6 +73,52 @@ export const createCar = async (req, res, next) => {
         }
 
         // Create car document
+        const driverCharge =
+            req.body.driverCharge !== undefined && req.body.driverCharge !== ''
+                ? Number(req.body.driverCharge)
+                : 0;
+
+        if (!Number.isFinite(driverCharge) || driverCharge < 0) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Driver charge must be a valid non-negative number'
+            );
+        }
+
+        const isPriceNegotiable =
+            req.body.isPriceNegotiable === true ||
+            req.body.isPriceNegotiable === 'true';
+
+        const priceNegotiationMessage =
+            typeof req.body.priceNegotiationMessage === 'string'
+                ? req.body.priceNegotiationMessage.trim()
+                : '';
+
+        const description =
+            typeof req.body.description === 'string'
+                ? req.body.description.trim()
+                : '';
+
+        let features = [];
+        if (Array.isArray(req.body.features)) {
+            features = req.body.features
+                .map((item) => String(item).trim())
+                .filter(Boolean);
+        } else if (typeof req.body.features === 'string' && req.body.features.trim()) {
+            try {
+                const parsed = JSON.parse(req.body.features);
+                if (Array.isArray(parsed)) {
+                    features = parsed.map((item) => String(item).trim()).filter(Boolean);
+                }
+            } catch {
+                features = req.body.features
+                    .split(',')
+                    .map((item) => item.trim())
+                    .filter(Boolean);
+            }
+        }
+
         const car = new Car({
             brand,
             model,
@@ -81,7 +127,12 @@ export const createCar = async (req, res, next) => {
             fuelType,
             transmission,
             seatingCapacity,
-            pricing
+            pricing,
+            driverCharge,
+            isPriceNegotiable,
+            priceNegotiationMessage,
+            description,
+            features
         });
 
         // Upload images to ImageKit
@@ -341,6 +392,54 @@ export const updateCar = async (req, res, next) => {
                     HTTP_STATUS.BAD_REQUEST,
                     'Pricing must contain valid non-negative numbers'
                 );
+            }
+        }
+
+        // Update driverCharge
+        if (req.body.driverCharge !== undefined && req.body.driverCharge !== '') {
+            const parsedDriverCharge = Number(req.body.driverCharge);
+            if (!Number.isFinite(parsedDriverCharge) || parsedDriverCharge < 0) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Driver charge must be a valid non-negative number'
+                );
+            }
+            car.driverCharge = parsedDriverCharge;
+        }
+
+        // Update negotiable pricing
+        if (req.body.isPriceNegotiable !== undefined) {
+            car.isPriceNegotiable =
+                req.body.isPriceNegotiable === true ||
+                req.body.isPriceNegotiable === 'true';
+        }
+
+        if (req.body.priceNegotiationMessage !== undefined) {
+            car.priceNegotiationMessage = String(req.body.priceNegotiationMessage).trim();
+        }
+
+        if (req.body.description !== undefined) {
+            car.description = String(req.body.description).trim();
+        }
+
+        if (req.body.features !== undefined) {
+            if (Array.isArray(req.body.features)) {
+                car.features = req.body.features
+                    .map((item) => String(item).trim())
+                    .filter(Boolean);
+            } else if (typeof req.body.features === 'string') {
+                try {
+                    const parsed = JSON.parse(req.body.features);
+                    if (Array.isArray(parsed)) {
+                        car.features = parsed.map((item) => String(item).trim()).filter(Boolean);
+                    }
+                } catch {
+                    car.features = req.body.features
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                }
             }
         }
 

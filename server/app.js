@@ -27,6 +27,7 @@ import localPackageRoutes from './src/routes/localPackage.routes.js';
 import tourPackageRoutes from './src/routes/tourPackage.routes.js';
 import bookingRoutes from './src/routes/booking.routes.js';
 import emailRoutes from './src/routes/email.routes.js';
+import adminRoutes from './src/routes/admin.routes.js';
 
 const app = express();
 
@@ -128,6 +129,7 @@ app.use('/api/v1/local-packages', localPackageRoutes);
 app.use('/api/v1/tour-packages', tourPackageRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/email', emailRoutes);
+app.use('/api/v1/admin', adminRoutes);
 
 // 8. Not Found Middleware
 app.use(notFoundMiddleware);

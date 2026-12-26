@@ -42,7 +42,31 @@ export const createCarValidator = [
     body('pricing.roundTripPerKm')
         .optional()
         .isFloat({ min: 0 })
-        .withMessage('Round-trip price must be a positive number')
+        .withMessage('Round-trip price must be a positive number'),
+
+    body('driverCharge')
+        .optional()
+        .isFloat({ min: 0 })
+        .withMessage('Driver charge must be a non-negative number'),
+
+    body('isPriceNegotiable')
+        .optional()
+        .isBoolean()
+        .withMessage('isPriceNegotiable must be true or false'),
+
+    body('priceNegotiationMessage')
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ max: 300 })
+        .withMessage('Negotiation message cannot exceed 300 characters'),
+
+    body('description')
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ max: 1000 })
+        .withMessage('Description cannot exceed 1000 characters')
 ];
 
 
@@ -83,5 +107,29 @@ export const updateCarValidator = [
     body('isAvailable')
     .optional()
     .isBoolean()
-    .withMessage('Availability must be true or false')    
+    .withMessage('Availability must be true or false'),
+
+    body('driverCharge')
+        .optional()
+        .isFloat({ min: 0 })
+        .withMessage('Driver charge must be a non-negative number'),
+
+    body('isPriceNegotiable')
+        .optional()
+        .isBoolean()
+        .withMessage('isPriceNegotiable must be true or false'),
+
+    body('priceNegotiationMessage')
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ max: 300 })
+        .withMessage('Negotiation message cannot exceed 300 characters'),
+
+    body('description')
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ max: 1000 })
+        .withMessage('Description cannot exceed 1000 characters')
 ];
