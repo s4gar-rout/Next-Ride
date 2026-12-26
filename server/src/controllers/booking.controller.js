@@ -77,11 +77,15 @@ export const createBooking = async (req, res, next) => {
             );
         }
 
-        // 4. Calculate total price on backend
+        // 4. Calculate total price on backend & snapshot car-wise driver charge
         const numericTotalKm = Number(totalKm);
         const totalPrice = Number(
             (numericTotalKm * pricePerKm).toFixed(2)
         );
+        const driverChargeSnapshot =
+            typeof car.driverCharge === 'number' && Number.isFinite(car.driverCharge)
+                ? car.driverCharge
+                : 0;
 
         const parsedStartDate = new Date(startDate);
         const parsedEndDate = new Date(endDate);
@@ -113,6 +117,7 @@ export const createBooking = async (req, res, next) => {
             endDate: parsedEndDate,
             totalKm: numericTotalKm,
             pricePerKm,
+            driverCharge: driverChargeSnapshot,
             totalPrice,
             phone: phone.trim(),
             specialInstructions: typeof specialInstructions === 'string'
@@ -358,7 +363,7 @@ export const getAllBookings = async (req, res, next) => {
 export const updateBookingStatus = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const { status } = req.body;
+        const { status, finalAgreedFare } = req.body;
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return sendError(
@@ -369,8 +374,8 @@ export const updateBookingStatus = async (req, res, next) => {
         }
 
         const allowedTransitions = {
-            pending: ['confirmed', 'rejected'],
-            confirmed: ['completed'],
+            pending: ['confirmed', 'rejected', 'cancelled'],
+            confirmed: ['completed', 'cancelled'],
             rejected: [],
             cancelled: [],
             completed: []
@@ -394,7 +399,30 @@ export const updateBookingStatus = async (req, res, next) => {
             );
         }
 
+        const updatePayload = {
+            status,
+            statusUpdatedBy: req.user.id,
+            statusUpdatedAt: new Date()
+        };
+
         if (status === 'confirmed') {
+            const parsedFare = Number(finalAgreedFare);
+            if (
+                finalAgreedFare === undefined ||
+                finalAgreedFare === null ||
+                finalAgreedFare === '' ||
+                !Number.isFinite(parsedFare) ||
+                parsedFare < 0
+            ) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Final agreed fare is required and must be a valid non-negative number to confirm a booking'
+                );
+            }
+
+            updatePayload.finalAgreedFare = Number(parsedFare.toFixed(2));
+
             const overlappingBooking = await Booking.findOne({
                 _id: { $ne: booking._id },
                 car: booking.car,
@@ -410,6 +438,16 @@ export const updateBookingStatus = async (req, res, next) => {
                     'Car is already confirmed for another booking during these dates'
                 );
             }
+        } else if (finalAgreedFare !== undefined && finalAgreedFare !== null && finalAgreedFare !== '') {
+            const parsedFare = Number(finalAgreedFare);
+            if (!Number.isFinite(parsedFare) || parsedFare < 0) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Final agreed fare must be a valid non-negative number'
+                );
+            }
+            updatePayload.finalAgreedFare = Number(parsedFare.toFixed(2));
         }
 
         // Atomic status transition prevents stale concurrent updates
@@ -419,13 +457,15 @@ export const updateBookingStatus = async (req, res, next) => {
                 status: booking.status
             },
             {
-                $set: { status }
+                $set: updatePayload
             },
             {
                 new: true,
                 runValidators: true
             }
-        );
+        )
+            .populate('user', 'name email phone')
+            .populate('car');
 
         if (!updatedBooking) {
             return sendError(

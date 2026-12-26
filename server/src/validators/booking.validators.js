@@ -72,6 +72,11 @@ export const createBookingValidator = [
 
 export const updateBookingStatusValidator = [
     body('status')
-        .isIn(['confirmed', 'rejected', 'completed'])
-        .withMessage('Invalid booking status')
+        .isIn(['confirmed', 'rejected', 'cancelled', 'completed'])
+        .withMessage('Invalid booking status'),
+
+    body('finalAgreedFare')
+        .optional({ values: 'null' })
+        .isFloat({ min: 0 })
+        .withMessage('Final agreed fare must be a valid non-negative number')
 ];

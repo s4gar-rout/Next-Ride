@@ -139,6 +139,12 @@ export default function CarCard({ car, journey = {} }) {
           </div>
         )}
 
+        {car.isPriceNegotiable && car.priceNegotiationMessage?.trim() && (
+          <p className="mb-4 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+            {car.priceNegotiationMessage.trim()}
+          </p>
+        )}
+
         <Link
           to={`/booking?${bookingQuery}`}
           className="mt-auto flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#F8F0E5] px-4 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"

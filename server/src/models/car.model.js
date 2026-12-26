@@ -79,6 +79,38 @@ const carSchema = new mongoose.Schema(
             }
         },
 
+        // Car-wise fixed per-booking driver charge (in INR)
+        driverCharge: {
+            type: Number,
+            min: [0, 'Driver charge cannot be negative'],
+            default: 0
+        },
+
+        // Negotiable pricing configuration
+        isPriceNegotiable: {
+            type: Boolean,
+            default: false
+        },
+
+        priceNegotiationMessage: {
+            type: String,
+            trim: true,
+            maxlength: [300, 'Negotiation message cannot exceed 300 characters'],
+            default: ''
+        },
+
+        description: {
+            type: String,
+            trim: true,
+            maxlength: [1000, 'Description cannot exceed 1000 characters'],
+            default: ''
+        },
+
+        features: {
+            type: [String],
+            default: []
+        },
+
         // Car availability
         isAvailable: {
             type: Boolean,

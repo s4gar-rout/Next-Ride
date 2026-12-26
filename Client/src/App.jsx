@@ -3,6 +3,15 @@ import { Link, Routes, Route } from "react-router-dom";
 
 import MainLayout from "./app/layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AdminRoute from "./components/AdminRoute";
+import AdminLayout from "./features/admin/layouts/AdminLayout";
+import AdminDashboard from "./features/admin/pages/AdminDashboard";
+import AdminCars from "./features/admin/pages/AdminCars";
+import AdminCarForm from "./features/admin/pages/AdminCarForm";
+import AdminBookings from "./features/admin/pages/AdminBookings";
+import AdminBookingDetails from "./features/admin/pages/AdminBookingDetails";
+import AdminLocalPackages from "./features/admin/pages/AdminLocalPackages";
+import AdminTourPackages from "./features/admin/pages/AdminTourPackages";
 import Home from "./features/home/pages/Home";
 import Cars from "./features/cars/pages/Cars";
 import Booking from "./features/booking/pages/Booking";
@@ -84,6 +93,24 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AdminLayout />
+          </AdminRoute>
+        }
+      >
+        <Route index element={<AdminDashboard />} />
+        <Route path="cars" element={<AdminCars />} />
+        <Route path="cars/new" element={<AdminCarForm />} />
+        <Route path="cars/:id/edit" element={<AdminCarForm />} />
+        <Route path="bookings" element={<AdminBookings />} />
+        <Route path="bookings/:id" element={<AdminBookingDetails />} />
+        <Route path="local-packages" element={<AdminLocalPackages />} />
+        <Route path="tour-packages" element={<AdminTourPackages />} />
+      </Route>
     </Routes>
   );
 }
