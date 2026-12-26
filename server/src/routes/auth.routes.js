@@ -87,7 +87,7 @@ router.post(
         name: 'login',
         maxAttempts: 10,
         windowSeconds: 15 * 60,
-        identityField: 'phone'
+        identityField: 'identifier'
     }),
     loginUser
 );

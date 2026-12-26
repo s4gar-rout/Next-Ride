@@ -1,0 +1,24 @@
+import { Navigate, useLocation } from "react-router-dom";
+import useAuth from "../hooks/useAuth";
+
+export default function ProtectedRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-[#06132F]">
+        <div
+          className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-[#80AFFF]"
+          aria-label="Checking authentication"
+        />
+      </main>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+}

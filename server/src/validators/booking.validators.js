@@ -18,11 +18,27 @@ export const createBookingValidator = [
     body('dropLocation')
         .trim()
         .notEmpty()
-        .withMessage('Drop location is required'),
+        .withMessage('Drop location is required')
+        .custom((dropLocation, { req }) => {
+            const pickup = String(req.body.pickupLocation || '').trim().toLowerCase();
+            if (pickup && dropLocation.trim().toLowerCase() === pickup) {
+                throw new Error('Pickup and drop locations cannot be the same');
+            }
+            return true;
+        }),
 
     body('startDate')
         .isISO8601()
-        .withMessage('Valid start date is required'),
+        .withMessage('Valid start date is required')
+        .custom((startDate) => {
+            const start = new Date(startDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            if (start < today) {
+                throw new Error('Start date cannot be in the past');
+            }
+            return true;
+        }),
 
     body('endDate')
         .isISO8601()
@@ -41,7 +57,15 @@ export const createBookingValidator = [
     body('phone')
         .trim()
         .isMobilePhone('en-IN')
-        .withMessage('Enter a valid Indian mobile number')
+        .withMessage('Enter a valid Indian mobile number'),
+
+    body('specialInstructions')
+        .optional({ values: 'falsy' })
+        .isString()
+        .withMessage('Special instructions must be text')
+        .trim()
+        .isLength({ max: 500 })
+        .withMessage('Special instructions cannot exceed 500 characters')
 ];
 
 

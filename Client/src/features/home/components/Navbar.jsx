@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -6,54 +5,131 @@ import {
   FiX,
   FiSun,
   FiMoon,
-  FiArrowUpRight,
   FiUser,
   FiCalendar,
-  FiLogIn,
-  FiHome,
-  FiTruck,
-  FiMapPin,
-  FiPackage,
-  FiInfo,
+  FiLogOut,
 } from "react-icons/fi";
 
+import useAuth from "../../../hooks/useAuth";
+
 const links = [
-  { name: "Home", href: "/#home", icon: FiHome },
-{ name: "Our Fleet", href: "/#fleet", icon: FiTruck },
-  { name: "Destinations", href: "/#destinations", icon: FiMapPin },
-  { name: "Packages", href: "/#packages", icon: FiPackage },
-  { name: "About", href: "/#about", icon: FiInfo },
+  { name: "Home", href: "/#home" },
+  { name: "Our Fleet", href: "/#fleet" },
+  { name: "Destinations", href: "/#destinations" },
+  { name: "Packages", href: "/#packages" },
+  { name: "About", href: "/#about" },
 ];
 
-const accountLinks = [
-  { name: "My Profile", href: "/profile", icon: FiUser },
-  { name: "My Bookings", href: "/my-bookings", icon: FiCalendar },
-  { name: "Login / Register", href: "/login", icon: FiLogIn },
-];
+const authButtonClass =
+  "inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-[#F8F0E5] bg-[#F8F0E5] px-4 text-xs font-bold tracking-wide text-[#082052] transition-colors hover:border-white hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]";
+
+function ProfileMenu({
+  user,
+  mobile = false,
+  loggingOut = false,
+  onNavigate,
+  onLogout,
+}) {
+  return (
+    <div
+      className={
+        mobile
+          ? "space-y-1"
+          : "absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-white/15 bg-[#082052] p-2 shadow-2xl shadow-black/30"
+      }
+    >
+      {!mobile && (
+        <div className="border-b border-white/15 px-3 py-3">
+          <p className="truncate text-sm font-semibold text-white">
+            {user?.name || "NEXTRIDE User"}
+          </p>
+          {user?.email && (
+            <p className="mt-0.5 truncate text-xs text-white/60">
+              {user.email}
+            </p>
+          )}
+        </div>
+      )}
+
+      <Link
+        to="/profile"
+        onClick={onNavigate}
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <FiUser size={16} className="shrink-0 text-[#80AFFF]" />
+        My Profile
+      </Link>
+
+      <Link
+        to="/my-bookings"
+        onClick={onNavigate}
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <FiCalendar size={16} className="shrink-0 text-[#80AFFF]" />
+        My Bookings
+      </Link>
+
+      <button
+        type="button"
+        onClick={onLogout}
+        disabled={loggingOut}
+        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-300 transition-colors hover:bg-red-500/15 disabled:opacity-50"
+      >
+        <FiLogOut size={16} className="shrink-0" />
+        {loggingOut ? "Logging out..." : "Logout"}
+      </button>
+    </div>
+  );
+}
 
 export default function Navbar({ dark = true, setDark }) {
+  const { user, isAuthenticated, logout } = useAuth();
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [visible, setVisible] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const location = useLocation();
 
   const menuRef = useRef(null);
   const menuButtonRef = useRef(null);
+  const profileRef = useRef(null);
+  const profileButtonRef = useRef(null);
   const lastScrollY = useRef(0);
 
-  const closeMenu = () => setMenuOpen(false);
+  const closeMenus = () => {
+    setMenuOpen(false);
+    setProfileOpen(false);
+  };
 
   const toggleTheme = () => {
     setDark?.((previous) => !previous);
   };
 
-  // Hide on scroll down and show on scroll up.
+  const handleLogout = async () => {
+    closeMenus();
+    setLoggingOut(true);
+
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  // Sticky background & hide-on-scroll-down / show-on-scroll-up.
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       const difference = currentScrollY - lastScrollY.current;
 
-      if (menuOpen) {
+      setScrolled(currentScrollY > 24);
+
+      if (menuOpen || profileOpen) {
         setVisible(true);
         lastScrollY.current = currentScrollY;
         return;
@@ -61,9 +137,9 @@ export default function Navbar({ dark = true, setDark }) {
 
       if (currentScrollY <= 30) {
         setVisible(true);
-      } else if (difference > 5 && currentScrollY > 100) {
+      } else if (difference > 6 && currentScrollY > 110) {
         setVisible(false);
-      } else if (difference < -5) {
+      } else if (difference < -6) {
         setVisible(true);
       }
 
@@ -71,20 +147,24 @@ export default function Navbar({ dark = true, setDark }) {
     };
 
     lastScrollY.current = window.scrollY;
+    handleScroll();
 
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [menuOpen]);
+  }, [menuOpen, profileOpen]);
 
-  // Close menu after navigation.
+  // Close menus on browser history navigation.
   useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname, location.hash]);
+    const handlePopState = () => {
+      setMenuOpen(false);
+      setProfileOpen(false);
+    };
 
-  // Lock background scrolling while menu is open.
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  // Lock background scroll while mobile menu is open.
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -96,23 +176,33 @@ export default function Navbar({ dark = true, setDark }) {
     };
   }, [menuOpen]);
 
-  // Close menu on outside click or Escape.
+  // Close menus on outside click or Escape.
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !profileOpen) return;
 
     const handlePointerDown = (event) => {
-      const insideMenu = menuRef.current?.contains(event.target);
-      const insideButton = menuButtonRef.current?.contains(event.target);
+      if (
+        menuOpen &&
+        !menuRef.current?.contains(event.target) &&
+        !menuButtonRef.current?.contains(event.target)
+      ) {
+        setMenuOpen(false);
+      }
 
-      if (!insideMenu && !insideButton) {
-        closeMenu();
+      if (profileOpen && !profileRef.current?.contains(event.target)) {
+        setProfileOpen(false);
       }
     };
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        closeMenu();
+      if (event.key !== "Escape") return;
+
+      if (menuOpen) {
+        setMenuOpen(false);
         menuButtonRef.current?.focus();
+      } else if (profileOpen) {
+        setProfileOpen(false);
+        profileButtonRef.current?.focus();
       }
     };
 
@@ -123,9 +213,9 @@ export default function Navbar({ dark = true, setDark }) {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, profileOpen]);
 
-  // Handle homepage anchor navigation.
+  // Smooth scroll to homepage section anchors.
   useEffect(() => {
     if (!location.hash) return;
 
@@ -136,38 +226,45 @@ export default function Navbar({ dark = true, setDark }) {
         behavior: "smooth",
         block: "start",
       });
-    }, 150);
+    }, 120);
 
     return () => window.clearTimeout(timeoutId);
   }, [location.pathname, location.hash]);
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-300 ease-out sm:px-4 sm:pt-4 md:px-8 md:pt-5 ${
-        visible || menuOpen
+      className={`fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-300 ease-out sm:px-4 sm:pt-4 md:px-6 xl:px-8 ${
+        visible || menuOpen || profileOpen
           ? "translate-y-0"
           : "-translate-y-[120%]"
       }`}
     >
-      <nav className="mx-auto flex max-w-[1450px] items-center justify-between rounded-2xl border border-white/15 bg-[#082052]/90 px-4 py-3.5 text-white shadow-xl shadow-black/10 backdrop-blur-2xl sm:px-5 md:px-7 md:py-4">
-
+      <nav
+        aria-label="Primary navigation"
+        className={`mx-auto flex max-w-[1450px] items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-white transition-colors duration-300 sm:px-5 lg:px-7 lg:py-3.5 ${
+          scrolled || menuOpen || profileOpen
+            ? "border-white/20 bg-[#082052] shadow-xl shadow-black/20"
+            : "border-white/15 bg-[#082052]/95 shadow-lg shadow-black/15"
+        }`}
+      >
         {/* Brand */}
         <Link
           to="/"
-          onClick={closeMenu}
-          className="shrink-0 text-xl font-extrabold tracking-[-1.5px] sm:text-2xl"
+          onClick={closeMenus}
+          className="shrink-0 whitespace-nowrap text-xl font-extrabold tracking-[-0.05em] text-[#F8F0E5] sm:text-2xl"
           aria-label="NEXTRIDE home"
         >
-          NEXTRIDE<span className="text-[#70A8FF]">.</span>
+          NEXTRIDE<span className="text-[#80AFFF]">.</span>
         </Link>
 
         {/* Desktop navigation */}
-        <div className="hidden items-center gap-5 lg:flex xl:gap-8">
+        <div className="hidden items-center gap-6 lg:flex xl:gap-8">
           {links.map((link) => (
             <Link
               key={link.name}
               to={link.href}
-              className="text-[13px] font-semibold text-white/85 transition-colors hover:text-[#80AFFF]"
+              onClick={closeMenus}
+              className="whitespace-nowrap text-[13px] font-semibold text-white/85 transition-colors hover:text-[#80AFFF]"
             >
               {link.name}
             </Link>
@@ -175,38 +272,56 @@ export default function Navbar({ dark = true, setDark }) {
         </div>
 
         {/* Desktop actions */}
-        <div className="hidden items-center gap-4 lg:flex xl:gap-5">
+        <div className="hidden shrink-0 items-center gap-3 lg:flex">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 transition hover:bg-white/15"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]"
           >
             {dark ? <FiSun size={17} /> : <FiMoon size={17} />}
           </button>
 
-          <Link
-            to="/login"
-            className="text-sm font-semibold transition hover:text-[#80AFFF]"
-          >
-            Login
-          </Link>
+          {isAuthenticated ? (
+            <div ref={profileRef} className="relative">
+              <button
+                ref={profileButtonRef}
+                type="button"
+                onClick={() => setProfileOpen((previous) => !previous)}
+                aria-label="Open profile menu"
+                aria-expanded={profileOpen}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]"
+              >
+                <FiUser size={18} />
+              </button>
 
-          <Link
-            to="/#booking"
-            className="flex min-h-11 items-center gap-2 rounded-lg bg-[#F8F0E5] px-4 py-3 text-xs font-bold text-[#082052] transition hover:bg-[#80AFFF] xl:px-5"
-          >
-            BOOK A RIDE <FiArrowUpRight size={15} />
-          </Link>
+              {profileOpen && (
+                <ProfileMenu
+                  user={user}
+                  loggingOut={loggingOut}
+                  onNavigate={closeMenus}
+                  onLogout={handleLogout}
+                />
+              )}
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              onClick={closeMenus}
+              className={authButtonClass}
+            >
+              Sign In / Sign Up
+            </Link>
+          )}
         </div>
 
         {/* Mobile actions */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 transition hover:bg-white/15"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 text-[#F8F0E5] transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]"
           >
             {dark ? <FiSun size={17} /> : <FiMoon size={17} />}
           </button>
@@ -218,7 +333,7 @@ export default function Navbar({ dark = true, setDark }) {
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 transition hover:bg-white/15"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 text-[#F8F0E5] transition-colors hover:bg-white/10"
           >
             {menuOpen ? <FiX size={19} /> : <FiMenu size={19} />}
           </button>
@@ -230,71 +345,59 @@ export default function Navbar({ dark = true, setDark }) {
         id="mobile-navigation"
         ref={menuRef}
         aria-hidden={!menuOpen}
-        className={`mx-auto mt-2 max-w-[1450px] overflow-y-auto rounded-2xl border border-white/15 bg-[#071A3D]/[0.98] text-white shadow-2xl shadow-black/30 backdrop-blur-2xl transition-all duration-300 lg:hidden ${
+        className={`mx-auto mt-2 max-w-[1450px] overflow-y-auto rounded-2xl border border-white/15 bg-[#082052] text-white shadow-2xl shadow-black/30 transition-all duration-200 lg:hidden ${
           menuOpen
-            ? "visible max-h-[calc(100dvh-90px)] translate-y-0 p-5 opacity-100"
+            ? "visible max-h-[calc(100dvh-90px)] translate-y-0 p-4 opacity-100"
             : "invisible pointer-events-none max-h-0 -translate-y-2 p-0 opacity-0"
         }`}
       >
-        {/* Navigation links */}
-        <div>
-          <p className="mb-2 px-3 text-[10px] font-bold tracking-[0.2em] text-blue-300/60">
-            EXPLORE
-          </p>
-
-          {links.map((link) => {
-            const Icon = link.icon;
-
-            return (
-              <Link
-                key={link.name}
-                to={link.href}
-                tabIndex={menuOpen ? 0 : -1}
-                onClick={closeMenu}
-                className="flex min-h-12 items-center gap-4 rounded-xl px-3 py-3 text-sm font-semibold text-white/80 transition hover:bg-white/5 hover:text-[#80AFFF]"
-              >
-                <Icon size={18} className="text-[#80AFFF]" />
-                {link.name}
-              </Link>
-            );
-          })}
+        <div className="space-y-1">
+          {links.map((link) => (
+            <Link
+              key={link.name}
+              to={link.href}
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={closeMenus}
+              className="flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              {link.name}
+            </Link>
+          ))}
         </div>
 
-        <div className="my-4 border-t border-white/10" />
+        <div className="my-3 border-t border-white/15" />
 
-        {/* Account links */}
-        <div>
-          <p className="mb-2 px-3 text-[10px] font-bold tracking-[0.2em] text-blue-300/60">
-            YOUR ACCOUNT
-          </p>
+        {isAuthenticated ? (
+          <div>
+            <div className="mb-2 rounded-xl border border-white/12 bg-[#06132F]/60 px-3 py-2.5">
+              <p className="truncate text-sm font-semibold text-white">
+                {user?.name || "NEXTRIDE User"}
+              </p>
+              {user?.email && (
+                <p className="mt-0.5 truncate text-xs text-white/60">
+                  {user.email}
+                </p>
+              )}
+            </div>
 
-          {accountLinks.map((link) => {
-            const Icon = link.icon;
-
-            return (
-              <Link
-                key={link.name}
-                to={link.href}
-                tabIndex={menuOpen ? 0 : -1}
-                onClick={closeMenu}
-                className="flex min-h-12 items-center gap-4 rounded-xl px-3 py-3 text-sm font-semibold text-white/80 transition hover:bg-white/5 hover:text-[#80AFFF]"
-              >
-                <Icon size={18} className="text-[#80AFFF]" />
-                {link.name}
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Booking CTA */}
-        <Link
-          to="/#booking"
-          tabIndex={menuOpen ? 0 : -1}
-          onClick={closeMenu}
-          className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F8F0E5] px-5 py-3 text-xs font-bold text-[#082052] transition hover:bg-[#80AFFF]"
-        >
-          BOOK A RIDE <FiArrowUpRight size={16} />
-        </Link>
+            <ProfileMenu
+              user={user}
+              mobile
+              loggingOut={loggingOut}
+              onNavigate={closeMenus}
+              onLogout={handleLogout}
+            />
+          </div>
+        ) : (
+          <Link
+            to="/login"
+            tabIndex={menuOpen ? 0 : -1}
+            onClick={closeMenus}
+            className={`${authButtonClass} h-11 w-full`}
+          >
+            Sign In / Sign Up
+          </Link>
+        )}
       </div>
     </header>
   );

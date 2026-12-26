@@ -57,19 +57,34 @@ export const resendOTPValidator = [
 ];
 
 // Login validation
+// Login validation
 export const loginValidator = [
-    body('phone')
+    body('identifier')
         .trim()
         .notEmpty()
-        .withMessage('Phone number is required')
-        .matches(/^[6-9]\d{9}$/)
-        .withMessage('Please enter a valid phone number'),
+        .withMessage('Email or phone number is required')
+        .bail()
+        .custom((value) => {
+            const isPhone = /^[6-9]\d{9}$/.test(value);
+
+            const isEmail =
+                /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+            if (!isPhone && !isEmail) {
+                throw new Error('Enter a valid email or Indian phone number');
+            }
+
+            return true;
+        })
+        .bail()
+        .customSanitizer((value) =>
+            value.includes('@') ? value.toLowerCase() : value
+        ),
 
     body('password')
         .notEmpty()
         .withMessage('Password is required')
 ];
-
 // Change password validation
 export const changePasswordValidator = [
     body('currentPassword')

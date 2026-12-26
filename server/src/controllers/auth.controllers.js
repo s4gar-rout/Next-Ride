@@ -57,19 +57,27 @@ const setAuthCookies = (res, accessToken, refreshToken) => {
 };
 
 // Login User
+// Login User
 export const loginUser = async (req, res, next) => {
     try {
-        const { phone, password } = req.body;
+        const { identifier, password } = req.body;
+
+        const normalizedIdentifier = identifier.trim();
+
+        // Determine whether the user entered an email or phone number
+        const userQuery = normalizedIdentifier.includes('@')
+            ? { email: normalizedIdentifier.toLowerCase() }
+            : { phone: normalizedIdentifier };
 
         // Find user and explicitly select hidden fields
-        const user = await User.findOne({ phone })
+        const user = await User.findOne(userQuery)
             .select('+password +tokenVersion');
 
         if (!user) {
             return sendError(
                 res,
                 HTTP_STATUS.UNAUTHORIZED,
-                'Invalid phone number or password'
+                'Invalid email/phone number or password'
             );
         }
 
@@ -98,11 +106,11 @@ export const loginUser = async (req, res, next) => {
             return sendError(
                 res,
                 HTTP_STATUS.UNAUTHORIZED,
-                'Invalid phone number or password'
+                'Invalid email/phone number or password'
             );
         }
 
-        // Generate tokens using the actual tokenVersion
+        // Generate authentication tokens
         const accessToken = generateAccessToken(user);
         const refreshToken = generateRefreshToken(user);
 

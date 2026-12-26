@@ -24,8 +24,17 @@ export const createBooking = async (req, res, next) => {
             startDate,
             endDate,
             totalKm,
-            phone
+            phone,
+            specialInstructions
         } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(carId)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid car ID'
+            );
+        }
 
         // 1. Find selected car
         const car = await Car.findOne({
@@ -53,10 +62,14 @@ export const createBooking = async (req, res, next) => {
         // 3. Get price according to trip type
         const pricePerKm =
             tripType === 'one-way'
-                ? car.pricing.oneWayPerKm
-                : car.pricing.roundTripPerKm;
+                ? car.pricing?.oneWayPerKm
+                : car.pricing?.roundTripPerKm;
 
-        if (typeof pricePerKm !== 'number') {
+        if (
+            typeof pricePerKm !== 'number' ||
+            !Number.isFinite(pricePerKm) ||
+            pricePerKm <= 0
+        ) {
             return sendError(
                 res,
                 HTTP_STATUS.BAD_REQUEST,
@@ -65,16 +78,20 @@ export const createBooking = async (req, res, next) => {
         }
 
         // 4. Calculate total price on backend
+        const numericTotalKm = Number(totalKm);
         const totalPrice = Number(
-            (Number(totalKm) * pricePerKm).toFixed(2)
+            (numericTotalKm * pricePerKm).toFixed(2)
         );
+
+        const parsedStartDate = new Date(startDate);
+        const parsedEndDate = new Date(endDate);
 
         // 5. Check overlapping active bookings
         const overlappingBooking = await Booking.findOne({
             car: carId,
             status: { $in: ['pending', 'confirmed'] },
-            startDate: { $lt: new Date(endDate) },
-            endDate: { $gt: new Date(startDate) }
+            startDate: { $lt: parsedEndDate },
+            endDate: { $gt: parsedStartDate }
         });
 
         if (overlappingBooking) {
@@ -90,14 +107,17 @@ export const createBooking = async (req, res, next) => {
             user: req.user.id,
             car: carId,
             tripType,
-            pickupLocation,
-            dropLocation,
-            startDate,
-            endDate,
-            totalKm: Number(totalKm),
+            pickupLocation: pickupLocation.trim(),
+            dropLocation: dropLocation.trim(),
+            startDate: parsedStartDate,
+            endDate: parsedEndDate,
+            totalKm: numericTotalKm,
             pricePerKm,
             totalPrice,
-            phone,
+            phone: phone.trim(),
+            specialInstructions: typeof specialInstructions === 'string'
+                ? specialInstructions.trim()
+                : '',
             status: 'pending'
         });
 

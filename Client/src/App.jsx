@@ -1,9 +1,13 @@
 
 import { Link, Routes, Route } from "react-router-dom";
 
-import MainLayout from "./layouts/MainLayout";
+import MainLayout from "./app/layouts/MainLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./features/home/pages/Home";
 import Cars from "./features/cars/pages/Cars";
+import Booking from "./features/booking/pages/Booking";
+import Login from "./features/auth/pages/Login";
+import Register from "./features/auth/pages/Register";
 
 function NotFound() {
   return (
@@ -35,17 +39,20 @@ function App() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
-
-        {/* Cars Listing Page */}
         <Route path="/cars" element={<Cars />} />
-
-        {/* Future pages */}
-        {/* <Route path="/packages" element={<Packages />} /> */}
-        {/* <Route path="/login" element={<Login />} /> */}
-        {/* <Route path="/contact" element={<Contact />} /> */}
-
+        <Route
+          path="/booking"
+          element={
+            <ProtectedRoute>
+              <Booking />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFound />} />
       </Route>
+
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
     </Routes>
   );
 }
