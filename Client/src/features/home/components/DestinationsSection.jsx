@@ -1,14 +1,61 @@
-
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import {
   FiArrowLeft,
   FiArrowRight,
   FiMapPin,
   FiClock,
   FiArrowUpRight,
+  FiCompass,
 } from "react-icons/fi";
 
 import useLocalPackages from "../../../hooks/useLocalPackages";
+
+function DestinationPreviewCard({ destination, onSelect }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageUrl = destination.image?.url;
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-label={`Explore ${destination.packageName}`}
+      className="destination-preview group relative"
+    >
+      {imageUrl && !imageFailed ? (
+        <img
+          src={imageUrl}
+          alt={destination.packageName}
+          loading="lazy"
+          decoding="async"
+          draggable="false"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#082052] text-white/40">
+          <FiCompass size={28} />
+        </div>
+      )}
+
+      <div className="destination-preview-overlay" />
+
+      <div className="destination-preview-info">
+        <p className="hidden text-[8px] font-bold tracking-widest text-[#80AFFF] sm:block">
+          LOCAL PACKAGE
+        </p>
+
+        <h4 className="line-clamp-2 text-sm font-bold leading-snug text-[#F8F0E5] sm:text-base">
+          {destination.packageName}
+        </h4>
+
+        <span className="mt-2 hidden items-center gap-1 text-[9px] font-semibold text-white/80 sm:flex">
+          EXPLORE <FiArrowUpRight className="shrink-0" />
+        </span>
+      </div>
+
+      <div className="destination-preview-border" />
+    </button>
+  );
+}
 
 export default function DestinationsSection() {
   const {
@@ -32,28 +79,22 @@ export default function DestinationsSection() {
     hasMoved: false,
   });
 
-  // Keep active slide valid when API data changes.
-  useEffect(() => {
-    if (activeIndex >= packages.length) {
-      setActiveIndex(0);
-    }
-  }, [packages.length, activeIndex]);
+  const safeActiveIndex =
+    packages.length > 0 && activeIndex < packages.length ? activeIndex : 0;
 
-  const activeDestination = packages[activeIndex];
+  const activeDestination = packages[safeActiveIndex];
 
   const previewDestinations = packages
     .map((destination, index) => ({
       ...destination,
       originalIndex: index,
     }))
-    .filter((destination) => destination.originalIndex !== activeIndex);
+    .filter((destination) => destination.originalIndex !== safeActiveIndex);
 
   const changeDestination = (index) => {
     if (!packages.length) return;
 
-    const nextIndex =
-      (index + packages.length) % packages.length;
-
+    const nextIndex = (index + packages.length) % packages.length;
     setActiveIndex(nextIndex);
 
     carouselRef.current?.scrollTo({
@@ -62,11 +103,12 @@ export default function DestinationsSection() {
     });
   };
 
-  const nextSlide = () => changeDestination(activeIndex + 1);
-  const previousSlide = () => changeDestination(activeIndex - 1);
+  const nextSlide = () => changeDestination(safeActiveIndex + 1);
+  const previousSlide = () => changeDestination(safeActiveIndex - 1);
 
   const handlePointerDown = (event) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    // Only manage manual drag for mouse pointers; let touch use native horizontal swipe.
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
 
     const carousel = carouselRef.current;
     if (!carousel) return;
@@ -78,14 +120,13 @@ export default function DestinationsSection() {
       hasMoved: false,
     };
 
-    if (event.pointerType === "mouse") {
-      carousel.setPointerCapture(event.pointerId);
-    }
+    carousel.setPointerCapture(event.pointerId);
   };
 
   const handlePointerMove = (event) => {
-    const carousel = carouselRef.current;
+    if (event.pointerType !== "mouse") return;
 
+    const carousel = carouselRef.current;
     if (!carousel || !dragRef.current.isDragging) return;
 
     const difference = event.clientX - dragRef.current.startX;
@@ -95,18 +136,26 @@ export default function DestinationsSection() {
     }
 
     if (dragRef.current.hasMoved) {
-      carousel.scrollLeft =
-        dragRef.current.startScrollLeft - difference;
+      carousel.scrollLeft = dragRef.current.startScrollLeft - difference;
     }
   };
 
-  const handlePointerUp = () => {
-    dragRef.current.isDragging = false;
-  };
+  const endMouseDrag = (event) => {
+    const carousel = carouselRef.current;
+    if (
+      event?.pointerId !== undefined &&
+      carousel?.hasPointerCapture?.(event.pointerId)
+    ) {
+      carousel.releasePointerCapture(event.pointerId);
+    }
 
-  const handlePointerCancel = () => {
     dragRef.current.isDragging = false;
-    dragRef.current.hasMoved = false;
+
+    if (dragRef.current.hasMoved) {
+      window.setTimeout(() => {
+        dragRef.current.hasMoved = false;
+      }, 0);
+    }
   };
 
   const handleCardClick = (index) => {
@@ -123,21 +172,21 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 md:px-8 lg:px-10 lg:py-24"
+        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 sm:px-6 md:px-10 lg:py-24"
       >
         <div className="mx-auto max-w-[1450px]">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
             DISCOVER YOUR NEXT JOURNEY
           </p>
 
-          <h2 className="text-4xl font-bold tracking-[-0.065em] text-[#082052] sm:text-5xl">
+          <h2 className="text-3xl font-bold tracking-[-0.04em] text-[#082052] sm:text-5xl">
             Places worth exploring.
           </h2>
 
-          <div className="mt-8 flex min-h-[400px] items-center justify-center rounded-[22px] bg-[#06132F]">
+          <div className="mt-8 flex min-h-[420px] items-center justify-center rounded-[22px] bg-[#082052]">
             <div className="text-center">
               <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-[#80AFFF]" />
-              <p className="mt-4 text-sm font-medium text-white/70">
+              <p className="mt-4 text-sm font-medium text-[#F8F0E5]/75">
                 Discovering destinations...
               </p>
             </div>
@@ -152,25 +201,25 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 md:px-8 lg:px-10 lg:py-24"
+        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 sm:px-6 md:px-10 lg:py-24"
       >
         <div className="mx-auto max-w-[1450px] text-center">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
             DISCOVER YOUR NEXT JOURNEY
           </p>
 
-          <h2 className="text-4xl font-bold tracking-[-0.065em] text-[#082052] sm:text-5xl">
+          <h2 className="text-3xl font-bold tracking-[-0.04em] text-[#082052] sm:text-5xl">
             Places worth exploring.
           </h2>
 
-          <p className="mt-8 text-sm text-[#53647D]">
+          <p className="mt-8 text-sm text-[#082052]/70">
             Unable to load destinations. Please try again.
           </p>
 
           <button
             type="button"
             onClick={refresh}
-            className="mt-5 rounded-lg bg-[#082052] px-6 py-3 text-xs font-bold text-white transition hover:bg-[#2868C7]"
+            className="mt-5 min-h-11 rounded-lg bg-[#082052] px-6 py-3 text-xs font-bold tracking-wider text-[#F8F0E5] transition hover:bg-[#164DA0]"
           >
             TRY AGAIN
           </button>
@@ -184,18 +233,18 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 md:px-8 lg:px-10 lg:py-24"
+        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 sm:px-6 md:px-10 lg:py-24"
       >
         <div className="mx-auto max-w-[1450px] text-center">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
             DISCOVER YOUR NEXT JOURNEY
           </p>
 
-          <h2 className="text-4xl font-bold tracking-[-0.065em] text-[#082052] sm:text-5xl">
+          <h2 className="text-3xl font-bold tracking-[-0.04em] text-[#082052] sm:text-5xl">
             Places worth exploring.
           </h2>
 
-          <p className="mt-6 text-sm text-[#53647D]">
+          <p className="mt-6 text-sm text-[#082052]/70">
             New local destinations are coming soon.
           </p>
         </div>
@@ -203,18 +252,16 @@ export default function DestinationsSection() {
     );
   }
 
-  const currentNumber = String(activeIndex + 1).padStart(2, "0");
+  const currentNumber = String(safeActiveIndex + 1).padStart(2, "0");
   const totalNumber = String(packages.length).padStart(2, "0");
-
   const activeImage = activeDestination.image?.url;
 
   return (
     <section
       id="destinations"
-      className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 md:px-8 lg:px-10 lg:py-24"
+      className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 sm:px-6 md:px-10 lg:py-24"
     >
       <div className="mx-auto max-w-[1450px]">
-
         {/* Section heading */}
         <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
@@ -222,83 +269,77 @@ export default function DestinationsSection() {
               DISCOVER YOUR NEXT JOURNEY
             </p>
 
-            <h2 className="text-4xl font-bold tracking-[-0.065em] text-[#082052] sm:text-5xl">
+            <h2 className="text-3xl font-bold tracking-[-0.04em] text-[#082052] sm:text-5xl">
               Places worth exploring.
             </h2>
           </div>
 
-          <p className="max-w-sm text-sm font-medium leading-6 text-[#53647D]">
-            Discover beautiful destinations and make every journey
-            a memorable experience.
+          <p className="max-w-sm text-sm font-medium leading-6 text-[#082052]/70">
+            Discover beautiful destinations and make every journey a memorable
+            experience.
           </p>
         </div>
 
         {/* Main destination slider */}
-        <div className="relative min-h-[720px] overflow-hidden rounded-[22px] bg-[#06132F] text-white md:min-h-[620px] lg:min-h-[650px]">
-
+        <div className="relative min-h-[640px] w-full overflow-hidden rounded-[22px] bg-[#082052] text-[#F8F0E5] md:min-h-[600px] lg:min-h-[640px]">
           {/* Background image */}
           <div
             key={activeDestination._id}
             className="destination-background absolute inset-0"
             style={{
-              backgroundImage: activeImage
-                ? `url("${activeImage}")`
-                : "none",
+              backgroundImage: activeImage ? `url("${activeImage}")` : "none",
             }}
             aria-hidden="true"
           />
 
-          <div className="absolute inset-0 bg-gradient-to-r from-[#06132F]/90 via-[#06132F]/55 to-[#06132F]/10" />
-
-          <div className="absolute inset-0 bg-gradient-to-t from-[#06132F]/90 via-transparent to-[#06132F]/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#06132F]/92 via-[#06132F]/60 to-[#06132F]/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#06132F]/90 via-transparent to-[#06132F]/25" />
 
           {/* Main content */}
           <div
             key={`content-${activeDestination._id}`}
-            className="destination-content relative z-10 flex min-h-[720px] flex-col justify-between px-6 pb-6 pt-8 md:min-h-[620px] md:px-10 md:py-10 lg:min-h-[650px] lg:px-14 lg:py-10"
+            className="destination-content relative z-10 flex min-h-[640px] flex-col justify-between px-5 pb-6 pt-7 sm:px-8 md:min-h-[600px] md:px-10 md:py-10 lg:min-h-[640px] lg:px-14"
           >
-
             {/* Top information */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] text-white/80">
-                <FiMapPin className="text-[#80AFFF]" />
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] text-white/85">
+                <FiMapPin className="shrink-0 text-[#80AFFF]" />
                 NEXTRIDE DESTINATIONS
               </div>
 
-              <span className="text-xs font-semibold tracking-widest text-white/80">
+              <span className="shrink-0 text-xs font-semibold tracking-widest text-white/85">
                 {currentNumber} / {totalNumber}
               </span>
             </div>
 
             {/* Main grid */}
-            <div className="grid flex-1 grid-cols-1 items-center gap-10 py-9 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12">
-
+            <div className="grid flex-1 grid-cols-1 items-center gap-8 py-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12">
               {/* Destination details */}
-              <div className="w-full max-w-xl self-center">
-                <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#80AFFF]">
-                  SAMBALPUR & ODISHA
+              <div className="w-full min-w-0 max-w-xl self-center">
+                <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#80AFFF]">
+                  SAMBALPUR &amp; ODISHA
                 </p>
 
                 <h3
                   aria-live="polite"
-                  className="text-5xl font-extrabold leading-[0.98] tracking-[-0.075em] sm:text-6xl lg:text-7xl"
+                  className="break-words text-[clamp(2rem,5.5vw,4.25rem)] font-extrabold leading-[1.03] tracking-[-0.04em] text-[#F8F0E5]"
                 >
                   {activeDestination.packageName}
                 </h3>
 
-                <p className="mt-5 text-base font-semibold text-white/95 md:text-lg">
+                <p className="mt-4 text-sm font-semibold text-white/95 sm:text-base md:text-lg">
                   Explore the destination with NEXTRIDE.
                 </p>
 
                 {/* Duration and included distance */}
-                <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-white/85">
+                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2.5 text-xs font-semibold text-white/90">
                   <span className="flex items-center gap-2">
-                    <FiClock className="text-[#80AFFF]" />
+                    <FiClock className="shrink-0 text-[#80AFFF]" />
                     {activeDestination.durationHours} Hours
                   </span>
 
                   <span className="flex items-center gap-2">
-                    <FiMapPin className="text-[#80AFFF]" />
+                    <FiMapPin className="shrink-0 text-[#80AFFF]" />
                     {activeDestination.includedKm} KM Included
                   </span>
                 </div>
@@ -306,86 +347,61 @@ export default function DestinationsSection() {
                 {/* Explore packages */}
                 <a
                   href="#packages"
-                  className="mt-8 inline-flex items-center gap-4 rounded-lg bg-[#F8F0E5] px-6 py-4 text-xs font-bold text-[#082052] transition hover:bg-[#80AFFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF]"
+                  className="mt-7 inline-flex min-h-12 items-center gap-3 rounded-lg bg-[#F8F0E5] px-6 py-3.5 text-xs font-bold tracking-wider text-[#082052] transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF]"
                 >
                   EXPLORE PACKAGES
-                  <FiArrowUpRight size={16} />
+                  <FiArrowUpRight size={16} className="shrink-0" />
                 </a>
               </div>
 
               {/* Preview carousel */}
-              <div className="w-full min-w-0 self-center lg:justify-self-end">
-                <div
-                  ref={carouselRef}
-                  className="destination-carousel"
-                  onPointerDown={handlePointerDown}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
-                  onPointerCancel={handlePointerCancel}
-                  onLostPointerCapture={handlePointerCancel}
-                  onClickCapture={(event) => {
-                    if (dragRef.current.hasMoved) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      dragRef.current.hasMoved = false;
-                    }
-                  }}
-                  aria-label="Destination previews"
-                >
-                  <div className="destination-carousel-track">
-                    {previewDestinations.map((destination) => (
-                      <button
-                        key={destination._id}
-                        type="button"
-                        onClick={() =>
-                          handleCardClick(destination.originalIndex)
-                        }
-                        aria-label={`Explore ${destination.packageName}`}
-                        className="destination-preview group relative"
-                      >
-                        <img
-                          src={destination.image?.url}
-                          alt={destination.packageName}
-                          loading="lazy"
-                          decoding="async"
-                          draggable="false"
+              {previewDestinations.length > 0 && (
+                <div className="w-full min-w-0 max-w-full overflow-hidden self-center lg:justify-self-end">
+                  <div
+                    ref={carouselRef}
+                    className="destination-carousel"
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={endMouseDrag}
+                    onPointerCancel={endMouseDrag}
+                    onLostPointerCapture={endMouseDrag}
+                    onClickCapture={(event) => {
+                      if (dragRef.current.hasMoved) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        dragRef.current.hasMoved = false;
+                      }
+                    }}
+                    aria-label="Destination previews"
+                  >
+                    <div className="destination-carousel-track">
+                      {previewDestinations.map((destination) => (
+                        <DestinationPreviewCard
+                          key={destination._id}
+                          destination={destination}
+                          onSelect={() =>
+                            handleCardClick(destination.originalIndex)
+                          }
                         />
-
-                        <div className="destination-preview-overlay" />
-
-                        <div className="destination-preview-info">
-                          <p className="hidden text-[8px] font-bold tracking-widest text-[#80AFFF] sm:block">
-                            LOCAL PACKAGE
-                          </p>
-
-                          <h4 className="text-sm font-bold text-white sm:text-base">
-                            {destination.packageName}
-                          </h4>
-
-                          <span className="mt-2 hidden items-center gap-1 text-[9px] font-semibold text-white/75 sm:flex">
-                            EXPLORE <FiArrowUpRight />
-                          </span>
-                        </div>
-
-                        <div className="destination-preview-border" />
-                      </button>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <p className="mt-3 text-right text-[10px] font-semibold tracking-widest text-white/60">
-                  DRAG TO EXPLORE
-                </p>
-              </div>
+                  <p className="mt-3 text-right text-[10px] font-semibold tracking-widest text-white/65">
+                    SWIPE OR DRAG TO EXPLORE
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Slider navigation */}
-            <div className="flex items-center gap-4 border-t border-white/20 pt-5">
+            <div className="flex items-center gap-3 border-t border-white/20 pt-5 sm:gap-4">
               <button
                 type="button"
                 onClick={previousSlide}
+                disabled={packages.length <= 1}
                 aria-label="Previous destination"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#06132F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF]"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <FiArrowLeft size={17} />
               </button>
@@ -393,8 +409,9 @@ export default function DestinationsSection() {
               <button
                 type="button"
                 onClick={nextSlide}
+                disabled={packages.length <= 1}
                 aria-label="Next destination"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#06132F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF]"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <FiArrowRight size={17} />
               </button>
@@ -406,24 +423,24 @@ export default function DestinationsSection() {
                 aria-label="Destination progress"
                 aria-valuemin={1}
                 aria-valuemax={packages.length}
-                aria-valuenow={activeIndex + 1}
+                aria-valuenow={safeActiveIndex + 1}
               >
                 <div
-                  className="h-full rounded-full bg-[#70A8FF] transition-all duration-700"
+                  className="h-full rounded-full bg-[#80AFFF] transition-all duration-500"
                   style={{
-                    width: `${((activeIndex + 1) / packages.length) * 100}%`,
+                    width: `${((safeActiveIndex + 1) / packages.length) * 100}%`,
                   }}
                 />
               </div>
 
-              <span className="text-[11px] font-bold tracking-widest text-white/80">
+              <span className="shrink-0 text-[11px] font-bold tracking-widest text-white/85">
                 {currentNumber}
               </span>
             </div>
           </div>
         </div>
 
-        <p className="mt-4 text-center text-[11px] font-medium text-[#65748B]">
+        <p className="mt-4 text-center text-[11px] font-medium text-[#082052]/65">
           Select a card or drag to explore destinations
         </p>
       </div>

@@ -73,6 +73,14 @@ const bookingSchema = new mongoose.Schema(
             trim: true
         },
 
+        // Optional notes from customer
+        specialInstructions: {
+            type: String,
+            trim: true,
+            maxlength: [500, 'Special instructions cannot exceed 500 characters'],
+            default: ''
+        },
+
         // Booking status
         status: {
             type: String,

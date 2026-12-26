@@ -1,4 +1,3 @@
-
 import {
   FiShield,
   FiMapPin,
@@ -32,19 +31,23 @@ const highlights = [
 export default function TestimonialsSection({ dark = true }) {
   return (
     <section
-      className={`px-5 py-20 transition-colors duration-300 md:px-10 lg:py-28 ${
-        dark ? "bg-[#06132F]" : "bg-[#F8F0E5]"
+      className={`px-4 py-20 transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${
+        dark ? "bg-[#082052]" : "bg-[#F8F0E5]"
       }`}
     >
       <div className="mx-auto max-w-[1450px]">
         {/* Section heading */}
         <div className="mb-12 max-w-2xl">
-          <p className="mb-4 text-xs font-bold tracking-[0.22em] text-[#5795FF]">
+          <p
+            className={`mb-4 text-xs font-bold tracking-[0.22em] ${
+              dark ? "text-[#80AFFF]" : "text-[#2868C7]"
+            }`}
+          >
             THE NEXTRIDE EXPERIENCE
           </p>
 
           <h2
-            className={`text-4xl font-bold leading-[1.1] tracking-[-0.055em] sm:text-5xl ${
+            className={`text-3xl font-bold leading-[1.1] tracking-[-0.04em] sm:text-5xl ${
               dark ? "text-[#F8F0E5]" : "text-[#082052]"
             }`}
           >
@@ -55,43 +58,43 @@ export default function TestimonialsSection({ dark = true }) {
 
           <p
             className={`mt-5 text-sm font-medium leading-7 sm:text-base ${
-              dark ? "text-slate-300" : "text-slate-600"
+              dark ? "text-[#F8F0E5]/75" : "text-[#082052]/70"
             }`}
           >
-            Every journey should feel comfortable, convenient, and
-            thoughtfully planned. That's the experience we're building
-            with NEXTRIDE.
+            Every journey should feel comfortable, convenient, and thoughtfully
+            planned. That&apos;s the experience we&apos;re building with
+            NEXTRIDE.
           </p>
         </div>
 
         {/* Experience cards */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
           {highlights.map((item) => {
             const Icon = item.icon;
 
             return (
               <article
                 key={item.title}
-                className={`group rounded-2xl border p-7 transition-all duration-300 hover:-translate-y-1 ${
+                className={`group flex h-full flex-col rounded-2xl border p-7 transition-all duration-200 hover:-translate-y-0.5 md:last:col-span-2 lg:last:col-span-1 ${
                   dark
-                    ? "border-white/10 bg-[#102753] hover:border-[#5795FF]/40 hover:bg-[#142F60]"
-                    : "border-[#082052]/10 bg-white/70 hover:border-[#5795FF]/40 hover:bg-white"
+                    ? "border-white/12 bg-[#06132F]/65 hover:border-[#80AFFF]/40"
+                    : "border-[#082052]/12 bg-white hover:border-[#2868C7]/40 hover:shadow-md hover:shadow-[#082052]/5"
                 }`}
               >
-                <div className="mb-8 flex items-center justify-between">
+                <div className="mb-8 flex items-center justify-between gap-4">
                   <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-xl border ${
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${
                       dark
-                        ? "border-[#5795FF]/20 bg-[#5795FF]/10 text-[#80AFFF]"
-                        : "border-[#5795FF]/20 bg-[#5795FF]/10 text-[#2869C7]"
+                        ? "border-[#80AFFF]/25 bg-[#80AFFF]/10 text-[#80AFFF]"
+                        : "border-[#2868C7]/20 bg-[#2868C7]/10 text-[#2868C7]"
                     }`}
                   >
                     <Icon size={22} aria-hidden="true" />
                   </div>
 
                   <span
-                    className={`text-[10px] font-bold tracking-[0.16em] ${
-                      dark ? "text-blue-300/70" : "text-[#2869C7]/70"
+                    className={`whitespace-nowrap text-[10px] font-bold tracking-[0.16em] ${
+                      dark ? "text-[#80AFFF]/85" : "text-[#2868C7]"
                     }`}
                   >
                     {item.label}
@@ -99,7 +102,7 @@ export default function TestimonialsSection({ dark = true }) {
                 </div>
 
                 <h3
-                  className={`text-lg font-bold ${
+                  className={`text-lg font-bold leading-snug ${
                     dark ? "text-[#F8F0E5]" : "text-[#082052]"
                   }`}
                 >
@@ -108,17 +111,19 @@ export default function TestimonialsSection({ dark = true }) {
 
                 <p
                   className={`mt-3 text-sm font-medium leading-7 ${
-                    dark ? "text-slate-300" : "text-slate-600"
+                    dark ? "text-[#F8F0E5]/75" : "text-[#082052]/70"
                   }`}
                 >
                   {item.message}
                 </p>
 
-                <div
-                  className={`mt-8 h-px w-full ${
-                    dark ? "bg-white/10" : "bg-[#082052]/10"
-                  }`}
-                />
+                <div className="mt-auto pt-8">
+                  <div
+                    className={`h-px w-full ${
+                      dark ? "bg-white/12" : "bg-[#082052]/12"
+                    }`}
+                  />
+                </div>
               </article>
             );
           })}

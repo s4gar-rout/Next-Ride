@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import Navbar from "../features/home/components/Navbar";
+import Navbar from "../../features/home/components/Navbar";
 
 export default function MainLayout() {
   const [dark, setDark] = useState(true);
@@ -9,7 +9,6 @@ export default function MainLayout() {
   return (
     <div className="min-h-screen">
       <Navbar dark={dark} setDark={setDark} />
-
       <Outlet context={{ dark, setDark }} />
     </div>
   );
