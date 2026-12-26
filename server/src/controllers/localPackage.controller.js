@@ -1,63 +1,187 @@
 
 import mongoose from 'mongoose';
+
 import LocalPackage from '../models/localPackage.model.js';
 import Car from '../models/car.model.js';
+import imagekit from '../config/imagekit.js';
+
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
 
+// Populate all linked cars
+const carPopulate = {
+    path: 'availableCars.car',
+    select: 'brand model category registrationNumber images isAvailable isDeleted'
+};
+
+// Upload local package image to ImageKit
+const uploadLocalImage = async (file) => {
+    const extension = file.mimetype.split('/')[1];
+
+    const result = await imagekit.upload({
+        file: file.buffer,
+        fileName: `local-package-${Date.now()}-${Math.round(Math.random() * 1e9)}.${extension}`,
+        folder: '/nextride/local-packages'
+    });
+
+    return {
+        url: result.url,
+        fileId: result.fileId
+    };
+};
+
+// Validate all assigned cars
+const validateAvailableCars = async (availableCars) => {
+    if (!Array.isArray(availableCars) || availableCars.length === 0) {
+        return {
+            valid: false,
+            message: 'At least one car must be assigned'
+        };
+    }
+
+    const carIds = availableCars.map((item) => item.car);
+
+    if (carIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+        return {
+            valid: false,
+            message: 'One or more car IDs are invalid'
+        };
+    }
+
+    const uniqueIds = new Set(carIds.map((id) => id.toString()));
+
+    if (uniqueIds.size !== carIds.length) {
+        return {
+            valid: false,
+            message: 'Duplicate cars are not allowed'
+        };
+    }
+
+    for (const item of availableCars) {
+        if (
+            item.packagePrice === undefined ||
+            item.packagePrice === null ||
+            !Number.isFinite(Number(item.packagePrice)) ||
+            Number(item.packagePrice) < 0
+        ) {
+            return {
+                valid: false,
+                message: 'Every car must have a valid package price'
+            };
+        }
+    }
+
+    const existingCars = await Car.find({
+        _id: { $in: carIds },
+        isDeleted: false,
+        isAvailable: true
+    }).select('_id');
+
+    if (existingCars.length !== uniqueIds.size) {
+        return {
+            valid: false,
+            message: 'One or more selected cars are unavailable or not found'
+        };
+    }
+
+    return { valid: true };
+};
+
+// Parse availableCars from multipart form-data
+const parseAvailableCars = (value) => {
+    if (typeof value === 'string') {
+        return JSON.parse(value);
+    }
+
+    return value;
+};
+
+// CREATE LOCAL PACKAGE
 export const createLocalPackage = async (req, res, next) => {
+    let uploadedFileId = null;
+
     try {
+        if (!req.file) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Local package image is required'
+            );
+        }
+
         const {
-            car,
             packageName,
             durationHours,
             includedKm,
-            basePrice,
             extraKmRate,
             extraHourRate
         } = req.body;
 
-        const existingCar = await Car.findOne({
-            _id: car,
-            isDeleted: false,
-            isAvailable: true
-        });
+        let availableCars;
 
-        if (!existingCar) {
+        try {
+            availableCars = parseAvailableCars(req.body.availableCars);
+        } catch {
             return sendError(
                 res,
-                HTTP_STATUS.NOT_FOUND,
-                'Available car not found'
+                HTTP_STATUS.BAD_REQUEST,
+                'availableCars must contain valid JSON'
             );
         }
 
+        const carValidation = await validateAvailableCars(availableCars);
+
+        if (!carValidation.valid) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                carValidation.message
+            );
+        }
+
+        const image = await uploadLocalImage(req.file);
+        uploadedFileId = image.fileId;
+
         const localPackage = await LocalPackage.create({
-            car,
             packageName,
-            durationHours,
-            includedKm,
-            basePrice,
-            extraKmRate,
-            extraHourRate
+            durationHours: Number(durationHours),
+            includedKm: Number(includedKm),
+
+            availableCars: availableCars.map((item) => ({
+                car: item.car,
+                packagePrice: Number(item.packagePrice)
+            })),
+
+            extraKmRate: Number(extraKmRate),
+            extraHourRate: Number(extraHourRate),
+            image
         });
 
         const populatedPackage = await LocalPackage.findById(
             localPackage._id
-        ).populate('car', 'brand model category registrationNumber images');
+        ).populate(carPopulate);
+
+        uploadedFileId = null;
 
         return sendResponse(
             res,
             HTTP_STATUS.CREATED,
             'Local package created successfully',
-            localPackage
+            populatedPackage
         );
+
     } catch (error) {
+        if (uploadedFileId) {
+            await imagekit.deleteFile(uploadedFileId).catch(() => {});
+        }
+
         next(error);
     }
 };
 
 
+// GET ALL ACTIVE LOCAL PACKAGES
 export const getAllLocalPackages = async (req, res, next) => {
     try {
         const {
@@ -67,8 +191,12 @@ export const getAllLocalPackages = async (req, res, next) => {
             search
         } = req.query;
 
-        const currentPage = Math.max(1, Number(page));
-        const pageLimit = Math.min(50, Math.max(1, Number(limit)));
+        const currentPage = Math.max(1, Number(page) || 1);
+
+        const pageLimit = Math.min(
+            50,
+            Math.max(1, Number(limit) || 10)
+        );
 
         const filter = {
             isDeleted: false,
@@ -84,22 +212,19 @@ export const getAllLocalPackages = async (req, res, next) => {
                 );
             }
 
-            filter.car = car;
+            filter['availableCars.car'] = car;
         }
 
-        if (search) {
+        if (search?.trim()) {
             filter.packageName = {
-                $regex: search,
+                $regex: search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
                 $options: 'i'
             };
         }
 
         const [packages, totalPackages] = await Promise.all([
             LocalPackage.find(filter)
-                .populate(
-                    'car',
-                    'brand model category registrationNumber images'
-                )
+                .populate(carPopulate)
                 .sort({ createdAt: -1 })
                 .skip((currentPage - 1) * pageLimit)
                 .limit(pageLimit),
@@ -107,12 +232,26 @@ export const getAllLocalPackages = async (req, res, next) => {
             LocalPackage.countDocuments(filter)
         ]);
 
+        // Remove unavailable cars from public response
+        const filteredPackages = packages.map((pkg) => {
+            const item = pkg.toObject();
+
+            item.availableCars = item.availableCars.filter(
+                (entry) =>
+                    entry.car &&
+                    !entry.car.isDeleted &&
+                    entry.car.isAvailable
+            );
+
+            return item;
+        }).filter((pkg) => pkg.availableCars.length > 0);
+
         return sendResponse(
             res,
             HTTP_STATUS.OK,
             'Local packages fetched successfully',
             {
-                packages,
+                packages: filteredPackages,
                 pagination: {
                     totalPackages,
                     currentPage,
@@ -128,56 +267,90 @@ export const getAllLocalPackages = async (req, res, next) => {
 };
 
 
-export const getLocalPackageById = async (req, res, next) => {
+export const getAllLocalPackagesForAdmin = async (req, res, next) => {
     try {
-        const { id } = req.params;
+        const {
+            page = 1,
+            limit = 10,
+            car,
+            search,
+            isActive
+        } = req.query;
 
-        // Validate package ID
-        if (!mongoose.Types.ObjectId.isValid(id)) {
-            return sendError(
-                res,
-                HTTP_STATUS.BAD_REQUEST,
-                'Invalid package ID'
-            );
-        }
+        const currentPage = Math.max(1, Number(page) || 1);
 
-        // Find active, non-deleted package and populate car details
-        const localPackage = await LocalPackage.findOne({
-            _id: id,
-            isDeleted: false,
-            isActive: true
-        }).populate(
-            'car',
-            'brand model category registrationNumber images isAvailable isDeleted'
+        const pageLimit = Math.min(
+            50,
+            Math.max(1, Number(limit) || 10)
         );
 
-        // Check package existence
-        if (!localPackage) {
-            return sendError(
-                res,
-                HTTP_STATUS.NOT_FOUND,
-                'Local package not found'
-            );
+        const filter = {
+            isDeleted: false
+        };
+
+        // Filter by car
+        if (car) {
+            if (!mongoose.Types.ObjectId.isValid(car)) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Invalid car ID'
+                );
+            }
+
+            filter['availableCars.car'] = car;
         }
 
-        // Check linked car existence and availability
-        if (
-            !localPackage.car ||
-            localPackage.car.isDeleted ||
-            !localPackage.car.isAvailable
-        ) {
-            return sendError(
-                res,
-                HTTP_STATUS.NOT_FOUND,
-                'Car is currently unavailable'
-            );
+        // Filter by active/inactive status
+        if (isActive !== undefined) {
+            if (!['true', 'false'].includes(isActive)) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'isActive must be true or false'
+                );
+            }
+
+            filter.isActive = isActive === 'true';
         }
+
+        // Search by package name
+        if (search?.trim()) {
+            const safeSearch = search
+                .trim()
+                .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+            filter.packageName = {
+                $regex: safeSearch,
+                $options: 'i'
+            };
+        }
+
+        const [packages, totalPackages] = await Promise.all([
+            LocalPackage.find(filter)
+                .populate(carPopulate)
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * pageLimit)
+                .limit(pageLimit),
+
+            LocalPackage.countDocuments(filter)
+        ]);
 
         return sendResponse(
             res,
             HTTP_STATUS.OK,
-            'Local package fetched successfully',
-            localPackage
+            'Admin local packages fetched successfully',
+            {
+                packages,
+                pagination: {
+                    totalPackages,
+                    currentPage,
+                    totalPages: Math.ceil(
+                        totalPackages / pageLimit
+                    ),
+                    limit: pageLimit
+                }
+            }
         );
 
     } catch (error) {
@@ -186,21 +359,12 @@ export const getLocalPackageById = async (req, res, next) => {
 };
 
 
-export const updateLocalPackage = async (req, res, next) => {
+
+// GET LOCAL PACKAGE BY ID
+export const getLocalPackageById = async (req, res, next) => {
     try {
         const { id } = req.params;
 
-        const {
-            car,
-            packageName,
-            durationHours,
-            includedKm,
-            basePrice,
-            extraKmRate,
-            extraHourRate
-        } = req.body;
-
-        // Validate package ID
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return sendError(
                 res,
@@ -209,7 +373,65 @@ export const updateLocalPackage = async (req, res, next) => {
             );
         }
 
-        // Check package existence
+        const localPackage = await LocalPackage.findOne({
+            _id: id,
+            isDeleted: false,
+            isActive: true
+        }).populate(carPopulate);
+
+        if (!localPackage) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Local package not found'
+            );
+        }
+
+        const result = localPackage.toObject();
+
+        result.availableCars = result.availableCars.filter(
+            (entry) =>
+                entry.car &&
+                !entry.car.isDeleted &&
+                entry.car.isAvailable
+        );
+
+        if (result.availableCars.length === 0) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'No cars are currently available for this package'
+            );
+        }
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Local package fetched successfully',
+            result
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+// UPDATE LOCAL PACKAGE
+export const updateLocalPackage = async (req, res, next) => {
+    let uploadedFileId = null;
+
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid package ID'
+            );
+        }
+
         const localPackage = await LocalPackage.findOne({
             _id: id,
             isDeleted: false
@@ -223,58 +445,97 @@ export const updateLocalPackage = async (req, res, next) => {
             );
         }
 
-        // Validate linked car if car ID is provided
-        if (car) {
-            const existingCar = await Car.findOne({
-                _id: car,
-                isDeleted: false,
-                isAvailable: true
-            });
+        const {
+            packageName,
+            durationHours,
+            includedKm,
+            extraKmRate,
+            extraHourRate,
+            isActive
+        } = req.body;
 
-            if (!existingCar) {
-                return sendError(
-                    res,
-                    HTTP_STATUS.NOT_FOUND,
-                    'Available car not found'
-                );
-            }
-
-            localPackage.car = car;
-        }
-
-        // Update only provided fields
         if (packageName !== undefined) {
             localPackage.packageName = packageName;
         }
 
         if (durationHours !== undefined) {
-            localPackage.durationHours = durationHours;
+            localPackage.durationHours = Number(durationHours);
         }
 
         if (includedKm !== undefined) {
-            localPackage.includedKm = includedKm;
-        }
-
-        if (basePrice !== undefined) {
-            localPackage.basePrice = basePrice;
+            localPackage.includedKm = Number(includedKm);
         }
 
         if (extraKmRate !== undefined) {
-            localPackage.extraKmRate = extraKmRate;
+            localPackage.extraKmRate = Number(extraKmRate);
         }
 
         if (extraHourRate !== undefined) {
-            localPackage.extraHourRate = extraHourRate;
+            localPackage.extraHourRate = Number(extraHourRate);
+        }
+
+        if (isActive !== undefined) {
+            localPackage.isActive =
+                isActive === true || isActive === 'true';
+        }
+
+        // Update complete car list when provided
+        if (req.body.availableCars !== undefined) {
+            let availableCars;
+
+            try {
+                availableCars = parseAvailableCars(req.body.availableCars);
+            } catch {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'availableCars must contain valid JSON'
+                );
+            }
+
+            const carValidation = await validateAvailableCars(availableCars);
+
+            if (!carValidation.valid) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    carValidation.message
+                );
+            }
+
+            localPackage.availableCars = availableCars.map((item) => ({
+                car: item.car,
+                packagePrice: Number(item.packagePrice)
+            }));
+        }
+
+        let oldFileId = null;
+
+        if (req.file) {
+            const image = await uploadLocalImage(req.file);
+
+            uploadedFileId = image.fileId;
+            oldFileId = localPackage.image?.fileId;
+
+            localPackage.image = image;
         }
 
         await localPackage.save();
 
-        // Return updated package with car details
-        const updatedPackage = await LocalPackage.findById(id)
-            .populate(
-                'car',
-                'brand model category registrationNumber images isAvailable isDeleted'
-            );
+        uploadedFileId = null;
+
+        if (oldFileId) {
+            await imagekit.deleteFile(oldFileId).catch((error) => {
+                console.error(
+                    'Old local package image deletion failed:',
+                    error
+                );
+            });
+        }
+
+        const updatedPackage = await LocalPackage.findById(
+            id
+        ).populate(carPopulate);
 
         return sendResponse(
             res,
@@ -284,8 +545,54 @@ export const updateLocalPackage = async (req, res, next) => {
         );
 
     } catch (error) {
+        if (uploadedFileId) {
+            await imagekit.deleteFile(uploadedFileId).catch(() => {});
+        }
+
         next(error);
     }
 };
 
 
+// DELETE LOCAL PACKAGE (SOFT DELETE)
+export const deleteLocalPackage = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return sendError(
+                res,
+                HTTP_STATUS.BAD_REQUEST,
+                'Invalid package ID'
+            );
+        }
+
+        const localPackage = await LocalPackage.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!localPackage) {
+            return sendError(
+                res,
+                HTTP_STATUS.NOT_FOUND,
+                'Local package not found'
+            );
+        }
+
+        localPackage.isDeleted = true;
+        localPackage.isActive = false;
+
+        await localPackage.save();
+
+        return sendResponse(
+            res,
+            HTTP_STATUS.OK,
+            'Local package deleted successfully',
+            null
+        );
+
+    } catch (error) {
+        next(error);
+    }
+};

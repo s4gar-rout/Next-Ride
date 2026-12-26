@@ -1,3 +1,4 @@
+
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -46,21 +47,51 @@ app.use(express.urlencoded({
 app.use(cookieParser());
 
 // 3. CORS Configuration
+// 3. CORS Configuration
+console.log(
+    'Raw CLIENT_URL:',
+    JSON.stringify(configs.CLIENT_URL)
+);
+
 const allowedOrigins = configs.CLIENT_URL
     .split(',')
-    .map(origin => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+
+console.log('Parsed Allowed Origins:', allowedOrigins);
 
 app.use(cors({
     origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        const normalizedOrigin = origin
+            ? origin.trim().replace(/\/+$/, '')
+            : null;
+
+        console.log('Incoming Origin:', normalizedOrigin || 'No Origin');
+
+        if (!normalizedOrigin) {
             return callback(null, true);
         }
 
+        if (allowedOrigins.includes(normalizedOrigin)) {
+            return callback(null, true);
+        }
+
+        console.error('Blocked Origin:', normalizedOrigin);
+
         return callback(new Error('Origin not allowed by CORS'));
     },
+
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+
+    methods: [
+        'GET',
+        'POST',
+        'PUT',
+        'PATCH',
+        'DELETE',
+        'OPTIONS'
+    ],
+
     allowedHeaders: [
         'Content-Type',
         'Authorization',
@@ -98,7 +129,7 @@ app.use('/api/v1/tour-packages', tourPackageRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/email', emailRoutes);
 
-// 8. Not Found
+// 8. Not Found Middleware
 app.use(notFoundMiddleware);
 
 // 9. Request Parsing and Upload Errors
@@ -107,4 +138,8 @@ app.use(requestErrorMiddleware);
 // 10. Global Error Handler
 app.use(errorMiddleware);
 
+
+
+console.log('Raw CLIENT_URL:', JSON.stringify(configs.CLIENT_URL));
+console.log('Parsed Allowed Origins:', allowedOrigins);
 export default app;

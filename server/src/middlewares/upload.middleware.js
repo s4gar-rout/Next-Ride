@@ -1,3 +1,4 @@
+
 import multer from 'multer';
 
 // Allowed image types
@@ -13,11 +14,11 @@ const upload = multer({
     storage,
 
     limits: {
-        fileSize: 5 * 1024 * 1024, // 5 MB per file
-        files: 5,                  // Maximum 5 files
-        fields: 20,                // Maximum 20 text fields
-        fieldSize: 64 * 1024,      // 64 KB per text field
-        parts: 25                  // Maximum total multipart parts
+        fileSize: 5 * 1024 * 1024,
+        files: 5,
+        fields: 20,
+        fieldSize: 64 * 1024,
+        parts: 25
     },
 
     fileFilter: (req, file, cb) => {
@@ -26,7 +27,9 @@ const upload = multer({
         }
 
         return cb(
-            new Error('Only JPEG, PNG and WebP images are allowed')
+            new Error(
+                'Only JPEG, PNG and WebP images are allowed'
+            )
         );
     }
 });
@@ -36,3 +39,5 @@ export const uploadProfileImage = upload.single('profileImage');
 export const uploadCarImages = upload.array('images', 5);
 
 export const uploadTourPackageImage = upload.single('image');
+
+export const uploadLocalPackageImage = upload.single('image');
