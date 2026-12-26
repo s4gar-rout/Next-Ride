@@ -164,7 +164,8 @@ export const getMe = async (req, res, next) => {
                 name: user.name,
                 email: user.email,
                 phone: user.phone,
-                role: user.role
+                role: user.role,
+                createdAt: user.createdAt
             }
         );
 
@@ -384,17 +385,17 @@ export const changePassword = async (req, res, next) => {
     }
 };
 
-// Update Profile - name and profile image only
+// Update Profile - name, phone, and profile image only (email is read-only)
 export const updateProfile = async (req, res, next) => {
     try {
         const { name, email, phone } = req.body;
 
-        // Email and phone cannot be changed through profile update
-        if (email !== undefined || phone !== undefined) {
+        // Email cannot be changed through profile update
+        if (email !== undefined) {
             return sendError(
                 res,
                 HTTP_STATUS.BAD_REQUEST,
-                'Email and phone number cannot be changed through profile update'
+                'Email cannot be changed through profile update'
             );
         }
 
@@ -409,7 +410,28 @@ export const updateProfile = async (req, res, next) => {
         }
 
         if (name !== undefined) {
-            user.name = name;
+            user.name = name.trim();
+        }
+
+        if (phone !== undefined) {
+            const normalizedPhone = phone.trim();
+
+            if (normalizedPhone !== user.phone) {
+                const existingPhoneUser = await User.exists({
+                    phone: normalizedPhone,
+                    _id: { $ne: req.user.id }
+                });
+
+                if (existingPhoneUser) {
+                    return sendError(
+                        res,
+                        HTTP_STATUS.CONFLICT,
+                        'Phone number is already registered with another account'
+                    );
+                }
+
+                user.phone = normalizedPhone;
+            }
         }
 
         let newImage = null;
@@ -450,7 +472,8 @@ export const updateProfile = async (req, res, next) => {
                     email: user.email,
                     phone: user.phone,
                     role: user.role,
-                    profileImage: user.profileImage
+                    profileImage: user.profileImage,
+                    createdAt: user.createdAt
                 }
             }
         );

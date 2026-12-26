@@ -118,9 +118,10 @@ export const updateProfileValidator = [
         .withMessage('Email cannot be updated through profile'),
 
     body('phone')
-        .not()
-        .exists()
-        .withMessage('Phone cannot be updated through profile')
+        .optional()
+        .trim()
+        .matches(/^[6-9]\d{9}$/)
+        .withMessage('Enter a valid Indian phone number')
 ];
 
 
