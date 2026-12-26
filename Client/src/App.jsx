@@ -10,6 +10,9 @@ import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
 import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import ResetPassword from "./features/auth/pages/ResetPassword";
+import Profile from "./features/dashboard/pages/Profile";
+import MyBookings from "./features/dashboard/pages/MyBookings";
+import BookingDetails from "./features/dashboard/pages/BookingDetails";
 
 function NotFound() {
   return (
@@ -47,6 +50,30 @@ function App() {
           element={
             <ProtectedRoute>
               <Booking />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/my-bookings"
+          element={
+            <ProtectedRoute>
+              <MyBookings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/my-bookings/:id"
+          element={
+            <ProtectedRoute>
+              <BookingDetails />
             </ProtectedRoute>
           }
         />

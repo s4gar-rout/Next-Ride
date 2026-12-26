@@ -44,6 +44,12 @@ export const getCurrentUser = async () => {
   return getResponseData(response);
 };
 
+// UPDATE PROFILE
+export const updateUserProfile = async (payload) => {
+  const response = await api.patch("/auth/profile", payload);
+  return getResponseData(response)?.user;
+};
+
 // REFRESH ACCESS TOKEN
 export const refreshAccessToken = async () => {
   const response = await api.post("/auth/refresh-token", null, {

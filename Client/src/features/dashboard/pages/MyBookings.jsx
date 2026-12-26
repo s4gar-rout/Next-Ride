@@ -1,0 +1,406 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  FiAlertCircle,
+  FiArrowRight,
+  FiCalendar,
+  FiMapPin,
+  FiNavigation,
+  FiRefreshCw,
+} from "react-icons/fi";
+
+import { getMyBookings } from "../../../services/booking.service";
+import {
+  formatCurrency,
+  formatDisplayDate,
+  formatTripType,
+} from "../../booking/utils/journeyParams";
+import BookingStatusBadge from "../components/BookingStatusBadge";
+import {
+  getCarDisplayName,
+  getCarImageUrl,
+  getFinalAgreedFare,
+} from "../utils/bookingFormatters";
+
+const STATUS_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "pending", label: "Pending" },
+  { key: "confirmed", label: "Confirmed" },
+  { key: "cancelled", label: "Cancelled" },
+  { key: "rejected", label: "Rejected" },
+];
+
+function BookingCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#082052] p-5">
+      <div className="flex flex-col gap-5 sm:flex-row">
+        <div className="h-36 w-full animate-pulse rounded-xl bg-[#06132F] sm:h-32 sm:w-48" />
+        <div className="flex flex-1 flex-col justify-between space-y-3">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2">
+              <div className="h-3 w-28 animate-pulse rounded bg-white/10" />
+              <div className="h-5 w-44 animate-pulse rounded bg-white/15" />
+            </div>
+            <div className="h-6 w-20 animate-pulse rounded-full bg-white/10" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="h-10 animate-pulse rounded-lg bg-[#06132F]" />
+            <div className="h-10 animate-pulse rounded-lg bg-[#06132F]" />
+            <div className="h-10 animate-pulse rounded-lg bg-[#06132F]" />
+            <div className="h-10 animate-pulse rounded-lg bg-[#06132F]" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function MyBookings() {
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [fetchState, setFetchState] = useState({
+    requestKey: "",
+    bookings: [],
+    pagination: null,
+    error: "",
+  });
+
+  const currentKey = `${statusFilter}:${page}:${reloadNonce}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = {
+      page,
+      limit: 10,
+      ...(statusFilter !== "all" && { status: statusFilter }),
+    };
+
+    getMyBookings(params, controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+
+        const list = Array.isArray(data?.bookings) ? data.bookings : [];
+        const sortedNewestFirst = [...list].sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
+
+        setFetchState({
+          requestKey: currentKey,
+          bookings: sortedNewestFirst,
+          pagination: data?.pagination || null,
+          error: "",
+        });
+      })
+      .catch((err) => {
+        if (
+          controller.signal.aborted ||
+          err.name === "CanceledError" ||
+          err.name === "AbortError"
+        ) {
+          return;
+        }
+
+        setFetchState({
+          requestKey: currentKey,
+          bookings: [],
+          pagination: null,
+          error:
+            err.response?.data?.message ||
+            err.message ||
+            "Unable to load your bookings right now.",
+        });
+      });
+
+    return () => controller.abort();
+  }, [currentKey, page, statusFilter]);
+
+  const loading = fetchState.requestKey !== currentKey;
+  const bookings = loading ? [] : fetchState.bookings;
+  const pagination = loading ? null : fetchState.pagination;
+  const error = loading ? "" : fetchState.error;
+
+  const handleFilterChange = (nextStatus) => {
+    if (nextStatus === statusFilter) return;
+    setStatusFilter(nextStatus);
+    setPage(1);
+  };
+
+  const handleRetry = () => {
+    setReloadNonce((n) => n + 1);
+  };
+
+  return (
+    <main className="min-h-screen bg-[#06132F] pb-20 pt-28 text-[#F8F0E5]">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[#80AFFF]">
+              NEXTRIDE · CUSTOMER PORTAL
+            </p>
+            <h1 className="text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
+              My Bookings
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-white/65">
+              Track your chauffeur-driven trips, view fare details, and manage
+              active booking requests.
+            </p>
+          </div>
+
+          <Link
+            to="/cars"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+          >
+            BOOK A RIDE
+            <FiArrowRight size={15} />
+          </Link>
+        </div>
+
+        {/* Status Filters */}
+        <div
+          role="tablist"
+          aria-label="Filter bookings by status"
+          className="mb-7 flex flex-wrap gap-2"
+        >
+          {STATUS_FILTERS.map((filter) => {
+            const active = statusFilter === filter.key;
+            return (
+              <button
+                key={filter.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleFilterChange(filter.key)}
+                className={`h-10 rounded-xl border px-4 text-xs font-bold tracking-wide transition-colors ${
+                  active
+                    ? "border-[#F8F0E5] bg-[#F8F0E5] text-[#082052]"
+                    : "border-white/15 bg-[#082052] text-white/75 hover:border-[#80AFFF]/50 hover:text-white"
+                }`}
+              >
+                {filter.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Loading State */}
+        {loading && (
+          <div className="space-y-4" aria-label="Loading bookings">
+            <BookingCardSkeleton />
+            <BookingCardSkeleton />
+            <BookingCardSkeleton />
+          </div>
+        )}
+
+        {/* Error State */}
+        {!loading && error && (
+          <div className="rounded-2xl border border-red-400/30 bg-[#082052] p-8 text-center">
+            <FiAlertCircle className="mx-auto text-3xl text-red-300" />
+            <h2 className="mt-3 text-lg font-bold text-white">
+              Could not load bookings
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-white/65">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+            >
+              <FiRefreshCw size={14} />
+              RETRY
+            </button>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!loading && !error && bookings.length === 0 && (
+          <div className="rounded-2xl border border-white/12 bg-[#082052] p-10 text-center">
+            <FiCalendar className="mx-auto text-3xl text-[#80AFFF]" />
+            <h2 className="mt-4 text-xl font-bold text-white">
+              {statusFilter === "all"
+                ? "No bookings yet"
+                : `No ${statusFilter} bookings`}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-white/65">
+              {statusFilter === "all"
+                ? "When you book a chauffeur-driven vehicle with NEXTRIDE, your trip details will appear here."
+                : "You don't have any bookings matching this status filter."}
+            </p>
+
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {statusFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => handleFilterChange("all")}
+                  className="inline-flex h-11 items-center rounded-xl border border-white/20 px-5 text-xs font-bold tracking-wide text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:text-[#80AFFF]"
+                >
+                  VIEW ALL BOOKINGS
+                </button>
+              )}
+
+              <Link
+                to="/cars"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+              >
+                EXPLORE OUR FLEET
+                <FiArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Bookings List */}
+        {!loading && !error && bookings.length > 0 && (
+          <div className="space-y-4">
+            {bookings.map((booking) => {
+              const carName = getCarDisplayName(booking.car);
+              const carImage = getCarImageUrl(booking.car);
+              const finalAgreedFare = getFinalAgreedFare(booking);
+              const displayedFare =
+                finalAgreedFare !== null ? finalAgreedFare : booking.totalPrice;
+              const fareLabel =
+                finalAgreedFare !== null ? "Final Agreed Fare" : "Estimated Fare";
+
+              return (
+                <article
+                  key={booking._id}
+                  className="group overflow-hidden rounded-2xl border border-white/12 bg-[#082052] p-5 shadow-lg shadow-black/20 transition-colors hover:border-[#80AFFF]/40"
+                >
+                  <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
+                    {/* Vehicle Image */}
+                    <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#06132F] sm:h-40 lg:h-36 lg:w-52">
+                      {carImage ? (
+                        <img
+                          src={carImage}
+                          alt={carName}
+                          loading="lazy"
+                          className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-white/40">
+                          Image unavailable
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Booking Summary */}
+                    <div className="flex flex-1 flex-col justify-between gap-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="font-mono text-[11px] text-white/55">
+                            Booking ID: #{booking._id}
+                          </p>
+                          <h2 className="mt-1 text-lg font-bold text-white">
+                            {carName}
+                          </h2>
+                        </div>
+
+                        <BookingStatusBadge status={booking.status} />
+                      </div>
+
+                      {/* Route & Journey Metadata */}
+                      <div className="grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-[#06132F]/70 p-3.5 text-xs sm:grid-cols-2 xl:grid-cols-4">
+                        <div className="flex items-start gap-2">
+                          <FiMapPin
+                            size={14}
+                            className="mt-0.5 shrink-0 text-[#80AFFF]"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-white/50">Route</p>
+                            <p className="truncate font-semibold text-white">
+                              {booking.pickupLocation} → {booking.dropLocation}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2">
+                          <FiCalendar
+                            size={14}
+                            className="mt-0.5 shrink-0 text-[#80AFFF]"
+                          />
+                          <div>
+                            <p className="text-white/50">Journey Date</p>
+                            <p className="font-semibold text-white">
+                              {formatDisplayDate(booking.startDate)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2">
+                          <FiNavigation
+                            size={14}
+                            className="mt-0.5 shrink-0 text-[#80AFFF]"
+                          />
+                          <div>
+                            <p className="text-white/50">Trip &amp; Distance</p>
+                            <p className="font-semibold text-white">
+                              {formatTripType(booking.tripType)} ·{" "}
+                              {Number(booking.totalKm).toLocaleString("en-IN")}{" "}
+                              km
+                            </p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <p className="text-white/50">{fareLabel}</p>
+                          <p className="text-sm font-bold text-[#F8F0E5]">
+                            {formatCurrency(displayedFare)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <p className="text-xs text-white/50">
+                          Booked on {formatDisplayDate(booking.createdAt)}
+                        </p>
+
+                        <Link
+                          to={`/my-bookings/${booking._id}`}
+                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#F8F0E5] px-4 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+                        >
+                          VIEW DETAILS
+                          <FiArrowRight size={14} />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+
+            {/* Pagination */}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center justify-between gap-4 pt-4">
+                <p className="text-xs text-white/60">
+                  Page {pagination.currentPage} of {pagination.totalPages} (
+                  {pagination.totalBookings} total)
+                </p>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="h-10 rounded-xl border border-white/20 px-4 text-xs font-bold text-[#F8F0E5] transition-colors hover:border-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= pagination.totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="h-10 rounded-xl border border-white/20 px-4 text-xs font-bold text-[#F8F0E5] transition-colors hover:border-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
