@@ -7,18 +7,11 @@ export default function useCars(params = {}) {
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [retryKey, setRetryKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const refresh = useCallback(() => {
-    setRetryKey((previous) => previous + 1);
+    setReloadKey((previous) => previous + 1);
   }, []);
-
-  const page = params.page ?? 1;
-  const limit = params.limit ?? 6;
-  const category = params.category ?? "";
-  const fuelType = params.fuelType ?? "";
-  const seatingCapacity = params.seatingCapacity ?? "";
-  const search = params.search ?? "";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,26 +21,26 @@ export default function useCars(params = {}) {
         setLoading(true);
         setError(null);
 
-        const result = await getCars(
-          {
-            page,
-            limit,
-            ...(category && { category }),
-            ...(fuelType && { fuelType }),
-            ...(seatingCapacity && { seatingCapacity }),
-            ...(search && { search }),
-          },
+        const response = await getCars(
+          params,
           controller.signal
         );
 
-        setCars(result.cars);
-        setPagination(result.pagination);
+        setCars(response.cars);
+        setPagination(response.pagination);
       } catch (err) {
-        if (controller.signal.aborted) return;
+        if (
+          err.name === "CanceledError" ||
+          err.name === "AbortError"
+        ) {
+          return;
+        }
 
-        setCars([]);
-        setPagination(null);
-        setError(err.message || "Unable to load cars.");
+        setError(
+          err.response?.data?.message ||
+          err.message ||
+          "Unable to fetch cars."
+        );
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -58,15 +51,7 @@ export default function useCars(params = {}) {
     fetchCars();
 
     return () => controller.abort();
-  }, [
-    page,
-    limit,
-    category,
-    fuelType,
-    seatingCapacity,
-    search,
-    retryKey,
-  ]);
+  }, [reloadKey, JSON.stringify(params)]);
 
   return {
     cars,
