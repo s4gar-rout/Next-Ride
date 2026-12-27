@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { FiEye, FiEyeOff, FiLock } from "react-icons/fi";
 import {
-  authErrorClass,
   authIconClass,
   authInputClass,
   authLabelClass,
@@ -49,14 +48,13 @@ export default function PasswordField({
           name={name}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
-          placeholder={placeholder}
+          placeholder={error || placeholder}
           value={value}
           onChange={onChange}
           disabled={disabled}
+          title={error || undefined}
           aria-invalid={Boolean(error)}
-          aria-describedby={
-            error ? `${id}-error` : helperText ? `${id}-hint` : undefined
-          }
+          aria-describedby={helperText ? `${id}-hint` : undefined}
           className={`${authInputClass(error)} pr-12`}
         />
 
@@ -71,15 +69,11 @@ export default function PasswordField({
         </button>
       </div>
 
-      {error ? (
-        <p id={`${id}-error`} className={authErrorClass} role="alert">
-          {error}
-        </p>
-      ) : helperText ? (
+      {!error && helperText && (
         <p id={`${id}-hint`} className="mt-1.5 text-xs text-white/50">
           {helperText}
         </p>
-      ) : null}
+      )}
     </div>
   );
 }

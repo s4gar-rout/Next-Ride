@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
+import notify from "../../../lib/notify";
 import {
   FiAlertCircle,
   FiArrowRight,
@@ -130,33 +130,26 @@ export default function Profile() {
 
       setForm({ name: null, phone: null });
       setSuccessMessage("Your profile details have been updated.");
-      toast.success("Profile updated successfully.");
+      notify.success("Profile updated successfully.");
     } catch (error) {
-      const fieldErrors = error.response?.data?.errors;
-
-      if (Array.isArray(fieldErrors) && fieldErrors.length > 0) {
-        const mapped = {};
-        fieldErrors.forEach((item) => {
-          if (item.field) mapped[item.field] = item.message;
-        });
-        if (Object.keys(mapped).length > 0) {
-          setErrors((previous) => ({ ...previous, ...mapped }));
-        }
+      const fieldErrors = error.fieldErrors || {};
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors((previous) => ({ ...previous, ...fieldErrors }));
+      } else {
+        setApiError(error.message || "Unable to update your profile. Please try again.");
       }
-
-      const message =
-        error.response?.data?.message ||
-        error.message ||
-        "Unable to update your profile. Please try again.";
-      setApiError(message);
     } finally {
       savingRef.current = false;
       setSaving(false);
     }
   };
 
-  const inputClass =
-    "mt-2 h-11 w-full rounded-xl border border-white/15 bg-[#06132F] px-4 pl-11 text-sm font-medium text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#80AFFF] focus:ring-2 focus:ring-[#80AFFF]/20";
+  const getInputClass = (hasError) =>
+    `mt-2 h-11 w-full rounded-xl border bg-[#06132F] px-4 pl-11 text-sm font-medium text-white outline-none transition-colors focus:ring-2 ${
+      hasError
+        ? "border-red-400/80 placeholder:text-red-300/90 focus:border-red-300 focus:ring-red-400/20"
+        : "border-white/15 placeholder:text-white/40 focus:border-[#80AFFF] focus:ring-[#80AFFF]/20"
+    }`;
 
   const readonlyClass =
     "mt-2 flex h-11 w-full items-center gap-3 rounded-xl border border-white/10 bg-[#06132F]/60 px-4 text-sm font-medium text-white/75";
@@ -279,15 +272,12 @@ export default function Profile() {
                     type="text"
                     value={nameValue}
                     onChange={handleChange}
-                    placeholder="Enter your full name"
-                    className={inputClass}
+                    placeholder={errors.name || "Enter your full name"}
+                    title={errors.name || undefined}
+                    aria-invalid={Boolean(errors.name)}
+                    className={getInputClass(errors.name)}
                   />
                 </div>
-                {errors.name && (
-                  <p className="mt-1.5 text-xs font-medium text-red-300" role="alert">
-                    {errors.name}
-                  </p>
-                )}
               </div>
 
               {/* Email Address (Read-only) */}
@@ -328,15 +318,12 @@ export default function Profile() {
                     maxLength={10}
                     value={phoneValue}
                     onChange={handleChange}
-                    placeholder="10-digit mobile number"
-                    className={inputClass}
+                    placeholder={errors.phone || "10-digit mobile number"}
+                    title={errors.phone || undefined}
+                    aria-invalid={Boolean(errors.phone)}
+                    className={getInputClass(errors.phone)}
                   />
                 </div>
-                {errors.phone && (
-                  <p className="mt-1.5 text-xs font-medium text-red-300" role="alert">
-                    {errors.phone}
-                  </p>
-                )}
               </div>
 
               <div className="pt-2">

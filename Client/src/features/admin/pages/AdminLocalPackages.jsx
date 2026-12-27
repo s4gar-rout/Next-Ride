@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import notify from "../../../lib/notify";
 import { FiPlus, FiEdit2, FiTrash2, FiX } from "react-icons/fi";
 import {
   createAdminLocalPackage,
@@ -111,11 +111,11 @@ export default function AdminLocalPackages() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!editingId && !imageFile) {
-      toast.error("Package image is required.");
+      notify.error("Package image is required.");
       return;
     }
     if (form.availableCars.length === 0) {
-      toast.error("Assign at least one car to this package.");
+      notify.error("Assign at least one car to this package.");
       return;
     }
 
@@ -133,15 +133,15 @@ export default function AdminLocalPackages() {
 
       if (editingId) {
         await updateAdminLocalPackage(editingId, fd);
-        toast.success("Local package updated.");
+        notify.success("Local package updated.");
       } else {
         await createAdminLocalPackage(fd);
-        toast.success("Local package created.");
+        notify.success("Local package created.");
       }
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      toast.error(err.message || "Failed to save local package.");
+      notify.error(err);
     } finally {
       setSubmitting(false);
     }
@@ -152,9 +152,9 @@ export default function AdminLocalPackages() {
     try {
       await deleteAdminLocalPackage(pkg._id);
       setPackages((prev) => prev.filter((item) => item._id !== pkg._id));
-      toast.success("Local package deleted.");
+      notify.success("Local package deleted.");
     } catch (err) {
-      toast.error(err.message || "Failed to delete local package.");
+      notify.error(err);
     }
   };
 

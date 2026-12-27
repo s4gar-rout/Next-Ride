@@ -1,4 +1,5 @@
 import axios from "axios";
+import { classifyError } from "./errorHandler";
 
 const SAFE_METHODS = new Set(["get", "head", "options"]);
 
@@ -28,10 +29,11 @@ const isExcludedFromRefresh = (url = "") => {
 };
 
 const normalizeError = (error) => {
-  error.message =
-    error.response?.data?.message ||
-    error.message ||
-    "Something went wrong. Please try again.";
+  const classified = classifyError(error);
+  error.message = classified.message;
+  error.fieldErrors = classified.fieldErrors;
+  error.errorCategory = classified.category;
+  error.isValidationError = classified.isValidation;
   return error;
 };
 

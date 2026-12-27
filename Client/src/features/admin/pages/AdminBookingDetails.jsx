@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import toast from "react-hot-toast";
+import notify from "../../../lib/notify";
 import { FiArrowLeft } from "react-icons/fi";
 import {
   getAdminBookingById,
@@ -59,7 +59,7 @@ export default function AdminBookingDetails() {
         !Number.isFinite(parsed) ||
         parsed < 0
       ) {
-        toast.error(
+        notify.error(
           "Please enter a valid non-negative Final Agreed Fare before confirming."
         );
         return;
@@ -74,9 +74,9 @@ export default function AdminBookingDetails() {
       }
       const updated = await updateAdminBookingStatus(id, payload);
       setBooking(updated);
-      toast.success(`Booking marked as ${nextStatus}.`);
+      notify.success(`Booking marked as ${nextStatus}.`);
     } catch (err) {
-      toast.error(err.message || "Failed to update booking status.");
+      notify.error(err);
     } finally {
       setSubmitting(false);
     }

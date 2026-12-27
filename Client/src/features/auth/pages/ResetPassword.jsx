@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiCheckCircle, FiMail } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import notify from "../../../lib/notify";
 import { forgotPassword, resetPassword } from "../../../services/auth.service";
 import AuthAlert from "../components/AuthAlert";
 import AuthShell from "../components/AuthShell";
@@ -12,7 +13,6 @@ import {
   EMAIL_REGEX,
   OTP_REGEX,
   RESEND_COOLDOWN_SECONDS,
-  authErrorClass,
   authIconClass,
   authInputClass,
   authLabelClass,
@@ -141,6 +141,7 @@ export default function ResetPassword() {
       });
 
       setAuthenticatedUser(null);
+      notify.success("Password reset successfully.");
       setSuccessMessage(
         response?.message ||
           "Password reset successfully. Please sign in with your new password."
@@ -277,24 +278,18 @@ export default function ResetPassword() {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="Enter your registered email"
+              placeholder={errors.email || "Enter your registered email"}
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
                 clearFieldError("email");
               }}
               disabled={submitting}
+              title={errors.email || undefined}
               aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? "reset-email-error" : undefined}
               className={authInputClass(errors.email)}
             />
           </div>
-
-          {errors.email && (
-            <p id="reset-email-error" className={authErrorClass} role="alert">
-              {errors.email}
-            </p>
-          )}
         </div>
 
         <OtpInput

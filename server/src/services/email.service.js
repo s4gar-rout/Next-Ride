@@ -65,10 +65,14 @@ export const sendEmail = async ({
         }
 
         if (!response.ok) {
+            console.error("Email provider rejected request:", {
+                status: response.status,
+                subject,
+            });
             const error = new Error(
-                data?.message || "Email sending failed"
+                "Unable to send email at the moment. Please try again shortly."
             );
-            error.statusCode = response.status;
+            error.statusCode = 503;
             throw error;
         }
 

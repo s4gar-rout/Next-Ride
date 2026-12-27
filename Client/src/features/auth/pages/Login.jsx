@@ -2,13 +2,13 @@ import { useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { FiMail } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import notify from "../../../lib/notify";
 import AuthAlert from "../components/AuthAlert";
 import AuthShell from "../components/AuthShell";
 import PasswordField from "../components/PasswordField";
 import {
   EMAIL_REGEX,
   INDIAN_PHONE_REGEX,
-  authErrorClass,
   authIconClass,
   authInputClass,
   authLabelClass,
@@ -94,6 +94,7 @@ export default function Login() {
         identifier: isEmail ? identifier.toLowerCase() : identifier,
         password,
       });
+      notify.success("Signed in successfully.");
       navigate(redirectTo, { replace: true });
     } catch (error) {
       const mapped = mapBackendErrors(error, ["identifier", "password"]);
@@ -167,23 +168,15 @@ export default function Login() {
               name="identifier"
               type="text"
               autoComplete="username"
-              placeholder="Email or 10-digit mobile number"
+              placeholder={errors.identifier || "Email or 10-digit mobile number"}
               value={formData.identifier}
               onChange={handleChange}
               disabled={submitting}
+              title={errors.identifier || undefined}
               aria-invalid={Boolean(errors.identifier)}
-              aria-describedby={
-                errors.identifier ? "identifier-error" : undefined
-              }
               className={authInputClass(errors.identifier)}
             />
           </div>
-
-          {errors.identifier && (
-            <p id="identifier-error" className={authErrorClass} role="alert">
-              {errors.identifier}
-            </p>
-          )}
         </div>
 
         <PasswordField

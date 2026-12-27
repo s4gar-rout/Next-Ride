@@ -1,8 +1,10 @@
-import {HTTP_STATUS} from "../constants/httpStatus.js";
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { sendError } from "../utils/ApiError.js";
 
 export const notFoundMiddleware = (req, res) => {
-    res.status(HTTP_STATUS.NOT_FOUND).json({
-        success: false,
-        message: `Route not found: ${req.originalUrl}`
-    });
-}
+    return sendError(
+        res,
+        HTTP_STATUS.NOT_FOUND,
+        "The requested resource was not found."
+    );
+};

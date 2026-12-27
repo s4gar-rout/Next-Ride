@@ -20,6 +20,7 @@ import {
 } from "react-icons/fi";
 
 import useAuth from "../../../hooks/useAuth";
+import notify from "../../../lib/notify";
 import { getCarById } from "../../../services/car.service";
 import { createBooking } from "../../../services/booking.service";
 import {
@@ -180,10 +181,7 @@ export default function Booking() {
         setCarState({
           carId,
           data: null,
-          error:
-            error.response?.data?.message ||
-            error.message ||
-            "Unable to load selected vehicle details.",
+          error: error.message || "Unable to load selected vehicle details.",
         });
       });
 
@@ -356,27 +354,25 @@ export default function Booking() {
       const booking = await createBooking(payload);
       setSubmittedBooking(booking);
       setStep("success");
+      notify.success("Booking request submitted successfully.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
-      const fieldErrors = error.response?.data?.errors;
+      const rawFieldErrors = error.fieldErrors || {};
+      const mapped = {};
+      for (const [field, message] of Object.entries(rawFieldErrors)) {
+        if (field === "startDate") mapped.journeyDate = message;
+        else mapped[field] = message;
+      }
 
-      if (Array.isArray(fieldErrors) && fieldErrors.length > 0) {
-        const mapped = {};
-        fieldErrors.forEach((item) => {
-          if (item.field === "startDate") mapped.journeyDate = item.message;
-          else if (item.field === "endDate") mapped.endDate = item.message;
-          else if (item.field) mapped[item.field] = item.message;
-        });
-
-        if (Object.keys(mapped).length > 0) {
-          setErrors((previous) => ({ ...previous, ...mapped }));
-          setStep("form");
-        }
+      if (Object.keys(mapped).length > 0) {
+        setErrors((previous) => ({ ...previous, ...mapped }));
+        setStep("form");
+      } else {
+        notify.error(error);
       }
 
       setApiError(
-        error.response?.data?.message ||
-          error.message ||
+        error.message ||
           "Unable to submit your booking request. Please try again."
       );
     } finally {

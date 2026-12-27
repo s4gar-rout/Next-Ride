@@ -9,6 +9,7 @@ import {
 } from "../../../services/auth.service";
 
 import useAuth from "../../../hooks/useAuth";
+import notify from "../../../lib/notify";
 import AuthAlert from "../components/AuthAlert";
 import AuthShell from "../components/AuthShell";
 import OtpInput from "../components/OtpInput";
@@ -19,7 +20,6 @@ import {
   INDIAN_PHONE_REGEX,
   OTP_REGEX,
   RESEND_COOLDOWN_SECONDS,
-  authErrorClass,
   authIconClass,
   authInputClass,
   authLabelClass,
@@ -186,8 +186,10 @@ export default function Register() {
 
       if (result?.user) {
         setAuthenticatedUser(result.user);
+        notify.success("Email verified successfully. Welcome to NEXTRIDES!");
         navigate(redirectTo, { replace: true });
       } else {
+        notify.success("Email verified successfully. Please sign in.");
         navigate("/login", {
           replace: true,
           state: {
@@ -257,13 +259,6 @@ export default function Register() {
     return <Navigate to={redirectTo} replace />;
   }
 
-  const renderError = (id, message) =>
-    message ? (
-      <p id={`${id}-error`} className={authErrorClass} role="alert">
-        {message}
-      </p>
-    ) : null;
-
   return (
     <AuthShell>
       {!otpStep ? (
@@ -302,17 +297,15 @@ export default function Register() {
                   name="name"
                   type="text"
                   autoComplete="name"
-                  placeholder="Enter your full name"
+                  placeholder={errors.name || "Enter your full name"}
                   value={formData.name}
                   onChange={handleChange}
                   disabled={submitting}
+                  title={errors.name || undefined}
                   aria-invalid={Boolean(errors.name)}
-                  aria-describedby={errors.name ? "name-error" : undefined}
                   className={authInputClass(errors.name)}
                 />
               </div>
-
-              {renderError("name", errors.name)}
             </div>
 
             <div>
@@ -328,17 +321,15 @@ export default function Register() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="Enter your email"
+                  placeholder={errors.email || "Enter your email"}
                   value={formData.email}
                   onChange={handleChange}
                   disabled={submitting}
+                  title={errors.email || undefined}
                   aria-invalid={Boolean(errors.email)}
-                  aria-describedby={errors.email ? "email-error" : undefined}
                   className={authInputClass(errors.email)}
                 />
               </div>
-
-              {renderError("email", errors.email)}
             </div>
 
             <div>
@@ -356,17 +347,15 @@ export default function Register() {
                   inputMode="numeric"
                   autoComplete="tel-national"
                   maxLength={10}
-                  placeholder="10-digit Indian mobile number"
+                  placeholder={errors.phone || "10-digit Indian mobile number"}
                   value={formData.phone}
                   onChange={handleChange}
                   disabled={submitting}
+                  title={errors.phone || undefined}
                   aria-invalid={Boolean(errors.phone)}
-                  aria-describedby={errors.phone ? "phone-error" : undefined}
                   className={authInputClass(errors.phone)}
                 />
               </div>
-
-              {renderError("phone", errors.phone)}
             </div>
 
             <PasswordField

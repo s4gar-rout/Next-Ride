@@ -3,12 +3,12 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiMail } from "react-icons/fi";
 import { forgotPassword } from "../../../services/auth.service";
 import AuthAlert from "../components/AuthAlert";
+import notify from "../../../lib/notify";
 import AuthShell from "../components/AuthShell";
 import useCooldown from "../hooks/useCooldown";
 import {
   EMAIL_REGEX,
   RESEND_COOLDOWN_SECONDS,
-  authErrorClass,
   authIconClass,
   authInputClass,
   authLabelClass,
@@ -64,6 +64,7 @@ export default function ForgotPassword() {
       setSubmittedEmail(normalizedEmail);
       setSent(true);
       setNotice(response?.message || GENERIC_SENT_MESSAGE);
+      notify.success(GENERIC_SENT_MESSAGE);
       cooldown.start(RESEND_COOLDOWN_SECONDS);
     } catch (error) {
       const mapped = mapBackendErrors(error, ["email"]);
@@ -144,7 +145,7 @@ export default function ForgotPassword() {
                 name="email"
                 type="email"
                 autoComplete="email"
-                placeholder="Enter your registered email"
+                placeholder={emailError || "Enter your registered email"}
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
@@ -152,17 +153,11 @@ export default function ForgotPassword() {
                   setFormError("");
                 }}
                 disabled={submitting}
+                title={emailError || undefined}
                 aria-invalid={Boolean(emailError)}
-                aria-describedby={emailError ? "forgot-email-error" : undefined}
                 className={authInputClass(emailError)}
               />
             </div>
-
-            {emailError && (
-              <p id="forgot-email-error" className={authErrorClass} role="alert">
-                {emailError}
-              </p>
-            )}
           </div>
 
           <button
