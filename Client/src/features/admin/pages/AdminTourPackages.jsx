@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import notify from "../../../lib/notify";
 import { FiPlus, FiEdit2, FiTrash2, FiX } from "react-icons/fi";
 import {
   createAdminTourPackage,
@@ -109,11 +109,11 @@ export default function AdminTourPackages() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!editingId && !imageFile) {
-      toast.error("Tour package image is required.");
+      notify.error("Tour package image is required.");
       return;
     }
     if (form.availableCars.length === 0) {
-      toast.error("Assign at least one car to this tour package.");
+      notify.error("Assign at least one car to this tour package.");
       return;
     }
 
@@ -130,15 +130,15 @@ export default function AdminTourPackages() {
 
       if (editingId) {
         await updateAdminTourPackage(editingId, fd);
-        toast.success("Tour package updated.");
+        notify.success("Tour package updated.");
       } else {
         await createAdminTourPackage(fd);
-        toast.success("Tour package created.");
+        notify.success("Tour package created.");
       }
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      toast.error(err.message || "Failed to save tour package.");
+      notify.error(err);
     } finally {
       setSubmitting(false);
     }
@@ -149,9 +149,9 @@ export default function AdminTourPackages() {
     try {
       await deleteAdminTourPackage(pkg._id);
       setPackages((prev) => prev.filter((item) => item._id !== pkg._id));
-      toast.success("Tour package deleted.");
+      notify.success("Tour package deleted.");
     } catch (err) {
-      toast.error(err.message || "Failed to delete tour package.");
+      notify.error(err);
     }
   };
 

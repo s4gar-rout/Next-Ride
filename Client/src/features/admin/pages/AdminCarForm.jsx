@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import toast from "react-hot-toast";
+import notify from "../../../lib/notify";
 import { FiArrowLeft, FiUpload } from "react-icons/fi";
 import {
   createAdminCar,
@@ -69,7 +69,7 @@ export default function AdminCarForm() {
         });
         setExistingImages(car.images || []);
       } catch (err) {
-        toast.error(err.message || "Failed to load car details.");
+        notify.error(err);
         navigate("/admin/cars", { replace: true });
       } finally {
         if (active) setLoading(false);
@@ -86,11 +86,11 @@ export default function AdminCarForm() {
     const valid = [];
     for (const file of files) {
       if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        toast.error(`${file.name}: Only JPEG, PNG, and WebP images are allowed.`);
+        notify.error(`${file.name}: Only JPEG, PNG, and WebP images are allowed.`);
         continue;
       }
       if (file.size > MAX_IMAGE_SIZE_BYTES) {
-        toast.error(`${file.name}: Image must be 5MB or smaller.`);
+        notify.error(`${file.name}: Image must be 5MB or smaller.`);
         continue;
       }
       valid.push(file);
@@ -102,13 +102,13 @@ export default function AdminCarForm() {
     e.preventDefault();
 
     if (form.oneWayPerKm === "" && form.roundTripPerKm === "") {
-      toast.error("Please provide at least one pricing rate (One-Way or Round-Trip).");
+      notify.error("Please provide at least one pricing rate (One-Way or Round-Trip).");
       return;
     }
 
     const driverChargeNum = Number(form.driverCharge);
     if (!Number.isFinite(driverChargeNum) || driverChargeNum < 0) {
-      toast.error("Driver charge must be a valid non-negative number.");
+      notify.error("Driver charge must be a valid non-negative number.");
       return;
     }
 
@@ -137,14 +137,14 @@ export default function AdminCarForm() {
 
       if (isEdit) {
         await updateAdminCar(id, fd);
-        toast.success("Car updated successfully.");
+        notify.success("Car updated successfully.");
       } else {
         await createAdminCar(fd);
-        toast.success("Car added successfully.");
+        notify.success("Car added successfully.");
       }
       navigate("/admin/cars");
     } catch (err) {
-      toast.error(err.message || "Failed to save car.");
+      notify.error(err);
     } finally {
       setSubmitting(false);
     }

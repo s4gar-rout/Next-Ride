@@ -1,3 +1,5 @@
+import { classifyError } from "../../../lib/errorHandler";
+
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
 export const OTP_REGEX = /^\d{6}$/;
@@ -13,10 +15,10 @@ export const authToggleButtonClass =
   "absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-white/50 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#80AFFF] disabled:pointer-events-none disabled:opacity-50";
 
 export const authInputClass = (hasError) =>
-  `h-11 w-full rounded-xl border bg-[#06132F] pl-10 pr-4 text-sm font-medium text-white outline-none transition-colors placeholder:text-white/40 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
+  `h-11 w-full rounded-xl border bg-[#06132F] pl-10 pr-4 text-sm font-medium text-white outline-none transition-colors focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
     hasError
-      ? "border-red-400/75 focus:border-red-300 focus:ring-red-400/20"
-      : "border-white/15 focus:border-[#80AFFF] focus:ring-[#80AFFF]/20"
+      ? "border-red-400/80 placeholder:text-red-300/90 focus:border-red-300 focus:ring-red-400/20"
+      : "border-white/15 placeholder:text-white/40 focus:border-[#80AFFF] focus:ring-[#80AFFF]/20"
   }`;
 
 export const authPrimaryButtonClass =
@@ -55,29 +57,17 @@ export function extractRetryAfterSeconds(error, fallback = RESEND_COOLDOWN_SECON
 }
 
 export function mapBackendErrors(error, allowedFields = []) {
+  const classified = classifyError(error);
   const fieldErrors = {};
-  const list = error?.response?.data?.errors;
 
-  if (Array.isArray(list) && list.length > 0) {
-    for (const item of list) {
-      if (
-        item?.field &&
-        item?.message &&
-        (allowedFields.length === 0 || allowedFields.includes(item.field))
-      ) {
-        if (!fieldErrors[item.field]) {
-          fieldErrors[item.field] = item.message;
-        }
-      }
+  for (const [field, msg] of Object.entries(classified.fieldErrors)) {
+    if (allowedFields.length === 0 || allowedFields.includes(field)) {
+      fieldErrors[field] = msg;
     }
   }
 
   const formError =
-    Object.keys(fieldErrors).length === 0
-      ? error?.response?.data?.message ||
-        error?.message ||
-        "Something went wrong. Please try again."
-      : "";
+    Object.keys(fieldErrors).length === 0 ? classified.message : "";
 
   return { fieldErrors, formError };
 }

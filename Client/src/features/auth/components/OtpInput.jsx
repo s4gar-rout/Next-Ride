@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { authErrorClass, authLabelClass } from "./authStyles";
+import { authLabelClass } from "./authStyles";
 
 const OTP_LENGTH = 6;
 
@@ -105,10 +105,23 @@ export default function OtpInput({
       )}
 
       <div
-        role="group"
-        aria-label="6-digit verification code"
-        className="grid grid-cols-6 gap-2 sm:gap-2.5"
+        className={`rounded-xl transition-colors ${
+          error ? "border border-red-400/80 bg-red-500/5 p-2.5" : ""
+        }`}
       >
+        {error && (
+          <div
+            role="alert"
+            className="mb-2 text-center text-xs font-medium text-red-300"
+          >
+            {error}
+          </div>
+        )}
+        <div
+          role="group"
+          aria-label="6-digit verification code"
+          className="grid grid-cols-6 gap-2 sm:gap-2.5"
+        >
         {digits.map((digit, index) => (
           <input
             key={index}
@@ -122,7 +135,8 @@ export default function OtpInput({
             maxLength={OTP_LENGTH}
             value={digit}
             disabled={disabled}
-            aria-label={`Digit ${index + 1} of ${OTP_LENGTH}`}
+            title={error || undefined}
+            aria-label={`Digit ${index + 1} of ${OTP_LENGTH}${error ? `. ${error}` : ""}`}
             aria-invalid={Boolean(error)}
             onChange={(event) => handleInputChange(index, event)}
             onKeyDown={(event) => handleKeyDown(index, event)}
@@ -135,13 +149,8 @@ export default function OtpInput({
             }`}
           />
         ))}
+        </div>
       </div>
-
-      {error && (
-        <p className={authErrorClass} role="alert">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

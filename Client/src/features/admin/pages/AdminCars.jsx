@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
+import notify from "../../../lib/notify";
 import { FiPlus, FiSearch, FiEdit2, FiTrash2 } from "react-icons/fi";
 import {
   deleteAdminCar,
@@ -60,13 +60,13 @@ export default function AdminCars() {
       setCars((prev) =>
         prev.map((item) => (item._id === car._id ? updated : item))
       );
-      toast.success(
+      notify.success(
         `${car.brand} ${car.model} marked as ${
           updated.isAvailable ? "Available" : "Unavailable"
         }`
       );
     } catch (err) {
-      toast.error(err.message || "Failed to update availability.");
+      notify.error(err);
     } finally {
       setBusyId(null);
     }
@@ -82,9 +82,9 @@ export default function AdminCars() {
       setBusyId(car._id);
       await deleteAdminCar(car._id);
       setCars((prev) => prev.filter((item) => item._id !== car._id));
-      toast.success("Car deleted successfully.");
+      notify.success("Car deleted successfully.");
     } catch (err) {
-      toast.error(err.message || "Failed to delete car.");
+      notify.error(err);
     } finally {
       setBusyId(null);
     }

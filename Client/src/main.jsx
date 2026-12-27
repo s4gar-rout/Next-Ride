@@ -12,7 +12,16 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       <AuthProvider>
         <App />
-        <Toaster position="top-right" />
+        <Toaster
+          position="top-right"
+          gutter={12}
+          containerStyle={{ top: 20, right: 20 }}
+          toastOptions={{
+            style: {
+              fontFamily: '"Satoshi", sans-serif',
+            },
+          }}
+        />
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,

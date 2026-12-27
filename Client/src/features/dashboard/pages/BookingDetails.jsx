@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import toast from "react-hot-toast";
+import notify from "../../../lib/notify";
 import {
   FiAlertCircle,
   FiArrowLeft,
@@ -121,12 +121,10 @@ export default function BookingDetails() {
       }));
       setCancelModalOpen(false);
       setCancelSuccess("Your booking has been cancelled.");
-      toast.success("Booking cancelled successfully.");
+      notify.success("Booking cancelled successfully.");
     } catch (err) {
       const message =
-        err.response?.data?.message ||
-        err.message ||
-        "Unable to cancel this booking. Please try again.";
+        err.message || "Unable to cancel this booking. Please try again.";
       setCancelError(message);
     } finally {
       cancellingRef.current = false;
