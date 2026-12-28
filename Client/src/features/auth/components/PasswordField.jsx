@@ -28,7 +28,7 @@ export default function PasswordField({
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <label
             htmlFor={id}
-            className="text-xs font-semibold text-[#F8F0E5]/90"
+            className="text-xs font-semibold text-[var(--nex-text)]"
           >
             {label}
           </label>
@@ -70,7 +70,7 @@ export default function PasswordField({
       </div>
 
       {!error && helperText && (
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-white/50">
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-[var(--nex-text-muted)]">
           {helperText}
         </p>
       )}

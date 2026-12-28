@@ -6,31 +6,31 @@ export const OTP_REGEX = /^\d{6}$/;
 export const RESEND_COOLDOWN_SECONDS = 60;
 
 export const authLabelClass =
-  "mb-1.5 block text-xs font-semibold text-[#F8F0E5]/90";
+  "mb-1.5 block text-xs font-semibold text-[var(--nex-text)]";
 
 export const authIconClass =
-  "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/45";
+  "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--nex-text-muted)]";
 
 export const authToggleButtonClass =
-  "absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-white/50 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#80AFFF] disabled:pointer-events-none disabled:opacity-50";
+  "absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--nex-text-muted)] transition-colors hover:text-[var(--nex-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--nex-focus-ring)] disabled:pointer-events-none disabled:opacity-50";
 
 export const authInputClass = (hasError) =>
-  `h-11 w-full rounded-xl border bg-[#06132F] pl-10 pr-4 text-sm font-medium text-white outline-none transition-colors focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
+  `h-11 w-full rounded-xl border bg-[var(--nex-input-bg)] pl-10 pr-4 text-sm font-medium text-[var(--nex-text)] outline-none transition-colors focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
     hasError
-      ? "border-red-400/80 placeholder:text-red-300/90 focus:border-red-300 focus:ring-red-400/20"
-      : "border-white/15 placeholder:text-white/40 focus:border-[#80AFFF] focus:ring-[#80AFFF]/20"
+      ? "border-red-400/80 placeholder:text-red-400 focus:border-red-300 focus:ring-red-400/20"
+      : "border-[var(--nex-input-border)] placeholder:text-[var(--nex-text-muted)] focus:border-[var(--nex-focus-ring)] focus:ring-[#80AFFF]/20"
   }`;
 
 export const authPrimaryButtonClass =
-  "flex h-11 w-full items-center justify-center rounded-xl border border-[#F8F0E5] bg-[#F8F0E5] px-4 text-xs font-extrabold tracking-[0.1em] text-[#082052] transition-colors hover:border-white hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-55";
+  "flex h-11 w-full items-center justify-center rounded-xl border border-[var(--nex-text)] bg-[var(--nex-text)] px-4 text-xs font-extrabold tracking-[0.1em] text-[var(--nex-bg)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)] disabled:cursor-not-allowed disabled:opacity-55";
 
 export const authSecondaryButtonClass =
-  "flex h-11 w-full items-center justify-center rounded-xl border border-white/20 bg-transparent px-4 text-xs font-bold tracking-[0.06em] text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-11 w-full items-center justify-center rounded-xl border border-[var(--nex-border)] bg-transparent px-4 text-xs font-bold tracking-[0.06em] text-[var(--nex-text)] transition-colors hover:border-[var(--nex-focus-ring)] hover:bg-[var(--nex-hover-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const authLinkClass =
-  "font-semibold text-[#80AFFF] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] rounded-sm";
+  "font-semibold text-[var(--nex-focus-ring)] transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)] rounded-sm";
 
-export const authErrorClass = "mt-1.5 text-xs font-medium text-red-300";
+export const authErrorClass = "mt-1.5 text-xs font-medium text-[var(--nex-error)]";
 
 export function validatePassword(password, label = "Password") {
   if (!password) {

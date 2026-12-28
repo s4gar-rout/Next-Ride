@@ -2,21 +2,24 @@ import { FiAlertCircle, FiCheckCircle, FiInfo } from "react-icons/fi";
 
 const VARIANT_CONFIG = {
   error: {
-    container: "border-red-400/35 bg-red-500/10 text-red-200",
+    container:
+      "border-red-500/35 bg-red-500/10 text-red-700 dark:border-red-400/35 dark:text-red-200",
     Icon: FiAlertCircle,
-    iconClass: "text-red-300",
+    iconClass: "text-red-600 dark:text-red-300",
     role: "alert",
   },
   success: {
-    container: "border-emerald-400/35 bg-emerald-500/10 text-emerald-100",
+    container:
+      "border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/35 dark:text-emerald-100",
     Icon: FiCheckCircle,
-    iconClass: "text-emerald-300",
+    iconClass: "text-emerald-700 dark:text-emerald-300",
     role: "status",
   },
   info: {
-    container: "border-[#80AFFF]/30 bg-[#06132F] text-[#F8F0E5]/90",
+    container:
+      "border-[var(--nex-border)] bg-[var(--nex-surface-elevated)] text-[var(--nex-text)]",
     Icon: FiInfo,
-    iconClass: "text-[#80AFFF]",
+    iconClass: "text-[var(--nex-focus-ring)]",
     role: "status",
   },
 };

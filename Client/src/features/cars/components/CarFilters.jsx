@@ -31,7 +31,7 @@ export default function CarFilters({
     <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       {/* Category filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/45">
+        <span className="mr-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--nex-text-muted)]">
           <FiSliders />
           Category
         </span>
@@ -47,7 +47,7 @@ export default function CarFilters({
               className={`rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-300 ${
                 active
                   ? "border-[#5795FF] bg-[#2563EB] text-white shadow-[0_0_18px_rgba(37,99,235,0.25)]"
-                  : "border-white/10 bg-white/[0.035] text-white/65 hover:border-[#5795FF]/50 hover:text-white"
+                  : "border-[var(--nex-border)] bg-[var(--nex-hover-bg)] text-[var(--nex-text-muted)] hover:border-[#5795FF]/50 hover:text-[var(--nex-text)]"
               }`}
             >
               {item}
@@ -58,7 +58,7 @@ export default function CarFilters({
 
       {/* Sorting */}
       <div className="relative flex items-center gap-3">
-        <span className="whitespace-nowrap text-xs text-white/45">
+        <span className="whitespace-nowrap text-xs text-[var(--nex-text-muted)]">
           Sort by
         </span>
 
@@ -66,20 +66,20 @@ export default function CarFilters({
           <select
             value={sortBy}
             onChange={(event) => setSortBy(event.target.value)}
-            className="min-w-[165px] appearance-none rounded-xl border border-white/10 bg-[#0B1D40] py-2.5 pl-3 pr-9 text-xs font-medium text-white outline-none transition hover:border-[#5795FF]/50 focus:border-[#5795FF]"
+            className="min-w-[165px] appearance-none rounded-xl border border-[var(--nex-input-border)] bg-[var(--nex-input-bg)] py-2.5 pl-3 pr-9 text-xs font-medium text-[var(--nex-text)] outline-none transition hover:border-[#5795FF]/50 focus:border-[#5795FF]"
           >
             {sortOptions.map((option) => (
               <option
                 key={option.value}
                 value={option.value}
-                className="bg-[#0B1D40] text-white"
+                className="bg-[var(--nex-input-bg)] text-[var(--nex-text)]"
               >
                 {option.label}
               </option>
             ))}
           </select>
 
-          <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-white/50" />
+          <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--nex-text-muted)]" />
         </div>
       </div>
     </div>

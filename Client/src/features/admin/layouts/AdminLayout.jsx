@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   FiGrid,
@@ -10,8 +10,23 @@ import {
   FiX,
   FiLogOut,
   FiArrowLeft,
+  FiMoon,
+  FiSun,
 } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+
+const THEME_STORAGE_KEY = "nextrides-theme";
+
+const getInitialDark = () => {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light") return false;
+    if (saved === "dark") return true;
+  } catch {
+    // Ignore storage access errors
+  }
+  return false;
+};
 
 const navItems = [
   { to: "/admin", label: "Overview", icon: FiGrid, end: true },
@@ -23,8 +38,20 @@ const navItems = [
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [dark, setDark] = useState(getInitialDark);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const theme = dark ? "dark" : "light";
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage access errors
+    }
+    document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [dark]);
 
   const handleLogout = async () => {
     await logout();
@@ -32,7 +59,10 @@ export default function AdminLayout() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F8F0E5]/45 text-[#082052]">
+    <div
+      data-theme={dark ? "dark" : "light"}
+      className="admin-shell min-h-dvh bg-[var(--nex-bg)] text-[var(--nex-text)] transition-colors duration-200"
+    >
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#082052]/10 bg-white px-4 py-3 lg:hidden">
         <div className="flex items-center gap-3">
@@ -48,12 +78,22 @@ export default function AdminLayout() {
             NEXTRIDE ADMIN
           </span>
         </div>
-        <Link
-          to="/"
-          className="text-xs font-semibold text-[#082052]/70 hover:text-[#082052]"
-        >
-          View Site
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setDark((prev) => !prev)}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#082052]/15 text-[#082052] transition-colors hover:bg-[#F8F0E5]"
+          >
+            {dark ? <FiSun size={16} /> : <FiMoon size={16} />}
+          </button>
+          <Link
+            to="/"
+            className="text-xs font-semibold text-[#082052]/70 hover:text-[#082052]"
+          >
+            View Site
+          </Link>
+        </div>
       </header>
 
       {/* Mobile backdrop */}
@@ -67,7 +107,7 @@ export default function AdminLayout() {
       <div className="flex min-h-dvh">
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#082052] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col bg-[#082052] text-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -90,7 +130,7 @@ export default function AdminLayout() {
             </button>
           </div>
 
-          <nav className="flex-1 space-y-1 px-3 py-5">
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
             {navItems.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
@@ -122,6 +162,14 @@ export default function AdminLayout() {
             </div>
 
             <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setDark((prev) => !prev)}
+                className="flex items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white/90 transition-colors hover:bg-white/10"
+              >
+                {dark ? <FiSun size={14} /> : <FiMoon size={14} />}
+                {dark ? "Light Theme" : "Dark Theme"}
+              </button>
               <Link
                 to="/"
                 className="flex items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white/85 transition-colors hover:bg-white/10"
@@ -144,7 +192,7 @@ export default function AdminLayout() {
         {/* Main Content */}
         <main className="flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl">
-            <Outlet />
+            <Outlet context={{ dark, setDark }} />
           </div>
         </main>
       </div>

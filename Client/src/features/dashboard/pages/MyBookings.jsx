@@ -32,22 +32,22 @@ const STATUS_FILTERS = [
 
 function BookingCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#082052] p-5">
+    <div className="overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5">
       <div className="flex flex-col gap-5 sm:flex-row">
-        <div className="h-36 w-full animate-pulse rounded-xl bg-[#06132F] sm:h-32 sm:w-48" />
+        <div className="h-36 w-full animate-pulse rounded-xl bg-[var(--nex-input-bg)] sm:h-32 sm:w-48" />
         <div className="flex flex-1 flex-col justify-between space-y-3">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-2">
-              <div className="h-3 w-28 animate-pulse rounded bg-white/10" />
-              <div className="h-5 w-44 animate-pulse rounded bg-white/15" />
+              <div className="h-3 w-28 animate-pulse rounded bg-[var(--nex-border)]" />
+              <div className="h-5 w-44 animate-pulse rounded bg-[var(--nex-border)]" />
             </div>
-            <div className="h-6 w-20 animate-pulse rounded-full bg-white/10" />
+            <div className="h-6 w-20 animate-pulse rounded-full bg-[var(--nex-border)]" />
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="h-10 animate-pulse rounded-lg bg-[#06132F]" />
-            <div className="h-10 animate-pulse rounded-lg bg-[#06132F]" />
-            <div className="h-10 animate-pulse rounded-lg bg-[#06132F]" />
-            <div className="h-10 animate-pulse rounded-lg bg-[#06132F]" />
+            <div className="h-10 animate-pulse rounded-lg bg-[var(--nex-input-bg)]" />
+            <div className="h-10 animate-pulse rounded-lg bg-[var(--nex-input-bg)]" />
+            <div className="h-10 animate-pulse rounded-lg bg-[var(--nex-input-bg)]" />
+            <div className="h-10 animate-pulse rounded-lg bg-[var(--nex-input-bg)]" />
           </div>
         </div>
       </div>
@@ -131,18 +131,18 @@ export default function MyBookings() {
   };
 
   return (
-    <main className="min-h-screen bg-[#06132F] pb-20 pt-28 text-[#F8F0E5]">
+    <main className="min-h-screen bg-[var(--nex-bg)] pb-20 pt-28 text-[var(--nex-text)]">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[#80AFFF]">
+            <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[var(--nex-focus-ring)]">
               NEXTRIDE · CUSTOMER PORTAL
             </p>
-            <h1 className="text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
+            <h1 className="text-3xl font-bold tracking-[-0.03em] text-[var(--nex-text)] sm:text-4xl">
               My Bookings
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-white/65">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--nex-text-muted)]">
               Track your chauffeur-driven trips, view fare details, and manage
               active booking requests.
             </p>
@@ -150,7 +150,7 @@ export default function MyBookings() {
 
           <Link
             to="/cars"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
           >
             BOOK A RIDE
             <FiArrowRight size={15} />
@@ -174,8 +174,8 @@ export default function MyBookings() {
                 onClick={() => handleFilterChange(filter.key)}
                 className={`h-10 rounded-xl border px-4 text-xs font-bold tracking-wide transition-colors ${
                   active
-                    ? "border-[#F8F0E5] bg-[#F8F0E5] text-[#082052]"
-                    : "border-white/15 bg-[#082052] text-white/75 hover:border-[#80AFFF]/50 hover:text-white"
+                    ? "border-[var(--nex-btn-bg)] bg-[var(--nex-btn-bg)] text-[var(--nex-btn-text)]"
+                    : "border-[var(--nex-border)] bg-[var(--nex-surface)] text-[var(--nex-text-muted)] hover:border-[#80AFFF]/50 hover:text-[var(--nex-text)]"
                 }`}
               >
                 {filter.label}
@@ -195,18 +195,18 @@ export default function MyBookings() {
 
         {/* Error State */}
         {!loading && error && (
-          <div className="rounded-2xl border border-red-400/30 bg-[#082052] p-8 text-center">
-            <FiAlertCircle className="mx-auto text-3xl text-red-300" />
-            <h2 className="mt-3 text-lg font-bold text-white">
+          <div className="rounded-2xl border border-red-400/30 bg-[var(--nex-surface)] p-8 text-center">
+            <FiAlertCircle className="mx-auto text-3xl text-[var(--nex-error)]" />
+            <h2 className="mt-3 text-lg font-bold text-[var(--nex-text)]">
               Could not load bookings
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-white/65">
+            <p className="mx-auto mt-2 max-w-md text-sm text-[var(--nex-text-muted)]">
               {error}
             </p>
             <button
               type="button"
               onClick={handleRetry}
-              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
             >
               <FiRefreshCw size={14} />
               RETRY
@@ -216,14 +216,14 @@ export default function MyBookings() {
 
         {/* Empty State */}
         {!loading && !error && bookings.length === 0 && (
-          <div className="rounded-2xl border border-white/12 bg-[#082052] p-10 text-center">
-            <FiCalendar className="mx-auto text-3xl text-[#80AFFF]" />
-            <h2 className="mt-4 text-xl font-bold text-white">
+          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-10 text-center">
+            <FiCalendar className="mx-auto text-3xl text-[var(--nex-focus-ring)]" />
+            <h2 className="mt-4 text-xl font-bold text-[var(--nex-text)]">
               {statusFilter === "all"
                 ? "No bookings yet"
                 : `No ${statusFilter} bookings`}
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-white/65">
+            <p className="mx-auto mt-2 max-w-md text-sm text-[var(--nex-text-muted)]">
               {statusFilter === "all"
                 ? "When you book a chauffeur-driven vehicle with NEXTRIDE, your trip details will appear here."
                 : "You don't have any bookings matching this status filter."}
@@ -234,7 +234,7 @@ export default function MyBookings() {
                 <button
                   type="button"
                   onClick={() => handleFilterChange("all")}
-                  className="inline-flex h-11 items-center rounded-xl border border-white/20 px-5 text-xs font-bold tracking-wide text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:text-[#80AFFF]"
+                  className="inline-flex h-11 items-center rounded-xl border border-[var(--nex-border)] px-5 text-xs font-bold tracking-wide text-[var(--nex-text)] transition-colors hover:border-[#80AFFF] hover:text-[var(--nex-focus-ring)]"
                 >
                   VIEW ALL BOOKINGS
                 </button>
@@ -242,7 +242,7 @@ export default function MyBookings() {
 
               <Link
                 to="/cars"
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
               >
                 EXPLORE OUR FLEET
                 <FiArrowRight size={14} />
@@ -266,11 +266,11 @@ export default function MyBookings() {
               return (
                 <article
                   key={booking._id}
-                  className="group overflow-hidden rounded-2xl border border-white/12 bg-[#082052] p-5 shadow-lg shadow-black/20 transition-colors hover:border-[#80AFFF]/40"
+                  className="group overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 shadow-lg shadow-black/20 transition-colors hover:border-[var(--nex-border)]"
                 >
                   <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
                     {/* Vehicle Image */}
-                    <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#06132F] sm:h-40 lg:h-36 lg:w-52">
+                    <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] sm:h-40 lg:h-36 lg:w-52">
                       {carImage ? (
                         <img
                           src={carImage}
@@ -279,7 +279,7 @@ export default function MyBookings() {
                           className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-white/40">
+                        <div className="flex h-full items-center justify-center text-xs text-[var(--nex-text-muted)]">
                           Image unavailable
                         </div>
                       )}
@@ -289,10 +289,10 @@ export default function MyBookings() {
                     <div className="flex flex-1 flex-col justify-between gap-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <p className="font-mono text-[11px] text-white/55">
+                          <p className="font-mono text-[11px] text-[var(--nex-text-muted)]">
                             Booking ID: #{booking._id}
                           </p>
-                          <h2 className="mt-1 text-lg font-bold text-white">
+                          <h2 className="mt-1 text-lg font-bold text-[var(--nex-text)]">
                             {carName}
                           </h2>
                         </div>
@@ -301,15 +301,15 @@ export default function MyBookings() {
                       </div>
 
                       {/* Route & Journey Metadata */}
-                      <div className="grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-[#06132F]/70 p-3.5 text-xs sm:grid-cols-2 xl:grid-cols-4">
+                      <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)]/70 p-3.5 text-xs sm:grid-cols-2 xl:grid-cols-4">
                         <div className="flex items-start gap-2">
                           <FiMapPin
                             size={14}
-                            className="mt-0.5 shrink-0 text-[#80AFFF]"
+                            className="mt-0.5 shrink-0 text-[var(--nex-focus-ring)]"
                           />
                           <div className="min-w-0">
-                            <p className="text-white/50">Route</p>
-                            <p className="truncate font-semibold text-white">
+                            <p className="text-[var(--nex-text-muted)]">Route</p>
+                            <p className="truncate font-semibold text-[var(--nex-text)]">
                               {booking.pickupLocation} → {booking.dropLocation}
                             </p>
                           </div>
@@ -318,11 +318,11 @@ export default function MyBookings() {
                         <div className="flex items-start gap-2">
                           <FiCalendar
                             size={14}
-                            className="mt-0.5 shrink-0 text-[#80AFFF]"
+                            className="mt-0.5 shrink-0 text-[var(--nex-focus-ring)]"
                           />
                           <div>
-                            <p className="text-white/50">Journey Date</p>
-                            <p className="font-semibold text-white">
+                            <p className="text-[var(--nex-text-muted)]">Journey Date</p>
+                            <p className="font-semibold text-[var(--nex-text)]">
                               {formatDisplayDate(booking.startDate)}
                             </p>
                           </div>
@@ -331,11 +331,11 @@ export default function MyBookings() {
                         <div className="flex items-start gap-2">
                           <FiNavigation
                             size={14}
-                            className="mt-0.5 shrink-0 text-[#80AFFF]"
+                            className="mt-0.5 shrink-0 text-[var(--nex-focus-ring)]"
                           />
                           <div>
-                            <p className="text-white/50">Trip &amp; Distance</p>
-                            <p className="font-semibold text-white">
+                            <p className="text-[var(--nex-text-muted)]">Trip &amp; Distance</p>
+                            <p className="font-semibold text-[var(--nex-text)]">
                               {formatTripType(booking.tripType)} ·{" "}
                               {Number(booking.totalKm).toLocaleString("en-IN")}{" "}
                               km
@@ -344,21 +344,21 @@ export default function MyBookings() {
                         </div>
 
                         <div>
-                          <p className="text-white/50">{fareLabel}</p>
-                          <p className="text-sm font-bold text-[#F8F0E5]">
+                          <p className="text-[var(--nex-text-muted)]">{fareLabel}</p>
+                          <p className="text-sm font-bold text-[var(--nex-text)]">
                             {formatCurrency(displayedFare)}
                           </p>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                        <p className="text-xs text-white/50">
+                        <p className="text-xs text-[var(--nex-text-muted)]">
                           Booked on {formatDisplayDate(booking.createdAt)}
                         </p>
 
                         <Link
                           to={`/my-bookings/${booking._id}`}
-                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#F8F0E5] px-4 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-4 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
                         >
                           VIEW DETAILS
                           <FiArrowRight size={14} />
@@ -373,7 +373,7 @@ export default function MyBookings() {
             {/* Pagination */}
             {pagination && pagination.totalPages > 1 && (
               <div className="flex items-center justify-between gap-4 pt-4">
-                <p className="text-xs text-white/60">
+                <p className="text-xs text-[var(--nex-text-muted)]">
                   Page {pagination.currentPage} of {pagination.totalPages} (
                   {pagination.totalBookings} total)
                 </p>
@@ -383,7 +383,7 @@ export default function MyBookings() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="h-10 rounded-xl border border-white/20 px-4 text-xs font-bold text-[#F8F0E5] transition-colors hover:border-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-10 rounded-xl border border-[var(--nex-border)] px-4 text-xs font-bold text-[var(--nex-text)] transition-colors hover:border-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Previous
                   </button>
@@ -391,7 +391,7 @@ export default function MyBookings() {
                     type="button"
                     disabled={page >= pagination.totalPages}
                     onClick={() => setPage((p) => p + 1)}
-                    className="h-10 rounded-xl border border-white/20 px-4 text-xs font-bold text-[#F8F0E5] transition-colors hover:border-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-10 rounded-xl border border-[var(--nex-border)] px-4 text-xs font-bold text-[var(--nex-text)] transition-colors hover:border-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Next
                   </button>

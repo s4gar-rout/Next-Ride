@@ -14,6 +14,8 @@ import AdminLocalPackages from "./features/admin/pages/AdminLocalPackages";
 import AdminTourPackages from "./features/admin/pages/AdminTourPackages";
 import Home from "./features/home/pages/Home";
 import Cars from "./features/cars/pages/Cars";
+import Packages from "./features/packages/pages/Packages";
+import PackageDetails from "./features/packages/pages/PackageDetails";
 import Booking from "./features/booking/pages/Booking";
 import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
@@ -25,8 +27,8 @@ import BookingDetails from "./features/dashboard/pages/BookingDetails";
 
 function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#06132F] px-5 text-center text-[#F8F0E5]">
-      <p className="text-sm font-bold tracking-[0.2em] text-[#80AFFF]">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--nex-bg)] px-5 text-center text-[var(--nex-text)]">
+      <p className="text-sm font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
         404 ERROR
       </p>
 
@@ -34,13 +36,13 @@ function NotFound() {
         Page not found.
       </h1>
 
-      <p className="mt-5 max-w-md text-sm leading-7 text-white/60">
+      <p className="mt-5 max-w-md text-sm leading-7 text-[var(--nex-text-muted)]">
         The page you're looking for doesn't exist or may have been moved.
       </p>
 
       <Link
         to="/"
-        className="mt-8 rounded-lg bg-[#F8F0E5] px-6 py-3 text-sm font-bold text-[#082052] transition-colors hover:bg-[#80AFFF]"
+        className="mt-8 rounded-lg bg-[var(--nex-btn-bg)] px-6 py-3 text-sm font-bold text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
       >
         BACK TO HOME
       </Link>
@@ -54,6 +56,8 @@ function App() {
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/cars" element={<Cars />} />
+        <Route path="/packages" element={<Packages />} />
+        <Route path="/packages/:id" element={<PackageDetails />} />
         <Route
           path="/booking"
           element={

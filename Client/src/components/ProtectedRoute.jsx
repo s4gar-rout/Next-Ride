@@ -7,9 +7,9 @@ export default function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#06132F]">
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--nex-bg)] text-[var(--nex-text)]">
         <div
-          className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-[#80AFFF]"
+          className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--nex-border)] border-t-[var(--nex-focus-ring)]"
           aria-label="Checking authentication"
         />
       </main>

@@ -9,6 +9,87 @@
   --color-champagne: #D2B48C;
 }
 
+:root,
+[data-theme="dark"] {
+  --nex-bg: #07152D;
+  --nex-surface: #10264B;
+  --nex-surface-elevated: #142E5A;
+  --nex-text: #F5F0E7;
+  --nex-text-muted: #D8E0EA;
+  --nex-border: rgba(216, 224, 234, 0.16);
+  --nex-input-bg: #091B3A;
+  --nex-input-border: rgba(169, 197, 238, 0.24);
+  --nex-hover-bg: rgba(169, 197, 238, 0.1);
+  --nex-focus-ring: #A9C5EE;
+  --nex-accent: #C7A979;
+  --nex-brand: #082052;
+  --nex-btn-bg: #F8F0E5;
+  --nex-btn-text: #082052;
+  --nex-btn-hover: #FFFFFF;
+  --nex-success: #10B981;
+  --nex-warning: #F59E0B;
+  --nex-error: #EF4444;
+  --nex-badge-pending-bg: rgba(210, 180, 140, 0.15);
+  --nex-badge-pending-border: rgba(210, 180, 140, 0.4);
+  --nex-badge-pending-text: #F8F0E5;
+  --nex-badge-success-bg: rgba(16, 185, 129, 0.15);
+  --nex-badge-success-border: rgba(52, 211, 153, 0.35);
+  --nex-badge-success-text: #A7F3D0;
+  --nex-badge-danger-bg: rgba(239, 68, 68, 0.15);
+  --nex-badge-danger-border: rgba(248, 113, 113, 0.35);
+  --nex-badge-danger-text: #FECACA;
+  --nex-badge-info-bg: rgba(128, 175, 255, 0.15);
+  --nex-badge-info-border: rgba(128, 175, 255, 0.4);
+  --nex-badge-info-text: #C6DCFF;
+  --nex-badge-neutral-bg: rgba(255, 255, 255, 0.1);
+  --nex-badge-neutral-border: rgba(255, 255, 255, 0.2);
+  --nex-badge-neutral-text: rgba(255, 255, 255, 0.78);
+  --nex-radius-card: 16px;
+  --nex-radius-btn: 12px;
+  --nex-radius-input: 12px;
+  --nex-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] {
+  --nex-bg: #F5F0E7;
+  --nex-surface: #FFFFFF;
+  --nex-surface-elevated: #FAF7F2;
+  --nex-text: #07152D;
+  --nex-text-muted: #475569;
+  --nex-border: #D8E0EA;
+  --nex-input-bg: #F8FAFC;
+  --nex-input-border: #CBD5E1;
+  --nex-hover-bg: rgba(7, 21, 45, 0.05);
+  --nex-focus-ring: #082052;
+  --nex-accent: #C7A979;
+  --nex-brand: #082052;
+  --nex-btn-bg: #082052;
+  --nex-btn-text: #F8F0E5;
+  --nex-btn-hover: #164DA0;
+  --nex-success: #059669;
+  --nex-warning: #D97706;
+  --nex-error: #DC2626;
+  --nex-badge-pending-bg: #FEF3C7;
+  --nex-badge-pending-border: rgba(217, 119, 6, 0.4);
+  --nex-badge-pending-text: #92400E;
+  --nex-badge-success-bg: #D1FAE5;
+  --nex-badge-success-border: rgba(5, 150, 105, 0.35);
+  --nex-badge-success-text: #065F46;
+  --nex-badge-danger-bg: #FEE2E2;
+  --nex-badge-danger-border: rgba(220, 38, 38, 0.35);
+  --nex-badge-danger-text: #991B1B;
+  --nex-badge-info-bg: #DBEAFE;
+  --nex-badge-info-border: rgba(37, 99, 235, 0.35);
+  --nex-badge-info-text: #1E40AF;
+  --nex-badge-neutral-bg: #F1F5F9;
+  --nex-badge-neutral-border: #CBD5E1;
+  --nex-badge-neutral-text: #334155;
+  --nex-radius-card: 16px;
+  --nex-radius-btn: 12px;
+  --nex-radius-input: 12px;
+  --nex-shadow: 0 16px 40px rgba(7, 21, 45, 0.08);
+}
+
 :root {
   font-family: "Satoshi", sans-serif;
   font-synthesis: none;
@@ -26,8 +107,9 @@ body {
   min-width: 320px;
   overflow-x: clip;
   font-family: "Satoshi", sans-serif;
-  background-color: #06132F;
-  color: #F8F0E5;
+  background-color: var(--nex-bg);
+  color: var(--nex-text);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 button,
@@ -391,4 +473,103 @@ input[type="date"] {
   .nex-booking-field {
     transition: none;
   }
+}
+
+/* =====================================
+   ADMIN CONSOLE DARK THEME
+===================================== */
+
+.admin-shell[data-theme="dark"] {
+  background-color: var(--nex-bg);
+  color: var(--nex-text);
+}
+
+.admin-shell[data-theme="dark"] header {
+  background-color: #082052;
+  border-color: rgba(216, 224, 234, 0.14);
+}
+
+.admin-shell[data-theme="dark"] main .bg-white {
+  background-color: var(--nex-surface);
+}
+
+.admin-shell[data-theme="dark"] main :is(.bg-\[\#F8F0E5\], [class*="bg-[#F8F0E5]/"]):not(.bg-\[\#082052\]),
+.admin-shell[data-theme="dark"] main .bg-slate-100 {
+  background-color: var(--nex-surface-elevated);
+}
+
+.admin-shell[data-theme="dark"] main thead {
+  background-color: var(--nex-input-bg);
+}
+
+.admin-shell[data-theme="dark"] main :is(input, select, textarea) {
+  background-color: var(--nex-input-bg);
+  color: var(--nex-text);
+  border-color: var(--nex-input-border);
+}
+
+.admin-shell[data-theme="dark"] main :is(input, select, textarea)::placeholder {
+  color: rgba(216, 224, 234, 0.45);
+}
+
+.admin-shell[data-theme="dark"] main input[type="file"]::file-selector-button {
+  background-color: #2563EB;
+  color: #FFFFFF;
+}
+
+.admin-shell[data-theme="dark"] :is(main, header) :is(.text-\[\#082052\], [class*="text-[#082052]/"]),
+.admin-shell[data-theme="dark"] main .text-slate-600 {
+  color: var(--nex-text);
+}
+
+.admin-shell[data-theme="dark"] :is(main, header) :is(.text-\[\#082052\]\/70, .text-\[\#082052\]\/65, .text-\[\#082052\]\/60, .text-\[\#082052\]\/45) {
+  color: var(--nex-text-muted);
+}
+
+.admin-shell[data-theme="dark"] :is(main, header) :is(.border-\[\#082052\]\/10, .border-\[\#082052\]\/15, .border-\[\#082052\]\/20, .border-\[\#082052\]\/30) {
+  border-color: var(--nex-border);
+}
+
+.admin-shell[data-theme="dark"] main .divide-\[\#082052\]\/10 > :not(:last-child) {
+  border-color: var(--nex-border);
+}
+
+.admin-shell[data-theme="dark"] main .ring-\[\#082052\]\/15 {
+  --tw-ring-color: var(--nex-border);
+}
+
+.admin-shell[data-theme="dark"] main .bg-\[\#082052\] {
+  background-color: #2563EB;
+  color: #FFFFFF;
+}
+
+.admin-shell[data-theme="dark"] main .hover\:bg-\[\#F8F0E5\]:hover,
+.admin-shell[data-theme="dark"] main [class*="hover:bg-[#F8F0E5]/"]:hover,
+.admin-shell[data-theme="dark"] header .hover\:bg-\[\#F8F0E5\]:hover {
+  background-color: var(--nex-hover-bg);
+}
+
+.admin-shell[data-theme="dark"] main .bg-emerald-100 {
+  background-color: var(--nex-badge-success-bg);
+  color: var(--nex-badge-success-text);
+}
+
+.admin-shell[data-theme="dark"] main .bg-rose-100,
+.admin-shell[data-theme="dark"] main .bg-rose-50 {
+  background-color: var(--nex-badge-danger-bg);
+  color: var(--nex-badge-danger-text);
+}
+
+.admin-shell[data-theme="dark"] main .border-rose-200 {
+  border-color: var(--nex-badge-danger-border);
+}
+
+.admin-shell[data-theme="dark"] main .text-rose-600,
+.admin-shell[data-theme="dark"] main .text-rose-700 {
+  color: var(--nex-badge-danger-text);
+}
+
+.admin-shell[data-theme="dark"] main .bg-amber-100 {
+  background-color: var(--nex-badge-pending-bg);
+  color: var(--nex-badge-pending-text);
 }

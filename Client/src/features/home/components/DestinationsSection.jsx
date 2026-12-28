@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   FiArrowLeft,
   FiArrowRight,
@@ -119,8 +120,6 @@ export default function DestinationsSection() {
       isDragging: true,
       hasMoved: false,
     };
-
-    carousel.setPointerCapture(event.pointerId);
   };
 
   const handlePointerMove = (event) => {
@@ -345,13 +344,13 @@ export default function DestinationsSection() {
                 </div>
 
                 {/* Explore packages */}
-                <a
-                  href="#packages"
+                <Link
+                  to={`/packages?destination=${encodeURIComponent(activeDestination.packageName)}`}
                   className="mt-7 inline-flex min-h-12 items-center gap-3 rounded-lg bg-[#F8F0E5] px-6 py-3.5 text-xs font-bold tracking-wider text-[#082052] transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF]"
                 >
                   EXPLORE PACKAGES
                   <FiArrowUpRight size={16} className="shrink-0" />
-                </a>
+                </Link>
               </div>
 
               {/* Preview carousel */}
