@@ -10,6 +10,38 @@ const bookingSchema = new mongoose.Schema(
             required: true
         },
 
+        // Booking category
+        bookingType: {
+            type: String,
+            enum: ['direct', 'local-package', 'tour-package'],
+            default: 'direct'
+        },
+
+        // Optional package references
+        localPackage: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'LocalPackage',
+            default: null
+        },
+
+        tourPackage: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'TourPackage',
+            default: null
+        },
+
+        // Historical package snapshot at booking time
+        packageSnapshot: {
+            packageName: { type: String, trim: true, default: null },
+            destination: { type: String, trim: true, default: null },
+            duration: { type: String, trim: true, default: null },
+            durationHours: { type: Number, min: 0, default: null },
+            includedKm: { type: Number, min: 0, default: null },
+            extraKmRate: { type: Number, min: 0, default: null },
+            extraHourRate: { type: Number, min: 0, default: null },
+            packagePrice: { type: Number, min: 0, default: null }
+        },
+
         // Selected car
         car: {
             type: mongoose.Schema.Types.ObjectId,
@@ -20,7 +52,7 @@ const bookingSchema = new mongoose.Schema(
         // Trip details
         tripType: {
             type: String,
-            enum: ['one-way', 'round-trip'],
+            enum: ['one-way', 'round-trip', 'local-package', 'tour-package'],
             required: true
         },
 
@@ -32,8 +64,8 @@ const bookingSchema = new mongoose.Schema(
 
         dropLocation: {
             type: String,
-            required: true,
-            trim: true
+            trim: true,
+            default: ''
         },
 
         startDate: {
@@ -46,18 +78,18 @@ const bookingSchema = new mongoose.Schema(
             required: true
         },
 
-        // Approximate distance entered by customer
+        // Approximate distance entered by customer (or includedKm for local packages)
         totalKm: {
             type: Number,
-            required: true,
-            min: [1, 'Distance must be at least 1 KM']
+            min: [0, 'Distance cannot be negative'],
+            default: 0
         },
 
         // Price snapshot at booking time
         pricePerKm: {
             type: Number,
-            required: true,
-            min: [0, 'Price cannot be negative']
+            min: [0, 'Price cannot be negative'],
+            default: 0
         },
 
         // Car-wise driver charge snapshot at booking time

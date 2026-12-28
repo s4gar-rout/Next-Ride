@@ -14,8 +14,10 @@ router.get('/contact', async (req, res, next) => {
     try {
         const doc = await BusinessSettings.findOne({ key: 'primary' }).lean();
         const bookingPhone = doc?.bookingPhone || configs.SUPPORT_PHONE || '';
+        const supportEmail = configs.SUPPORT_EMAIL || configs.ADMIN_NOTIFICATION_EMAIL || '';
         return sendResponse(res, HTTP_STATUS.OK, 'Business contact fetched', {
             bookingPhone,
+            supportEmail,
         });
     } catch (error) {
         next(error);
@@ -40,7 +42,7 @@ router.put(
             const updated = await BusinessSettings.findOneAndUpdate(
                 { key: 'primary' },
                 { $set: { bookingPhone: rawPhone } },
-                { new: true, upsert: true, runValidators: true }
+                { returnDocument: 'after', upsert: true, runValidators: true }
             ).lean();
 
             return sendResponse(res, HTTP_STATUS.OK, 'Business contact updated', {

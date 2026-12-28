@@ -101,3 +101,18 @@ export const deleteAdminTourPackage = async (id) => {
   const response = await api.delete(`/tour-packages/${id}`);
   return response.data;
 };
+
+export const getAdminIssues = async (params = {}) => {
+  const response = await api.get("/issues/admin", { params });
+  return response.data?.data;
+};
+
+export const getAdminIssueById = async (id) => {
+  const response = await api.get(`/issues/admin/${encodeURIComponent(id)}`);
+  return response.data?.data;
+};
+
+export const updateAdminIssue = async (id, payload) => {
+  const response = await api.patch(`/issues/admin/${encodeURIComponent(id)}`, payload);
+  return response.data?.data;
+};

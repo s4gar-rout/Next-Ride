@@ -4,28 +4,45 @@ import {
   FiInstagram,
   FiFacebook,
   FiMapPin,
+  FiPhone,
 } from "react-icons/fi";
+import useBusinessPhone from "../../../hooks/useBusinessPhone";
+import { RevealSection } from "../../../components/MotionPrimitives";
 
-const quickLinks = [
-  { label: "Home", href: "/#home" },
-  { label: "Our Fleet", href: "/#fleet" },
-  { label: "Destinations", href: "/#destinations" },
-  { label: "Packages", href: "/#packages" },
+const exploreLinks = [
+  { label: "Home", to: "/" },
+  { label: "Cars", to: "/cars" },
+  { label: "Destinations", to: "/destinations" },
+  { label: "Local Packages", to: "/packages" },
+  { label: "Tour Packages", to: "/packages" },
+];
+
+const companyLinks = [
+  { label: "About Us", to: "/about" },
+  { label: "FAQs", to: "/faqs" },
+  { label: "Contact Us", to: "/contact" },
+  { label: "Report an Issue", to: "/report-issue" },
+];
+
+const legalLinks = [
+  { label: "Terms & Conditions", to: "/terms-and-conditions" },
 ];
 
 export default function Footer() {
+  const { bookingPhone, telHref } = useBusinessPhone();
+
   return (
     <footer className="border-t border-white/12 bg-[#06132F] px-4 pb-8 pt-16 text-[#F8F0E5] sm:px-6 md:px-10">
-      <div className="mx-auto max-w-[1450px]">
-        <div className="grid grid-cols-1 gap-12 border-b border-white/12 pb-12 sm:grid-cols-2 lg:grid-cols-3">
+      <RevealSection className="mx-auto max-w-[1450px]">
+        <div className="grid grid-cols-1 gap-10 border-b border-white/12 pb-12 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div>
             <Link
               to="/"
               className="inline-block text-3xl font-extrabold tracking-[-0.05em] transition-opacity hover:opacity-80"
-              aria-label="NEXTRIDE home"
+              aria-label="NEXTRIDES home"
             >
-              NEXTRIDE<span className="text-[#80AFFF]">.</span>
+              NEXTRIDES<span className="text-[#80AFFF]">.</span>
             </Link>
 
             <p className="mt-5 max-w-xs text-sm font-medium leading-7 text-[#F8F0E5]/70">
@@ -37,68 +54,103 @@ export default function Footer() {
               <FiMapPin className="shrink-0 text-[#80AFFF]" size={14} />
               Jharsuguda, Odisha, India
             </div>
+
+            {bookingPhone && (
+              <div className="mt-2.5 flex items-center gap-2 text-xs font-medium text-[#F8F0E5]/80">
+                <FiPhone className="shrink-0 text-[#80AFFF]" size={14} />
+                {telHref ? (
+                  <a href={telHref} className="hover:text-[#80AFFF] hover:underline">
+                    {bookingPhone}
+                  </a>
+                ) : (
+                  <span>{bookingPhone}</span>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Quick links */}
+          {/* Explore */}
           <div>
-            <h3 className="mb-6 text-xs font-bold tracking-[0.18em] text-[#F8F0E5]">
-              QUICK LINKS
+            <h3 className="mb-5 text-xs font-bold tracking-[0.18em] text-[#F8F0E5]">
+              EXPLORE
             </h3>
-
             <nav
-              aria-label="Footer navigation"
-              className="flex flex-col items-start gap-3.5 text-sm font-medium text-[#F8F0E5]/75"
+              aria-label="Explore navigation"
+              className="flex flex-col items-start gap-3 text-sm font-medium text-[#F8F0E5]/75"
             >
-              {quickLinks.map((item) => (
+              {exploreLinks.map((item) => (
                 <Link
                   key={item.label}
-                  to={item.href}
+                  to={item.to}
                   className="transition-colors duration-200 hover:text-[#80AFFF]"
                 >
                   {item.label}
                 </Link>
               ))}
-
-              <Link
-                to="/about"
-                className="transition-colors duration-200 hover:text-[#80AFFF]"
-              >
-                About Us
-              </Link>
             </nav>
           </div>
 
-          {/* Contact and social */}
+          {/* Company */}
           <div>
-            <h3 className="mb-6 text-xs font-bold tracking-[0.18em] text-[#F8F0E5]">
-              GET IN TOUCH
+            <h3 className="mb-5 text-xs font-bold tracking-[0.18em] text-[#F8F0E5]">
+              COMPANY
             </h3>
+            <nav
+              aria-label="Company navigation"
+              className="flex flex-col items-start gap-3 text-sm font-medium text-[#F8F0E5]/75"
+            >
+              {companyLinks.map((item) => (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className="transition-colors duration-200 hover:text-[#80AFFF]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
 
-            <p className="max-w-xs text-sm font-medium leading-7 text-[#F8F0E5]/70">
-              Have a question about your journey? Contact our team for booking
-              assistance.
-            </p>
+          {/* Legal & Social */}
+          <div>
+            <h3 className="mb-5 text-xs font-bold tracking-[0.18em] text-[#F8F0E5]">
+              LEGAL
+            </h3>
+            <nav
+              aria-label="Legal navigation"
+              className="flex flex-col items-start gap-3 text-sm font-medium text-[#F8F0E5]/75"
+            >
+              {legalLinks.map((item) => (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className="transition-colors duration-200 hover:text-[#80AFFF]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
 
             <Link
               to="/contact"
-              className="group mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#80AFFF] transition-colors hover:text-white"
+              className="group mt-6 inline-flex items-center gap-2 text-xs font-bold tracking-wider text-[#80AFFF] transition-colors hover:text-white"
             >
-              CONTACT US
+              GET IN TOUCH
               <FiArrowUpRight
-                size={17}
+                size={15}
                 className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               />
             </Link>
 
-            <div className="mt-7 flex gap-3">
+            <div className="mt-5 flex gap-3">
               <a
                 href="https://www.instagram.com/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-[#F8F0E5]/75 transition-colors duration-200 hover:border-[#80AFFF]/60 hover:bg-[#80AFFF]/10 hover:text-[#80AFFF]"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-[#F8F0E5]/75 transition-colors duration-200 hover:border-[#80AFFF]/60 hover:bg-[#80AFFF]/10 hover:text-[#80AFFF]"
               >
-                <FiInstagram size={18} />
+                <FiInstagram size={16} />
               </a>
 
               <a
@@ -106,9 +158,9 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-[#F8F0E5]/75 transition-colors duration-200 hover:border-[#80AFFF]/60 hover:bg-[#80AFFF]/10 hover:text-[#80AFFF]"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-[#F8F0E5]/75 transition-colors duration-200 hover:border-[#80AFFF]/60 hover:bg-[#80AFFF]/10 hover:text-[#80AFFF]"
               >
-                <FiFacebook size={18} />
+                <FiFacebook size={16} />
               </a>
             </div>
           </div>
@@ -116,25 +168,18 @@ export default function Footer() {
 
         {/* Bottom bar */}
         <div className="flex flex-col justify-between gap-4 pt-7 text-xs font-medium text-[#F8F0E5]/60 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} NEXTRIDE. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} NEXTRIDES. All rights reserved.</p>
 
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <Link
-              to="/privacy-policy"
+              to="/terms-and-conditions"
               className="transition-colors hover:text-[#80AFFF]"
             >
-              Privacy Policy
-            </Link>
-
-            <Link
-              to="/terms"
-              className="transition-colors hover:text-[#80AFFF]"
-            >
-              Terms & Conditions
+              Terms &amp; Conditions
             </Link>
           </div>
         </div>
-      </div>
+      </RevealSection>
     </footer>
   );
 }

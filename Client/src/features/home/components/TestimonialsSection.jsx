@@ -3,6 +3,11 @@ import {
   FiMapPin,
   FiThumbsUp,
 } from "react-icons/fi";
+import {
+  RevealSection,
+  StaggerGroup,
+  StaggerItem,
+} from "../../../components/MotionPrimitives";
 
 const highlights = [
   {
@@ -31,25 +36,22 @@ const highlights = [
 export default function TestimonialsSection({ dark = true }) {
   return (
     <section
-      className={`px-4 py-20 transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${
-        dark ? "bg-[#082052]" : "bg-[#F8F0E5]"
-      }`}
+      className={`px-4 py-20 transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${dark ? "bg-[#082052]" : "bg-[#F8F0E5]"
+        }`}
     >
       <div className="mx-auto max-w-[1450px]">
         {/* Section heading */}
-        <div className="mb-12 max-w-2xl">
+        <RevealSection className="mb-12 max-w-2xl">
           <p
-            className={`mb-4 text-xs font-bold tracking-[0.22em] ${
-              dark ? "text-[#80AFFF]" : "text-[#2868C7]"
-            }`}
+            className={`mb-4 text-xs font-bold tracking-[0.22em] ${dark ? "text-[#80AFFF]" : "text-[#2868C7]"
+              }`}
           >
             THE NEXTRIDE EXPERIENCE
           </p>
 
           <h2
-            className={`text-3xl font-bold leading-[1.1] tracking-[-0.04em] sm:text-5xl ${
-              dark ? "text-[#F8F0E5]" : "text-[#082052]"
-            }`}
+            className={`text-3xl font-bold leading-[1.1] tracking-[-0.04em] sm:text-5xl ${dark ? "text-[#F8F0E5]" : "text-[#082052]"
+              }`}
           >
             A better way
             <br />
@@ -57,77 +59,75 @@ export default function TestimonialsSection({ dark = true }) {
           </h2>
 
           <p
-            className={`mt-5 text-sm font-medium leading-7 sm:text-base ${
-              dark ? "text-[#F8F0E5]/75" : "text-[#082052]/70"
-            }`}
+            className={`mt-5 text-sm font-medium leading-7 sm:text-base ${dark ? "text-[#F8F0E5]/75" : "text-[#082052]/70"
+              }`}
           >
             Every journey should feel comfortable, convenient, and thoughtfully
             planned. That&apos;s the experience we&apos;re building with
             NEXTRIDE.
           </p>
-        </div>
+        </RevealSection>
 
         {/* Experience cards */}
-        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <StaggerGroup className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
           {highlights.map((item) => {
             const Icon = item.icon;
 
             return (
-              <article
+              <StaggerItem
                 key={item.title}
-                className={`group flex h-full flex-col rounded-2xl border p-7 transition-all duration-200 hover:-translate-y-0.5 md:last:col-span-2 lg:last:col-span-1 ${
-                  dark
-                    ? "border-white/12 bg-[#06132F]/65 hover:border-[#80AFFF]/40"
-                    : "border-[#082052]/12 bg-white hover:border-[#2868C7]/40 hover:shadow-md hover:shadow-[#082052]/5"
-                }`}
+                className="flex h-full md:last:col-span-2 lg:last:col-span-1"
               >
+                <article
+                  className={`group flex h-full w-full flex-col rounded-2xl border p-7 transition-all duration-200 hover:-translate-y-0.5 ${
+                    dark
+                      ? "border-white/12 bg-[#06132F]/65 hover:border-[#80AFFF]/40"
+                      : "border-[#082052]/12 bg-white hover:border-[#2868C7]/40 hover:shadow-md hover:shadow-[#082052]/5"
+                  }`}
+                >
                 <div className="mb-8 flex items-center justify-between gap-4">
                   <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${
-                      dark
-                        ? "border-[#80AFFF]/25 bg-[#80AFFF]/10 text-[#80AFFF]"
-                        : "border-[#2868C7]/20 bg-[#2868C7]/10 text-[#2868C7]"
-                    }`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${dark
+                      ? "border-[#80AFFF]/25 bg-[#80AFFF]/10 text-[#80AFFF]"
+                      : "border-[#2868C7]/20 bg-[#2868C7]/10 text-[#2868C7]"
+                      }`}
                   >
                     <Icon size={22} aria-hidden="true" />
                   </div>
 
                   <span
-                    className={`whitespace-nowrap text-[10px] font-bold tracking-[0.16em] ${
-                      dark ? "text-[#80AFFF]/85" : "text-[#2868C7]"
-                    }`}
+                    className={`whitespace-nowrap text-[10px] font-bold tracking-[0.16em] ${dark ? "text-[#80AFFF]/85" : "text-[#2868C7]"
+                      }`}
                   >
                     {item.label}
                   </span>
                 </div>
 
                 <h3
-                  className={`text-lg font-bold leading-snug ${
-                    dark ? "text-[#F8F0E5]" : "text-[#082052]"
-                  }`}
+                  className={`text-lg font-bold leading-snug ${dark ? "text-[#F8F0E5]" : "text-[#082052]"
+                    }`}
                 >
                   {item.title}
                 </h3>
 
                 <p
-                  className={`mt-3 text-sm font-medium leading-7 ${
-                    dark ? "text-[#F8F0E5]/75" : "text-[#082052]/70"
-                  }`}
+                  className={`mt-3 text-sm font-medium leading-7 ${dark ? "text-[#F8F0E5]/75" : "text-[#082052]/70"
+                    }`}
                 >
                   {item.message}
                 </p>
 
                 <div className="mt-auto pt-8">
                   <div
-                    className={`h-px w-full ${
-                      dark ? "bg-white/12" : "bg-[#082052]/12"
-                    }`}
+                    className={`h-px w-full ${dark ? "bg-white/12" : "bg-[#082052]/12"
+                      }`}
                   />
                 </div>
               </article>
+            </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGroup>
       </div>
     </section>
   );

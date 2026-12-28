@@ -74,3 +74,18 @@ export const uploadMultipleTourPackageImages = async (
 
     return uploadedImages;
 };
+
+export const uploadIssueAttachmentImage = async (file, issueRef) => {
+    const extension = file.mimetype.split('/')[1];
+
+    const result = await imagekit.upload({
+        file: file.buffer,
+        fileName: `issue-${issueRef}-${Date.now()}.${extension}`,
+        folder: '/nextride/issues',
+    });
+
+    return {
+        url: result.url,
+        fileId: result.fileId,
+    };
+};

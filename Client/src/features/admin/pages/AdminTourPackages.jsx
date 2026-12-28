@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import notify from "../../../lib/notify";
 import { FiPlus, FiEdit2, FiTrash2, FiX } from "react-icons/fi";
+import ConfirmModal from "../../../components/ConfirmModal";
 import {
   createAdminTourPackage,
   deleteAdminTourPackage,
@@ -28,6 +29,8 @@ export default function AdminTourPackages() {
   const [form, setForm] = useState(emptyForm);
   const [imageFile, setImageFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -144,14 +147,22 @@ export default function AdminTourPackages() {
     }
   };
 
-  const handleDelete = async (pkg) => {
-    if (!window.confirm(`Delete "${pkg.packageName}"?`)) return;
+  const handleDelete = (pkg) => {
+    setDeleteTarget(pkg);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
     try {
-      await deleteAdminTourPackage(pkg._id);
-      setPackages((prev) => prev.filter((item) => item._id !== pkg._id));
+      setDeleting(true);
+      await deleteAdminTourPackage(deleteTarget._id);
+      setPackages((prev) => prev.filter((item) => item._id !== deleteTarget._id));
       notify.success("Tour package deleted.");
+      setDeleteTarget(null);
     } catch (err) {
       notify.error(err);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -438,6 +449,23 @@ export default function AdminTourPackages() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Tour Package?"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.packageName}"? This action cannot be undone.`
+            : ""
+        }
+        cancelLabel="Cancel"
+        confirmLabel="Delete Package"
+        loadingLabel="Deleting..."
+        variant="danger"
+        loading={deleting}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

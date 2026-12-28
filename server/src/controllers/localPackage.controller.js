@@ -6,6 +6,7 @@ import Car from '../models/car.model.js';
 import imagekit from '../config/imagekit.js';
 
 import { HTTP_STATUS } from '../constants/httpStatus.js';
+import { logger } from '../utils/logger.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
 
@@ -526,10 +527,9 @@ export const updateLocalPackage = async (req, res, next) => {
 
         if (oldFileId) {
             await imagekit.deleteFile(oldFileId).catch((error) => {
-                console.error(
-                    'Old local package image deletion failed:',
-                    error
-                );
+                logger.error('Old local package image deletion failed', {
+                    message: error.message,
+                });
             });
         }
 

@@ -152,12 +152,18 @@ export default function Packages() {
                             <FiMapPin size={13} /> {pkg.includedKm} km
                           </span>
                         </div>
-                        <div className="mt-auto pt-5">
+                        <div className="mt-auto flex gap-2 pt-5">
                           <Link
                             to={`/packages/${pkg._id}`}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-4 py-2.5 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--nex-border)] px-3 py-2.5 text-xs font-bold tracking-wider hover:bg-[var(--nex-hover-bg)]"
                           >
-                            EXPLORE PACKAGE <FiArrowUpRight size={14} />
+                            DETAILS
+                          </Link>
+                          <Link
+                            to={`/booking/local-package/${pkg._id}`}
+                            className="btn fx-4 inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--nex-btn-bg)] px-3 py-2.5 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)]"
+                          >
+                            BOOK NOW <FiArrowUpRight size={14} />
                           </Link>
                         </div>
                       </div>
@@ -193,12 +199,18 @@ export default function Packages() {
                         <p className="mt-2 line-clamp-2 text-sm text-[var(--nex-text-muted)]">
                           {pkg.description}
                         </p>
-                        <div className="mt-auto pt-5">
+                        <div className="mt-auto flex gap-2 pt-5">
                           <Link
                             to={`/packages/${pkg._id}`}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-4 py-2.5 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--nex-border)] px-3 py-2.5 text-xs font-bold tracking-wider hover:bg-[var(--nex-hover-bg)]"
                           >
-                            EXPLORE PACKAGE <FiArrowUpRight size={14} />
+                            DETAILS
+                          </Link>
+                          <Link
+                            to={`/booking/tour-package/${pkg._id}`}
+                            className="btn fx-4 inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--nex-btn-bg)] px-3 py-2.5 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)]"
+                          >
+                            BOOK NOW <FiArrowUpRight size={14} />
                           </Link>
                         </div>
                       </div>

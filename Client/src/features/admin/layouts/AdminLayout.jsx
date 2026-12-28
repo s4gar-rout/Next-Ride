@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   FiGrid,
@@ -12,8 +12,10 @@ import {
   FiArrowLeft,
   FiMoon,
   FiSun,
+  FiAlertCircle,
 } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import notify from "../../../lib/notify";
 
 const THEME_STORAGE_KEY = "nextrides-theme";
 
@@ -34,11 +36,14 @@ const navItems = [
   { to: "/admin/bookings", label: "Bookings", icon: FiCalendar },
   { to: "/admin/local-packages", label: "Local Packages", icon: FiClock },
   { to: "/admin/tour-packages", label: "Tour Packages", icon: FiMap },
+  { to: "/admin/issues", label: "Issues", icon: FiAlertCircle },
 ];
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dark, setDark] = useState(getInitialDark);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const loggingOutRef = useRef(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -54,8 +59,23 @@ export default function AdminLayout() {
   }, [dark]);
 
   const handleLogout = async () => {
-    await logout();
-    navigate("/login", { replace: true });
+    if (loggingOutRef.current) return;
+
+    loggingOutRef.current = true;
+    setLoggingOut(true);
+    setSidebarOpen(false);
+
+    try {
+      await logout();
+      navigate("/", { replace: true });
+    } catch (error) {
+      notify.error(
+        error?.message || "Unable to sign out right now. Please try again."
+      );
+    } finally {
+      loggingOutRef.current = false;
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -180,10 +200,11 @@ export default function AdminLayout() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center justify-center gap-2 rounded-lg bg-[#F8F0E5] px-3 py-2 text-xs font-bold text-[#082052] transition-colors hover:bg-white"
+                disabled={loggingOut}
+                className="flex items-center justify-center gap-2 rounded-lg bg-[#F8F0E5] px-3 py-2 text-xs font-bold text-[#082052] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <FiLogOut size={14} />
-                Sign Out
+                {loggingOut ? "Signing Out..." : "Sign Out"}
               </button>
             </div>
           </div>

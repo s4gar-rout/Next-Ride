@@ -11,6 +11,7 @@ import { AuthContext } from "./auth-context";
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const initRequestRef = useRef(null);
 
@@ -69,35 +70,56 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isLoggingOut) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setIsLoggingOut(false);
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [isLoggingOut]);
+
   const login = useCallback(async (credentials) => {
     const loggedInUser = await loginRequest(credentials);
+    setIsLoggingOut(false);
     setUser(loggedInUser || null);
     return loggedInUser;
   }, []);
 
   const setAuthenticatedUser = useCallback((nextUser) => {
+    if (nextUser) {
+      setIsLoggingOut(false);
+    }
     setUser(nextUser || null);
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await logoutRequest();
-    } finally {
-      setUser(null);
-    }
+    await logoutRequest();
+    setIsLoggingOut(true);
+    setUser(null);
   }, []);
 
   const value = useMemo(
     () => ({
       user,
       loading,
+      isLoggingOut,
       isAuthenticated: Boolean(user),
       login,
       logout,
       refreshUser: fetchUser,
       setAuthenticatedUser,
     }),
-    [user, loading, login, logout, fetchUser, setAuthenticatedUser]
+    [
+      user,
+      loading,
+      isLoggingOut,
+      login,
+      logout,
+      fetchUser,
+      setAuthenticatedUser,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

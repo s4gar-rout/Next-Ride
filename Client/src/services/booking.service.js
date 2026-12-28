@@ -1,5 +1,10 @@
 import api from "../lib/api";
 
+export const estimateBookingPrice = async (payload, signal) => {
+  const response = await api.post("/bookings/estimate", payload, { signal });
+  return response.data?.data;
+};
+
 export const createBooking = async (payload) => {
   const response = await api.post("/bookings", payload);
   return response.data?.data;

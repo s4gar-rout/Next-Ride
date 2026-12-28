@@ -70,6 +70,8 @@ export function formatDisplayDate(dateStr) {
 }
 
 export function formatTripType(tripType) {
+  if (tripType === "local-package") return "Local Package";
+  if (tripType === "tour-package") return "Tour Package";
   return tripType === "round-trip" ? "Round Trip" : "One Way";
 }
 

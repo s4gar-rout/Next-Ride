@@ -147,7 +147,7 @@ export default function CarCard({ car, journey = {} }) {
 
         <Link
           to={`/booking?${bookingQuery}`}
-          className="mt-auto flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-4 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
+          className="btn fx-4 mt-auto flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-4 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)]"
         >
           Book Now
           <FiArrowUpRight size={15} />

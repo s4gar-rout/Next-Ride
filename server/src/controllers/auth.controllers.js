@@ -1,6 +1,7 @@
 
 import User from '../models/user.model.js';
 import jwt from 'jsonwebtoken';
+import { logger } from '../utils/logger.js';
 
 import { configs } from '../config/env.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
@@ -231,7 +232,7 @@ export const refreshAccessToken = async (req, res, next) => {
                 }
             },
             {
-                new: true,
+                returnDocument: 'after',
                 runValidators: true
             }
         ).select('_id role +tokenVersion');
@@ -454,10 +455,9 @@ export const updateProfile = async (req, res, next) => {
             try {
                 await deleteImage(oldImageFileId);
             } catch (error) {
-                console.error(
-                    'Old profile image deletion failed:',
-                    error
-                );
+                logger.error('Old profile image deletion failed', {
+                    message: error.message,
+                });
             }
         }
 

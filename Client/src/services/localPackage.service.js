@@ -20,3 +20,11 @@ export const getLocalPackages = async (params = {}, signal) => {
     pagination: response.data.data.pagination,
   };
 };
+
+export const getLocalPackageById = async (id, signal) => {
+  const response = await api.get(`/local-packages/${encodeURIComponent(id)}`, {
+    signal,
+  });
+
+  return response.data?.data;
+};

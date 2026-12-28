@@ -32,6 +32,7 @@ for (const variable of requiredEnvVariables) {
 
 export const configs = {
     PORT: process.env.PORT,
+    HOST: process.env.HOST?.trim() || '',
     NODE_ENV: process.env.NODE_ENV,
 
     MONGO_URI: process.env.MONGO_URI,
@@ -48,9 +49,9 @@ export const configs = {
     IMAGEKIT_PRIVATE_KEY: process.env.IMAGEKIT_PRIVATE_KEY,
     IMAGEKIT_URL_ENDPOINT: process.env.IMAGEKIT_URL_ENDPOINT,
 
-    BREVO_API_KEY: process.env.BREVO_API_KEY,
-    BREVO_EMAIL: process.env.BREVO_EMAIL,
-    BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL?.trim() || process.env.BREVO_EMAIL,
+    BREVO_API_KEY: process.env.BREVO_API_KEY?.trim(),
+    BREVO_EMAIL: process.env.BREVO_EMAIL?.trim(),
+    BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL?.trim() || process.env.BREVO_EMAIL?.trim(),
     BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME?.trim() || 'NEXTRIDES',
     ADMIN_NOTIFICATION_EMAIL: process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || '',
     SUPPORT_EMAIL: process.env.SUPPORT_EMAIL?.trim() || '',

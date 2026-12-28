@@ -183,13 +183,21 @@ export default function AdminBookingDetails() {
               <div>
                 <p className="text-xs text-[#082052]/60">Trip Type</p>
                 <p className="font-bold capitalize text-[#082052]">
-                  {booking.tripType}
+                  {booking.bookingType === "local-package"
+                    ? "Local Package"
+                    : booking.bookingType === "tour-package"
+                      ? "Tour Package"
+                      : booking.tripType}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#082052]/60">Total Distance</p>
+                <p className="text-xs text-[#082052]/60">
+                  {booking.bookingType === "tour-package" ? "Duration" : "Total Distance"}
+                </p>
                 <p className="font-bold text-[#082052]">
-                  {booking.totalKm} km
+                  {booking.bookingType === "tour-package"
+                    ? booking.packageSnapshot?.duration || "As per package"
+                    : `${booking.totalKm} km`}
                 </p>
               </div>
             </div>
@@ -221,7 +229,9 @@ export default function AdminBookingDetails() {
                     {booking.car.category} • {booking.car.registrationNumber}
                   </p>
                   <p className="mt-1 text-xs text-[#082052]/80">
-                    Snapshot Rate: {formatCurrency(booking.pricePerKm)}/km
+                    {booking.bookingType && booking.bookingType !== "direct"
+                      ? `Package Fare: ${formatCurrency(booking.packageSnapshot?.packagePrice ?? booking.totalPrice)}`
+                      : `Snapshot Rate: ${formatCurrency(booking.pricePerKm)}/km`}
                   </p>
                 </div>
               </div>

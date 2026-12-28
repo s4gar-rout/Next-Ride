@@ -1,4 +1,5 @@
 import { configs } from "../config/env.js";
+import { logger } from "../utils/logger.js";
 import {
     registrationOtpTemplate,
     passwordResetOtpTemplate,
@@ -24,24 +25,27 @@ export const sendEmail = async ({
         throw new Error("Invalid recipient email address");
     }
 
-    if (!configs.BREVO_API_KEY || !configs.BREVO_SENDER_EMAIL) {
+    const apiKey = typeof configs.BREVO_API_KEY === "string" ? configs.BREVO_API_KEY.trim() : "";
+    const senderEmail = typeof configs.BREVO_SENDER_EMAIL === "string" ? configs.BREVO_SENDER_EMAIL.trim() : "";
+
+    if (!apiKey || !senderEmail) {
         throw new Error("Brevo email configuration is incomplete");
     }
 
-    console.info(`Attempting email delivery: "${subject}"`);
+    logger.info("Attempting email delivery", { subject });
 
     try {
         const response = await fetch(BREVO_API_URL, {
             method: "POST",
             headers: {
-                "api-key": configs.BREVO_API_KEY,
+                "api-key": apiKey,
                 "Content-Type": "application/json",
                 Accept: "application/json",
             },
             body: JSON.stringify({
                 sender: {
                     name: configs.BREVO_SENDER_NAME || "NEXTRIDES",
-                    email: configs.BREVO_SENDER_EMAIL,
+                    email: senderEmail,
                 },
                 to: [{ email: recipient }],
                 subject,
@@ -65,10 +69,19 @@ export const sendEmail = async ({
         }
 
         if (!response.ok) {
-            console.error("Email provider rejected request:", {
+            logger.error("Brevo API Error", {
                 status: response.status,
+                message: data?.message || "Unknown provider error",
+                code: data?.code || null,
                 subject,
             });
+
+            if (response.status === 401) {
+                logger.error(
+                    "Brevo authorization hint: Verify your Brevo v3 API key and check Authorised IPs at https://app.brevo.com/security/authorised_ips"
+                );
+            }
+
             const error = new Error(
                 "Unable to send email at the moment. Please try again shortly."
             );
@@ -76,20 +89,21 @@ export const sendEmail = async ({
             throw error;
         }
 
-        console.info(`Email delivered successfully: "${subject}"`);
+        logger.info("Email delivered successfully", { subject });
         return data;
     } catch (error) {
         if (
             error.name === "TimeoutError" ||
             error.name === "AbortError"
         ) {
-            console.error(`Email delivery timed out: "${subject}"`);
+            logger.error("Email delivery timed out", { subject });
             throw new Error("Email service request timed out");
         }
 
-        console.error(
-            `Email delivery failed: "${subject}" - ${error.message}`
-        );
+        logger.error("Email delivery failed", {
+            subject,
+            message: error.message,
+        });
         throw error;
     }
 };
