@@ -3,15 +3,19 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FiCalendar,
   FiChevronDown,
+  FiGrid,
   FiLogOut,
   FiMenu,
   FiMoon,
+  FiPhone,
   FiSun,
   FiUser,
   FiX,
 } from "react-icons/fi";
 
 import useAuth from "../../../hooks/useAuth";
+import useBusinessPhone from "../../../hooks/useBusinessPhone";
+import AuthModal from "../../auth/components/AuthModal";
 
 const links = [
   { name: "Home", href: "/#home" },
@@ -64,6 +68,18 @@ function ProfileMenu({
         </div>
       )}
 
+      {user?.role === "admin" && (
+        <Link
+          to="/admin"
+          role={mobile ? undefined : "menuitem"}
+          onClick={onNavigate}
+          className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-[#F8F0E5] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#80AFFF]"
+        >
+          <FiGrid size={16} className="shrink-0 text-[#80AFFF]" />
+          Admin Dashboard
+        </Link>
+      )}
+
       <Link
         to="/profile"
         role={mobile ? undefined : "menuitem"}
@@ -100,11 +116,13 @@ function ProfileMenu({
 
 export default function Navbar({ dark = true, setDark }) {
   const { user, loading, isAuthenticated, logout } = useAuth();
+  const { telHref } = useBusinessPhone();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [visible, setVisible] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const location = useLocation();
@@ -116,11 +134,6 @@ export default function Navbar({ dark = true, setDark }) {
   const profileButtonRef = useRef(null);
   const lastScrollY = useRef(0);
   const loggingOutRef = useRef(false);
-
-  const authLinkState =
-    location.pathname === "/" && !location.search && !location.hash
-      ? null
-      : { from: location };
 
   const closeMenus = () => {
     setMenuOpen(false);
@@ -301,6 +314,15 @@ export default function Navbar({ dark = true, setDark }) {
 
         {/* Desktop actions */}
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
+          {telHref && (
+            <a
+              href={telHref}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#C7A979]/45 bg-[#C7A979]/15 px-3.5 py-2 text-xs font-bold tracking-wider text-[#F8F0E5] transition-colors hover:bg-[#C7A979]/25"
+            >
+              <FiPhone size={14} className="shrink-0 text-[#C7A979]" />
+              Call Now
+            </a>
+          )}
           <button
             type="button"
             onClick={toggleTheme}
@@ -350,19 +372,33 @@ export default function Navbar({ dark = true, setDark }) {
               )}
             </div>
           ) : (
-            <Link
-              to="/login"
-              state={authLinkState}
-              onClick={closeMenus}
+            <button
+              type="button"
+              onClick={() => {
+                closeMenus();
+                setAuthModalMode("login");
+              }}
               className={authButtonClass}
             >
               Sign In / Sign Up
-            </Link>
+            </button>
           )}
         </div>
 
         {/* Mobile actions */}
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
+          {!loading && !isAuthenticated && (
+            <button
+              type="button"
+              onClick={() => {
+                closeMenus();
+                setAuthModalMode("login");
+              }}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-[#F8F0E5] px-3 text-xs font-bold text-[#082052] transition-colors hover:bg-white"
+            >
+              Sign In
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleTheme}
@@ -445,17 +481,25 @@ export default function Navbar({ dark = true, setDark }) {
             />
           </div>
         ) : (
-          <Link
-            to="/login"
-            state={authLinkState}
+          <button
+            type="button"
             tabIndex={menuOpen ? 0 : -1}
-            onClick={closeMenus}
+            onClick={() => {
+              closeMenus();
+              setAuthModalMode("login");
+            }}
             className={`${authButtonClass} w-full`}
           >
             Sign In / Sign Up
-          </Link>
+          </button>
         )}
       </div>
+
+      <AuthModal
+        isOpen={Boolean(authModalMode)}
+        initialMode={authModalMode || "login"}
+        onClose={() => setAuthModalMode(null)}
+      />
     </header>
   );
 }

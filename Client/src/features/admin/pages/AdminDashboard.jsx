@@ -8,8 +8,13 @@ import {
   FiClock,
   FiXCircle,
   FiArrowRight,
+  FiPhone,
 } from "react-icons/fi";
 import { getAdminStats } from "../../../services/admin.service";
+import {
+  getBusinessContact,
+  updateBusinessContact,
+} from "../../../services/settings.service";
 
 const statusBadgeStyles = {
   pending: "bg-amber-100 text-amber-800 border-amber-200",
@@ -28,6 +33,53 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [countryCode, setCountryCode] = useState("+91");
+  const [phoneInput, setPhoneInput] = useState("");
+  const [savedPhone, setSavedPhone] = useState("");
+  const [savingPhone, setSavingPhone] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
+  const [phoneSuccess, setPhoneSuccess] = useState("");
+
+  useEffect(() => {
+    getBusinessContact()
+      .then((phone) => {
+        if (!phone) return;
+        setSavedPhone(phone);
+        if (phone.startsWith("+91")) {
+          setCountryCode("+91");
+          setPhoneInput(phone.slice(3).trim());
+        } else {
+          setPhoneInput(phone);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSavePhone = async (e) => {
+    e.preventDefault();
+    if (savingPhone) return;
+    setPhoneError("");
+    setPhoneSuccess("");
+
+    const digits = phoneInput.replace(/\D/g, "");
+    if (digits.length < 8 || digits.length > 15) {
+      setPhoneError("Enter a valid phone number (8 to 15 digits).");
+      return;
+    }
+
+    const fullNumber = `${countryCode}${digits}`;
+    try {
+      setSavingPhone(true);
+      const updated = await updateBusinessContact(fullNumber);
+      setSavedPhone(updated || fullNumber);
+      setPhoneSuccess("Business booking phone number saved.");
+    } catch (err) {
+      setPhoneError(err?.message || "Failed to save phone number.");
+    } finally {
+      setSavingPhone(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -241,6 +293,91 @@ export default function AdminDashboard() {
             </table>
           </div>
         )}
+      </div>
+
+      {/* Business Settings - Contact Information */}
+      <div className="rounded-2xl border border-[#082052]/10 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#082052]/10 pb-4">
+          <div className="flex items-center gap-2.5">
+            <FiPhone className="text-[#082052]" size={18} />
+            <div>
+              <h2 className="text-base font-bold text-[#082052]">
+                Business Settings — Contact Information
+              </h2>
+              <p className="text-xs text-[#082052]/60">
+                Primary booking phone number used for homepage Call Now buttons.
+              </p>
+            </div>
+          </div>
+          {savedPhone && (
+            <span className="rounded-full bg-[#F8F0E5] px-3 py-1 text-xs font-semibold text-[#082052]">
+              Saved: {savedPhone}
+            </span>
+          )}
+        </div>
+
+        <form onSubmit={handleSavePhone} className="mt-5 max-w-xl space-y-4">
+          <div>
+            <label
+              htmlFor="admin-booking-phone"
+              className="mb-1.5 block text-xs font-semibold text-[#082052]"
+            >
+              Primary Booking Phone Number
+            </label>
+            <div className="flex gap-2">
+              <select
+                aria-label="Country code"
+                value={countryCode}
+                onChange={(e) => setCountryCode(e.target.value)}
+                disabled={savingPhone}
+                className="h-11 rounded-xl border border-[#082052]/20 bg-[#F8FAFC] px-3 text-sm font-semibold text-[#082052] outline-none focus:border-[#082052]"
+              >
+                <option value="+91">+91 (IN)</option>
+                <option value="+1">+1 (US)</option>
+                <option value="+44">+44 (UK)</option>
+                <option value="+971">+971 (AE)</option>
+              </select>
+              <input
+                id="admin-booking-phone"
+                type="tel"
+                inputMode="numeric"
+                value={phoneInput}
+                onChange={(e) => {
+                  setPhoneInput(e.target.value);
+                  setPhoneError("");
+                  setPhoneSuccess("");
+                }}
+                disabled={savingPhone}
+                placeholder={phoneError || "Enter 10-digit phone number"}
+                aria-invalid={Boolean(phoneError)}
+                className={`h-11 flex-1 rounded-xl border bg-[#F8FAFC] px-4 text-sm font-medium text-[#082052] outline-none ${
+                  phoneError
+                    ? "border-red-500 placeholder:text-red-500"
+                    : "border-[#082052]/20 focus:border-[#082052]"
+                }`}
+              />
+            </div>
+          </div>
+
+          {phoneSuccess && (
+            <p className="text-xs font-semibold text-emerald-700" role="status">
+              {phoneSuccess}
+            </p>
+          )}
+          {phoneError && (
+            <p className="text-xs font-semibold text-red-600" role="alert">
+              {phoneError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={savingPhone}
+            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#082052] px-5 text-xs font-bold tracking-wider text-[#F8F0E5] transition-colors hover:bg-[#10264B] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {savingPhone ? "Saving..." : "Save Changes"}
+          </button>
+        </form>
       </div>
     </div>
   );

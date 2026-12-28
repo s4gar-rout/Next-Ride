@@ -113,9 +113,9 @@ export default function Login() {
 
   if (loading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#06132F]">
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--nex-bg)]">
         <div
-          className="h-7 w-7 animate-spin rounded-full border-2 border-white/15 border-t-[#80AFFF]"
+          className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--nex-border)] border-t-[#80AFFF]"
           aria-label="Loading session"
         />
       </main>
@@ -129,15 +129,15 @@ export default function Login() {
   return (
     <AuthShell>
       <div className="mb-6">
-        <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[#80AFFF]">
+        <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
           WELCOME BACK
         </p>
 
-        <h1 className="text-2xl font-bold tracking-[-0.03em] text-white">
+        <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--nex-text)]">
           Sign in to your account
         </h1>
 
-        <p className="mt-1.5 text-sm leading-6 text-white/70">
+        <p className="mt-1.5 text-sm leading-6 text-[var(--nex-text-muted)]">
           Enter your details to continue your journey.
         </p>
       </div>
@@ -209,8 +209,8 @@ export default function Login() {
         </button>
       </form>
 
-      <div className="mt-6 border-t border-white/15 pt-5 text-center">
-        <p className="text-xs text-white/70">
+      <div className="mt-6 border-t border-[var(--nex-border)] pt-5 text-center">
+        <p className="text-xs text-[var(--nex-text-muted)]">
           Don&apos;t have an account?{" "}
           <Link
             to="/register"

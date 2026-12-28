@@ -28,6 +28,7 @@ import tourPackageRoutes from './src/routes/tourPackage.routes.js';
 import bookingRoutes from './src/routes/booking.routes.js';
 import emailRoutes from './src/routes/email.routes.js';
 import adminRoutes from './src/routes/admin.routes.js';
+import settingsRoutes from './src/routes/settings.routes.js';
 
 const app = express();
 
@@ -106,7 +107,7 @@ app.use(csrfProtection);
 // 5. General API Rate Limiting
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 100,
+    limit: process.env.NODE_ENV === 'production' ? 100 : 1000,
     standardHeaders: 'draft-8',
     legacyHeaders: false
 });
@@ -130,6 +131,7 @@ app.use('/api/v1/tour-packages', tourPackageRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/email', emailRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/settings', settingsRoutes);
 
 // 8. Not Found Middleware
 app.use(notFoundMiddleware);

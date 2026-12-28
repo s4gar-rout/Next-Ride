@@ -7,19 +7,17 @@ import {
   FiCalendar,
   FiCheckCircle,
   FiClock,
-  FiDroplet,
-  FiEdit2,
   FiInfo,
   FiMail,
   FiMapPin,
   FiNavigation,
   FiPhone,
-  FiSettings,
   FiUser,
-  FiUsers,
 } from "react-icons/fi";
 
 import useAuth from "../../../hooks/useAuth";
+import api from "../../../lib/api";
+import formatINR from "../../../lib/formatCurrency";
 import notify from "../../../lib/notify";
 import { getCarById } from "../../../services/car.service";
 import { createBooking } from "../../../services/booking.service";
@@ -90,17 +88,17 @@ function getOptionalCarPricingInfo(car) {
 
 function AdditionalChargesNote() {
   return (
-    <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
+    <div className="space-y-2 border-t border-[var(--nex-border)] pt-3 text-xs">
       <div className="flex items-start justify-between gap-3">
-        <span className="text-white/60">Toll tax</span>
-        <span className="text-right font-medium text-[#F8F0E5]">
+        <span className="text-[var(--nex-text-muted)]">Toll tax</span>
+        <span className="text-right font-medium text-[var(--nex-text)]">
           Payable at actual cost
         </span>
       </div>
 
       <div className="flex items-start justify-between gap-3">
-        <span className="text-white/60">Parking</span>
-        <span className="text-right font-medium text-[#F8F0E5]">
+        <span className="text-[var(--nex-text-muted)]">Parking</span>
+        <span className="text-right font-medium text-[var(--nex-text)]">
           Payable at actual cost
         </span>
       </div>
@@ -139,9 +137,36 @@ export default function Booking() {
 
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState("");
-  const [step, setStep] = useState("form"); // "form" | "review" | "success"
+  const [step, setStep] = useState("form"); // "form" | "summary" | "success"
   const [submitting, setSubmitting] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState(null);
+  const [estimating, setEstimating] = useState(false);
+  const [estimateBreakdown, setEstimateBreakdown] = useState(null);
+
+  const handleEstimatePrice = async (event) => {
+    if (event) event.preventDefault();
+    if (!car || estimating) return;
+    setApiError("");
+    if (!validateForm()) return;
+
+    setEstimating(true);
+    try {
+      const res = await api.post("/bookings/estimate", {
+        carId: car._id,
+        tripType: form.tripType,
+        totalKm: Number(form.totalKm) || 0,
+        pickupTime: form.pickupTime || null,
+        days: 1,
+      });
+      setEstimateBreakdown(res.data?.data || null);
+      setStep("summary");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      notify.error(err);
+    } finally {
+      setEstimating(false);
+    }
+  };
 
   const submittingRef = useRef(false);
   const minDate = getTodayDateString();
@@ -193,8 +218,11 @@ export default function Booking() {
   const carError = carId && carState.carId === carId ? carState.error : "";
 
   const { driverCharge, isPriceNegotiable, priceNegotiationMessage } = useMemo(
-    () => getOptionalCarPricingInfo(car),
-    [car]
+    () =>
+      getOptionalCarPricingInfo(
+        carId && carState.carId === carId ? carState.data : null
+      ),
+    [carId, carState.carId, carState.data]
   );
 
   const updateField = (event) => {
@@ -234,13 +262,6 @@ export default function Booking() {
   const hasValidRate =
     typeof ratePerKm === "number" && Number.isFinite(ratePerKm) && ratePerKm > 0;
 
-  const numericKm = Number(form.totalKm);
-  const hasValidKm = Number.isFinite(numericKm) && numericKm >= 1;
-
-  const estimatedBaseFare =
-    hasValidRate && hasValidKm
-      ? Number((numericKm * ratePerKm).toFixed(2))
-      : null;
 
   const validateForm = () => {
     const nextErrors = {};
@@ -304,8 +325,10 @@ export default function Booking() {
     return Object.keys(nextErrors).length === 0 && hasValidRate;
   };
 
-  const handleReview = (event) => {
+  const handleConfirmSubmit = async (event) => {
     event.preventDefault();
+    if (submittingRef.current) return;
+
     setApiError("");
 
     if (!car) {
@@ -316,13 +339,6 @@ export default function Booking() {
     if (!validateForm()) {
       return;
     }
-
-    setStep("review");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleConfirmSubmit = async () => {
-    if (submittingRef.current || !car) return;
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -384,16 +400,16 @@ export default function Booking() {
   const image = car?.images?.find((item) => item?.url)?.url;
 
   const inputClass =
-    "mt-2 h-11 w-full rounded-xl border border-white/15 bg-[#06132F] px-4 text-sm font-medium text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#80AFFF] focus:ring-2 focus:ring-[#80AFFF]/20";
+    "mt-2 h-11 w-full rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] px-4 text-sm font-medium text-[var(--nex-text)] outline-none transition-colors placeholder:text-[var(--nex-text-muted)] focus:border-[#80AFFF] focus:ring-2 focus:ring-[#80AFFF]/20";
 
   const readonlyInputClass =
-    "mt-2 flex h-11 w-full items-center rounded-xl border border-white/10 bg-[#06132F]/60 px-4 text-sm font-medium text-white/80";
+    "mt-2 flex h-11 w-full items-center rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)]/60 px-4 text-sm font-medium text-[var(--nex-text-muted)]";
 
-  const labelClass = "text-xs font-semibold text-[#F8F0E5]/90";
+  const labelClass = "text-xs font-semibold text-[var(--nex-text)]";
 
   const renderError = (field) =>
     errors[field] ? (
-      <p className="mt-1.5 text-xs font-medium text-red-300" role="alert">
+      <p className="mt-1.5 text-xs font-medium text-[var(--nex-error)]" role="alert">
         {errors[field]}
       </p>
     ) : null;
@@ -401,98 +417,98 @@ export default function Booking() {
   // Customer-facing booking confirmation view (kept separate from internal DB status).
   if (step === "success" && submittedBooking) {
     return (
-      <main className="min-h-screen bg-[#06132F] pb-20 pt-28 text-[#F8F0E5]">
+      <main className="min-h-screen bg-[var(--nex-input-bg)] pb-20 pt-28 text-[var(--nex-text)]">
         <div className="mx-auto max-w-2xl px-4 sm:px-6">
-          <div className="rounded-2xl border border-white/15 bg-[#082052] p-6 shadow-2xl sm:p-8">
+          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 shadow-2xl sm:p-8">
             <div className="mb-5 flex items-start gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#80AFFF]/30 bg-[#06132F] text-[#80AFFF]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] text-[var(--nex-focus-ring)]">
                 <FiCheckCircle size={24} />
               </div>
 
               <div>
-                <p className="text-[11px] font-bold tracking-[0.2em] text-[#80AFFF]">
+                <p className="text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
                   REQUEST RECEIVED
                 </p>
-                <h1 className="mt-1 text-2xl font-bold text-white">
+                <h1 className="mt-1 text-2xl font-bold text-[var(--nex-text)]">
                   Thank you for choosing NEXTRIDE!
                 </h1>
               </div>
             </div>
 
-            <p className="text-sm leading-6 text-white/80">
+            <p className="text-sm leading-6 text-[var(--nex-text-muted)]">
               Your booking request has been received successfully. Our team will
               contact you shortly to discuss the final fare and confirm your
               journey.
             </p>
 
-            <div className="mt-6 space-y-3 rounded-xl border border-white/12 bg-[#06132F] p-5 text-sm">
+            <div className="mt-6 space-y-3 rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] p-5 text-sm">
               <div className="flex justify-between gap-4">
-                <span className="text-white/55">Booking Reference</span>
-                <span className="break-all text-right font-mono text-xs font-semibold text-[#F8F0E5]">
+                <span className="text-[var(--nex-text-muted)]">Booking Reference</span>
+                <span className="break-all text-right font-mono text-xs font-semibold text-[var(--nex-text)]">
                   {submittedBooking._id}
                 </span>
               </div>
 
               {car && (
                 <div className="flex justify-between gap-4">
-                  <span className="text-white/55">Selected Vehicle</span>
-                  <span className="text-right font-semibold text-white">
+                  <span className="text-[var(--nex-text-muted)]">Selected Vehicle</span>
+                  <span className="text-right font-semibold text-[var(--nex-text)]">
                     {car.brand} {car.model}
                   </span>
                 </div>
               )}
 
               <div className="flex justify-between gap-4">
-                <span className="text-white/55">Trip Type</span>
-                <span className="font-semibold text-white">
+                <span className="text-[var(--nex-text-muted)]">Trip Type</span>
+                <span className="font-semibold text-[var(--nex-text)]">
                   {formatTripType(submittedBooking.tripType)}
                 </span>
               </div>
 
               <div className="flex justify-between gap-4">
-                <span className="text-white/55">Pickup &amp; Drop</span>
-                <span className="text-right font-semibold text-white">
-                  {submittedBooking.pickupLocation} →{" "}
+                <span className="text-[var(--nex-text-muted)]">Pickup &amp; Drop</span>
+                <span className="text-right font-semibold text-[var(--nex-text)]">
+                  {submittedBooking.pickupLocation} &rarr;{" "}
                   {submittedBooking.dropLocation}
                 </span>
               </div>
 
               <div className="flex justify-between gap-4">
-                <span className="text-white/55">
+                <span className="text-[var(--nex-text-muted)]">
                   {submittedBooking.tripType === "round-trip"
                     ? "Journey & Return Dates"
                     : "Journey Date"}
                 </span>
-                <span className="text-right font-semibold text-white">
+                <span className="text-right font-semibold text-[var(--nex-text)]">
                   {formatDisplayDate(submittedBooking.startDate)}
                   {submittedBooking.tripType === "round-trip" &&
                   submittedBooking.endDate
-                    ? ` – ${formatDisplayDate(submittedBooking.endDate)}`
+                    ? ` - ${formatDisplayDate(submittedBooking.endDate)}`
                     : ""}
                 </span>
               </div>
 
               <div className="flex justify-between gap-4">
-                <span className="text-white/55">Estimated Distance</span>
-                <span className="font-semibold text-white">
+                <span className="text-[var(--nex-text-muted)]">Estimated Distance</span>
+                <span className="font-semibold text-[var(--nex-text)]">
                   {Number(submittedBooking.totalKm).toLocaleString("en-IN")} km
                 </span>
               </div>
 
-              <div className="flex justify-between gap-4 border-t border-white/12 pt-3">
-                <span className="text-white/60">
+              <div className="flex justify-between gap-4 border-t border-[var(--nex-border)] pt-3">
+                <span className="text-[var(--nex-text-muted)]">
                   Estimated Base Fare (
                   {formatCurrency(submittedBooking.pricePerKm)}/km)
                 </span>
-                <span className="text-lg font-bold text-[#F8F0E5]">
+                <span className="text-lg font-bold text-[var(--nex-text)]">
                   {formatCurrency(submittedBooking.totalPrice)}
                 </span>
               </div>
 
               {driverCharge !== null && (
                 <div className="flex justify-between gap-4 text-xs">
-                  <span className="text-white/60">Driver charge</span>
-                  <span className="font-semibold text-white">
+                  <span className="text-[var(--nex-text-muted)]">Driver charge</span>
+                  <span className="font-semibold text-[var(--nex-text)]">
                     {driverCharge === 0
                       ? "Included"
                       : formatCurrency(driverCharge)}
@@ -504,13 +520,13 @@ export default function Booking() {
             </div>
 
             {isPriceNegotiable && priceNegotiationMessage && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#80AFFF]/25 bg-[#06132F] px-4 py-3 text-xs leading-5 text-white/80">
-                <FiInfo className="mt-0.5 shrink-0 text-[#80AFFF]" />
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] px-4 py-3 text-xs leading-5 text-[var(--nex-text-muted)]">
+                <FiInfo className="mt-0.5 shrink-0 text-[var(--nex-focus-ring)]" />
                 <span>{priceNegotiationMessage}</span>
               </div>
             )}
 
-            <p className="mt-4 text-xs leading-5 text-white/60">
+            <p className="mt-4 text-xs leading-5 text-[var(--nex-text-muted)]">
               Toll tax and parking charges are not included in the estimated
               base fare and are payable directly by the customer at actual cost.
               Our team will reach out to finalize your trip details.
@@ -519,14 +535,14 @@ export default function Booking() {
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link
                 to="/cars"
-                className="flex h-11 flex-1 items-center justify-center rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+                className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--nex-btn-bg)] px-6 py-3 text-sm font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] sm:flex-1 sm:text-xs"
               >
                 BROWSE CARS
               </Link>
 
               <Link
                 to="/"
-                className="flex h-11 flex-1 items-center justify-center rounded-xl border border-white/20 px-5 text-xs font-bold tracking-wide text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:text-[#80AFFF]"
+                className="flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--nex-border)] px-6 py-3 text-sm font-bold tracking-wide text-[var(--nex-text)] transition-colors hover:border-[#80AFFF] hover:text-[var(--nex-focus-ring)] sm:flex-1 sm:text-xs"
               >
                 BACK TO HOME
               </Link>
@@ -538,52 +554,40 @@ export default function Booking() {
   }
 
   return (
-    <main className="min-h-screen bg-[#06132F] pb-20 pt-28 text-[#F8F0E5]">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[var(--nex-bg)] pb-20 pt-28 text-[var(--nex-text)]">
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10">
         {/* Header */}
-        <div className="mb-10">
+        <div className="mb-6">
           <Link
             to={backToCarsUrl}
-            className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-white/65 transition-colors hover:text-[#80AFFF]"
+            className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[var(--nex-text-muted)] transition-colors hover:text-[var(--nex-focus-ring)]"
           >
             <FiArrowLeft />
             BACK TO AVAILABLE CARS
           </Link>
 
-          <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[#80AFFF]">
-            NEXTRIDE · BOOKING REQUEST
-          </p>
-
-          <h1 className="text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl lg:text-5xl">
-            {step === "review"
-              ? "Review your booking."
-              : "Complete your booking."}
+          <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--nex-text)] sm:text-3xl lg:text-4xl">
+            Complete your booking.
           </h1>
-
-          <p className="mt-3 max-w-xl text-sm leading-6 text-white/65">
-            {step === "review"
-              ? "Please review your vehicle, journey details, and fare breakdown before submitting your request."
-              : "Confirm your journey details and contact number to submit your booking request."}
-          </p>
         </div>
 
         {/* Loading state */}
         {loadingCar && (
-          <div className="rounded-2xl border border-white/12 bg-[#082052] p-8 text-sm text-white/70">
+          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-8 text-sm text-[var(--nex-text-muted)]">
             Loading your selected vehicle...
           </div>
         )}
 
         {/* Missing or invalid car error */}
         {!loadingCar && (!carId || carError || !car) && (
-          <div className="rounded-2xl border border-white/12 bg-[#082052] p-8">
+          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-8">
             <div className="flex items-start gap-3">
-              <FiAlertCircle className="mt-0.5 shrink-0 text-xl text-red-300" />
+              <FiAlertCircle className="mt-0.5 shrink-0 text-xl text-[var(--nex-error)]" />
               <div>
-                <h2 className="text-xl font-bold text-white">
+                <h2 className="text-xl font-bold text-[var(--nex-text)]">
                   {carId ? "Vehicle unavailable" : "No vehicle selected"}
                 </h2>
-                <p className="mt-2 text-sm text-white/65">
+                <p className="mt-2 text-sm text-[var(--nex-text-muted)]">
                   {carError ||
                     "Please choose an available vehicle from our fleet to continue."}
                 </p>
@@ -592,61 +596,77 @@ export default function Booking() {
 
             <Link
               to={backToCarsUrl}
-              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold tracking-wide text-[#082052] transition-colors hover:bg-white"
+              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
             >
               Explore available cars <FiArrowRight />
             </Link>
           </div>
         )}
 
-        {/* Booking Form or Review */}
-        {!loadingCar && !carError && car && (
-          <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.5fr_0.85fr]">
-            {/* Left column */}
-            <div>
-              {step === "form" ? (
-                <form onSubmit={handleReview} noValidate className="space-y-6">
-                  {/* Step 01: Journey Details */}
-                  <section className="rounded-2xl border border-white/12 bg-[#082052] p-5 sm:p-7">
-                    <div className="mb-6 flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#80AFFF]/25 bg-[#06132F] text-[#80AFFF]">
-                        <FiMapPin size={18} />
+        {/* Step 1: Mobile/Tablet single-column + Desktop two-column */}
+        {!loadingCar && !carError && car && step === "form" && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(340px,0.9fr)] lg:items-stretch lg:gap-6">
+            <div className="flex h-full min-w-0 flex-col gap-6">
+              {/* Mobile/Tablet Compact Vehicle Card (no large image) */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-4 sm:p-5 lg:hidden">
+                <div>
+                  <p className="text-[10px] font-bold tracking-[0.16em] text-[var(--nex-focus-ring)]">
+                    SELECTED VEHICLE
+                  </p>
+                  <h2 className="mt-1 text-base font-bold text-[var(--nex-text)]">
+                    {car.brand} {car.model}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[var(--nex-text-muted)]">
+                    {car.category} &middot; {car.seatingCapacity} Seats &middot; {car.fuelType}
+                  </p>
+                </div>
+                <Link
+                  to={backToCarsUrl}
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--nex-border)] px-4 text-xs font-bold text-[var(--nex-text)] transition-colors hover:border-[#80AFFF] hover:text-[var(--nex-focus-ring)]"
+                >
+                  Change vehicle
+                </Link>
+              </div>
+
+              <form id="booking-details-form" onSubmit={handleEstimatePrice} noValidate className="flex flex-1 flex-col gap-5">
+                  {/* Journey Details */}
+                  <section className="flex flex-1 flex-col rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 sm:p-6">
+                    <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] text-[var(--nex-focus-ring)]">
+                          <FiMapPin size={18} />
+                        </div>
+
+                        <div>
+                          <h2 className="text-lg font-bold text-[var(--nex-text)]">
+                            Journey details
+                          </h2>
+                        </div>
                       </div>
 
-                      <div>
-                        <p className="text-[10px] font-bold tracking-[0.16em] text-[#80AFFF]">
-                          STEP 01
-                        </p>
-                        <h2 className="text-lg font-bold text-white">
-                          Journey details
-                        </h2>
+                      <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[240px]">
+                        {[
+                          { value: "one-way", label: "One Way" },
+                          { value: "round-trip", label: "Round Trip" },
+                        ].map((option) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => handleTripTypeChange(option.value)}
+                            className={`h-10 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                              form.tripType === option.value
+                                ? "border-[#80AFFF] bg-[var(--nex-input-bg)] text-[var(--nex-text)]"
+                                : "border-[var(--nex-border)] bg-[var(--nex-input-bg)]/50 text-[var(--nex-text-muted)] hover:border-[var(--nex-focus-ring)]"
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
                       </div>
-                    </div>
-
-                    <label className={labelClass}>Trip type</label>
-
-                    <div className="mt-2.5 grid grid-cols-2 gap-3">
-                      {[
-                        { value: "one-way", label: "One Way" },
-                        { value: "round-trip", label: "Round Trip" },
-                      ].map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          onClick={() => handleTripTypeChange(option.value)}
-                          className={`h-11 rounded-xl border px-4 text-sm font-semibold transition-colors ${
-                            form.tripType === option.value
-                              ? "border-[#80AFFF] bg-[#06132F] text-[#F8F0E5]"
-                              : "border-white/15 bg-[#06132F]/50 text-white/65 hover:border-white/30"
-                          }`}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
                     </div>
                     {renderError("tripType")}
 
-                    <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor="pickupLocation" className={labelClass}>
                           Pickup location
@@ -682,7 +702,7 @@ export default function Booking() {
                           Journey date
                         </label>
                         <div className="relative">
-                          <FiCalendar className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[#80AFFF]" />
+                          <FiCalendar className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
                           <input
                             id="journeyDate"
                             type="date"
@@ -702,7 +722,7 @@ export default function Booking() {
                             Return date
                           </label>
                           <div className="relative">
-                            <FiCalendar className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[#80AFFF]" />
+                            <FiCalendar className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
                             <input
                               id="endDate"
                               type="date"
@@ -719,12 +739,12 @@ export default function Booking() {
                         <div>
                           <label htmlFor="pickupTime" className={labelClass}>
                             Pickup time{" "}
-                            <span className="font-normal text-white/45">
+                            <span className="font-normal text-[var(--nex-text-muted)]">
                               (Optional)
                             </span>
                           </label>
                           <div className="relative">
-                            <FiClock className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[#80AFFF]" />
+                            <FiClock className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
                             <input
                               id="pickupTime"
                               type="time"
@@ -741,12 +761,12 @@ export default function Booking() {
                         <div>
                           <label htmlFor="pickupTime" className={labelClass}>
                             Pickup time{" "}
-                            <span className="font-normal text-white/45">
+                            <span className="font-normal text-[var(--nex-text-muted)]">
                               (Optional)
                             </span>
                           </label>
                           <div className="relative">
-                            <FiClock className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[#80AFFF]" />
+                            <FiClock className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
                             <input
                               id="pickupTime"
                               type="time"
@@ -768,7 +788,7 @@ export default function Booking() {
                           Estimated distance (KM)
                         </label>
                         <div className="relative">
-                          <FiNavigation className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[#80AFFF]" />
+                          <FiNavigation className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
                           <input
                             id="totalKm"
                             name="totalKm"
@@ -786,30 +806,17 @@ export default function Booking() {
                         {renderError("totalKm")}
                       </div>
                     </div>
-                  </section>
 
-                  {/* Step 02: Customer Details */}
-                  <section className="rounded-2xl border border-white/12 bg-[#082052] p-5 sm:p-7">
-                    <div className="mb-6 flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#80AFFF]/25 bg-[#06132F] text-[#80AFFF]">
-                        <FiUser size={18} />
-                      </div>
+                    <div className="mt-6 border-t border-[var(--nex-border)] pt-5">
+                      <h3 className="mb-4 text-sm font-bold text-[var(--nex-text)]">
+                        Contact Details
+                      </h3>
 
-                      <div>
-                        <p className="text-[10px] font-bold tracking-[0.16em] text-[#80AFFF]">
-                          STEP 02
-                        </p>
-                        <h2 className="text-lg font-bold text-white">
-                          Your details
-                        </h2>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       <div>
                         <span className={labelClass}>Full name</span>
                         <div className={readonlyInputClass}>
-                          <FiUser className="mr-3 shrink-0 text-[#80AFFF]" />
+                          <FiUser className="mr-3 shrink-0 text-[var(--nex-focus-ring)]" />
                           <span className="truncate">
                             {user?.name || "Account name"}
                           </span>
@@ -819,19 +826,19 @@ export default function Booking() {
                       <div>
                         <span className={labelClass}>Email address</span>
                         <div className={readonlyInputClass}>
-                          <FiMail className="mr-3 shrink-0 text-[#80AFFF]" />
+                          <FiMail className="mr-3 shrink-0 text-[var(--nex-focus-ring)]" />
                           <span className="truncate">
                             {user?.email || "Account email"}
                           </span>
                         </div>
                       </div>
 
-                      <div className="sm:col-span-2">
+                      <div className="sm:col-span-2 xl:col-span-1">
                         <label htmlFor="phone" className={labelClass}>
                           Contact mobile number
                         </label>
                         <div className="relative">
-                          <FiPhone className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[#80AFFF]" />
+                          <FiPhone className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
                           <input
                             id="phone"
                             name="phone"
@@ -848,40 +855,14 @@ export default function Booking() {
                         {renderError("phone")}
                       </div>
 
-                      <div className="sm:col-span-2">
-                        <label
-                          htmlFor="specialInstructions"
-                          className={labelClass}
-                        >
-                          Special instructions{" "}
-                          <span className="font-normal text-white/45">
-                            (Optional)
-                          </span>
-                        </label>
-                        <textarea
-                          id="specialInstructions"
-                          name="specialInstructions"
-                          rows={3}
-                          maxLength={500}
-                          value={form.specialInstructions}
-                          onChange={updateField}
-                          placeholder="Any additional information for your journey..."
-                          className="mt-2 w-full resize-none rounded-xl border border-white/15 bg-[#06132F] px-4 py-3 text-sm font-medium text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#80AFFF] focus:ring-2 focus:ring-[#80AFFF]/20"
-                        />
-                        {renderError("specialInstructions")}
-                      </div>
                     </div>
-
-                    <p className="mt-4 text-xs text-white/55">
-                      Name and email are taken from your signed-in NEXTRIDE
-                      account.
-                    </p>
+                    </div>
                   </section>
 
                   {apiError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2.5 rounded-xl border border-red-300/35 bg-red-500/15 px-4 py-3 text-sm font-medium text-red-200"
+                      className="flex items-start gap-2.5 rounded-xl border border-[var(--nex-badge-danger-border)] bg-[var(--nex-badge-danger-bg)] px-4 py-3 text-sm font-medium text-[var(--nex-badge-danger-text)]"
                     >
                       <FiAlertCircle className="mt-0.5 shrink-0" />
                       <span>{apiError}</span>
@@ -890,303 +871,205 @@ export default function Booking() {
 
                   <button
                     type="submit"
-                    className="flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#F8F0E5] px-6 text-xs font-extrabold tracking-[0.1em] text-[#082052] transition-colors hover:bg-white"
+                    disabled={estimating || !car}
+                    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[var(--nex-btn-bg)] px-6 text-sm font-extrabold tracking-[0.1em] text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60 lg:hidden"
                   >
-                    REVIEW BOOKING
-                    <FiArrowRight size={16} />
+                    {estimating ? "LOADING PRICE BREAKDOWN..." : "VIEW PRICE BREAKDOWN"}
+                    {!estimating && <FiArrowRight size={16} />}
                   </button>
-
-                  <p className="text-center text-xs leading-5 text-white/55">
-                    Our team will contact you shortly after submission to
-                    discuss the final fare and confirm your journey.
-                  </p>
                 </form>
-              ) : (
-                /* Review Step */
-                <section className="space-y-6 rounded-2xl border border-white/12 bg-[#082052] p-5 sm:p-7">
-                  <div className="flex items-center justify-between gap-4 border-b border-white/12 pb-5">
-                    <div>
-                      <p className="text-[10px] font-bold tracking-[0.18em] text-[#80AFFF]">
-                        FINAL REVIEW
-                      </p>
-                      <h2 className="mt-1 text-xl font-bold text-white">
-                        Confirm booking details
-                      </h2>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStep("form");
-                        setApiError("");
-                      }}
-                      disabled={submitting}
-                      className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-3.5 py-2 text-xs font-semibold text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:text-[#80AFFF] disabled:opacity-50"
-                    >
-                      <FiEdit2 size={13} />
-                      Edit
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-                    <div className="rounded-xl border border-white/10 bg-[#06132F] p-4">
-                      <p className="text-xs text-white/50">Trip Type</p>
-                      <p className="mt-1 font-semibold text-white">
-                        {formatTripType(form.tripType)}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-[#06132F] p-4">
-                      <p className="text-xs text-white/50">Estimated Distance</p>
-                      <p className="mt-1 font-semibold text-white">
-                        {Number(form.totalKm).toLocaleString("en-IN")} km
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-[#06132F] p-4">
-                      <p className="text-xs text-white/50">Pickup Location</p>
-                      <p className="mt-1 font-semibold text-white">
-                        {form.pickupLocation}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-[#06132F] p-4">
-                      <p className="text-xs text-white/50">Drop Location</p>
-                      <p className="mt-1 font-semibold text-white">
-                        {form.dropLocation}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-[#06132F] p-4">
-                      <p className="text-xs text-white/50">
-                        {form.tripType === "round-trip"
-                          ? "Journey & Return Dates"
-                          : "Journey Date"}
-                      </p>
-                      <p className="mt-1 font-semibold text-white">
-                        {formatDisplayDate(form.journeyDate)}
-                        {form.tripType === "round-trip" && form.endDate
-                          ? ` – ${formatDisplayDate(form.endDate)}`
-                          : ""}
-                        {form.pickupTime ? ` at ${form.pickupTime}` : ""}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-[#06132F] p-4">
-                      <p className="text-xs text-white/50">Contact Number</p>
-                      <p className="mt-1 font-semibold text-white">
-                        {form.phone}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-[#06132F] p-4 sm:col-span-2">
-                      <p className="text-xs text-white/50">Account</p>
-                      <p className="mt-1 font-semibold text-white">
-                        {user?.name} ·{" "}
-                        <span className="font-normal text-white/75">
-                          {user?.email}
-                        </span>
-                      </p>
-                    </div>
-
-                    {form.specialInstructions.trim() && (
-                      <div className="rounded-xl border border-white/10 bg-[#06132F] p-4 sm:col-span-2">
-                        <p className="text-xs text-white/50">
-                          Special Instructions
-                        </p>
-                        <p className="mt-1 text-white/90">
-                          {form.specialInstructions.trim()}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Additional charges reminder before final submission */}
-                  <div className="rounded-xl border border-white/12 bg-[#06132F] p-4">
-                    <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#80AFFF]">
-                      Payment Responsibility
-                    </p>
-                    <p className="text-xs leading-5 text-white/75">
-                      Toll tax and parking charges are excluded from the
-                      estimated base fare and are payable directly by the
-                      customer at actual cost.
-                    </p>
-                  </div>
-
-                  {apiError && (
-                    <div
-                      role="alert"
-                      className="flex items-start gap-2.5 rounded-xl border border-red-300/35 bg-red-500/15 px-4 py-3 text-sm font-medium text-red-200"
-                    >
-                      <FiAlertCircle className="mt-0.5 shrink-0" />
-                      <span>{apiError}</span>
-                    </div>
-                  )}
-
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStep("form");
-                        setApiError("");
-                      }}
-                      disabled={submitting}
-                      className="flex h-12 items-center justify-center rounded-xl border border-white/20 px-6 text-xs font-bold tracking-wide text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:text-[#80AFFF] disabled:opacity-50 sm:w-44"
-                    >
-                      BACK TO EDIT
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleConfirmSubmit}
-                      disabled={submitting}
-                      className="flex h-12 flex-1 items-center justify-center gap-3 rounded-xl bg-[#F8F0E5] px-6 text-xs font-extrabold tracking-[0.1em] text-[#082052] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {submitting
-                        ? "SUBMITTING REQUEST..."
-                        : "CONFIRM & SUBMIT REQUEST"}
-                      {!submitting && <FiArrowRight size={16} />}
-                    </button>
-                  </div>
-                </section>
-              )}
             </div>
 
-            {/* Right column: Sticky Booking Summary */}
-            <aside className="lg:sticky lg:top-28">
-              <div className="overflow-hidden rounded-2xl border border-white/12 bg-[#082052]">
-                <div className="border-b border-white/12 p-5 sm:p-6">
-                  <p className="text-[10px] font-bold tracking-[0.18em] text-[#80AFFF]">
-                    YOUR SELECTION
-                  </p>
-                  <h2 className="mt-1.5 text-xl font-bold text-white">
-                    Booking summary
-                  </h2>
-                </div>
-
-                <div className="relative h-48 overflow-hidden bg-[#06132F]">
-                  {image ? (
-                    <img
-                      src={image}
-                      alt={`${car.brand} ${car.model}`}
-                      className="h-full w-full object-cover object-center"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-white/40">
-                      Vehicle image unavailable
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#06132F]/70 to-transparent" />
-                  <span className="absolute bottom-4 left-4 rounded-full border border-white/15 bg-[#06132F]/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#F8F0E5]">
-                    {car.category}
-                  </span>
-                </div>
-
-                <div className="space-y-5 p-5 sm:p-6">
+            {/* Desktop Right Column: Selected Vehicle Card */}
+            <aside className="hidden min-w-0 lg:flex lg:flex-col">
+              <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]">
+                {image && (
+                  <img
+                    src={image}
+                    alt={`${car.brand} ${car.model}`}
+                    className="h-52 w-full shrink-0 object-cover"
+                  />
+                )}
+                <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
                   <div>
-                    <h3 className="text-xl font-bold text-white">
+                    <p className="text-[10px] font-bold tracking-[0.18em] text-[var(--nex-focus-ring)]">
+                      SELECTED VEHICLE
+                    </p>
+                    <h2 className="mt-1 text-xl font-bold text-[var(--nex-text)]">
                       {car.brand} {car.model}
-                    </h3>
-                    <p className="mt-1 text-xs text-white/55">
-                      Chauffeur-driven vehicle
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--nex-text-muted)]">
+                      {car.category} &middot; {car.seatingCapacity} Seats &middot; {car.fuelType}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-4 text-xs text-white/65">
-                    <span className="flex items-center gap-1.5">
-                      <FiUsers className="text-[#80AFFF]" />
-                      {car.seatingCapacity || "—"} Seats
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <FiDroplet className="text-[#80AFFF]" />
-                      {car.fuelType || "—"}
-                    </span>
-                    {car.transmission && (
-                      <span className="flex items-center gap-1.5">
-                        <FiSettings className="text-[#80AFFF]" />
-                        {car.transmission}
+                  <div className="space-y-2 border-t border-[var(--nex-border)] pt-4 text-xs">
+                    <div className="flex justify-between gap-2 text-[var(--nex-text-muted)]">
+                      <span>{form.tripType === "round-trip" ? "Round-trip rate" : "One-way rate"}</span>
+                      <span className="shrink-0 font-semibold text-[var(--nex-text)]">
+                        {hasValidRate ? `${formatINR(ratePerKm)}/km` : "Quote on request"}
                       </span>
-                    )}
+                    </div>
+                    <div className="flex justify-between gap-2 text-[var(--nex-text-muted)]">
+                      <span>Driver allowance</span>
+                      <span className="shrink-0 font-semibold text-[var(--nex-text)]">
+                        {driverCharge > 0 ? `${formatINR(driverCharge)}/day` : "Not configured"}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Pricing breakdown */}
-                  <div className="space-y-3 rounded-xl border border-white/10 bg-[#06132F] p-4">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-white/60">
-                        {formatTripType(form.tripType)} Rate
-                      </span>
-                      <span className="font-semibold text-white">
-                        {hasValidRate
-                          ? `${formatCurrency(ratePerKm)}/km`
-                          : "Not available"}
-                      </span>
-                    </div>
+                  <div className="mt-auto space-y-2.5 pt-2">
+                    <button
+                      type="submit"
+                      form="booking-details-form"
+                      disabled={estimating || !car}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 text-xs font-extrabold tracking-[0.1em] text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {estimating ? "LOADING..." : "VIEW PRICE BREAKDOWN"}
+                      {!estimating && <FiArrowRight size={15} />}
+                    </button>
 
-                    <div className="flex justify-between text-xs">
-                      <span className="text-white/60">Estimated Distance</span>
-                      <span className="font-semibold text-white">
-                        {hasValidKm
-                          ? `${numericKm.toLocaleString("en-IN")} km`
-                          : "—"}
-                      </span>
-                    </div>
-
-                    {driverCharge !== null && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-white/60">Driver charge</span>
-                        <span className="font-semibold text-white">
-                          {driverCharge === 0
-                            ? "Included"
-                            : formatCurrency(driverCharge)}
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="border-t border-white/10 pt-3">
-                      <p className="text-[11px] text-white/60">
-                        Estimated Base Fare
-                      </p>
-                      <p className="mt-1 text-2xl font-bold text-[#F8F0E5]">
-                        {estimatedBaseFare !== null
-                          ? formatCurrency(estimatedBaseFare)
-                          : "—"}
-                      </p>
-                      <p className="mt-1.5 text-[10px] leading-4 text-white/55">
-                        Calculated from rate per kilometre and estimated
-                        distance. Final fare will be discussed and confirmed by
-                        our team.
-                      </p>
-                    </div>
-
-                    {/* Toll tax & parking kept strictly separate from estimated base fare */}
-                    <AdditionalChargesNote />
+                    <Link
+                      to={backToCarsUrl}
+                      className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--nex-border)] px-4 text-xs font-bold text-[var(--nex-text)] transition-colors hover:border-[#80AFFF] hover:text-[var(--nex-focus-ring)]"
+                    >
+                      Change vehicle
+                    </Link>
                   </div>
-
-                  {/* Shown only when backend car data explicitly enables negotiation */}
-                  {isPriceNegotiable && priceNegotiationMessage && (
-                    <div className="flex items-start gap-2.5 rounded-xl border border-[#80AFFF]/25 bg-[#06132F]/80 p-3 text-xs leading-5 text-white/80">
-                      <FiInfo className="mt-0.5 shrink-0 text-[#80AFFF]" />
-                      <span>{priceNegotiationMessage}</span>
-                    </div>
-                  )}
-
-                  <div className="flex gap-2.5 rounded-xl border border-[#80AFFF]/20 bg-[#06132F]/70 p-3">
-                    <FiCheckCircle className="mt-0.5 shrink-0 text-[#80AFFF]" />
-                    <p className="text-[11px] leading-5 text-white/70">
-                      Our team will contact you shortly to discuss the final
-                      fare and confirm your journey.
-                    </p>
-                  </div>
-
-                  <Link
-                    to={backToCarsUrl}
-                    className="block text-center text-xs font-semibold text-[#80AFFF] transition-colors hover:text-white"
-                  >
-                    Change vehicle
-                  </Link>
                 </div>
               </div>
             </aside>
+          </div>
+        )}
+
+        {/* Step 2: Journey Summary & Server-Validated Price Breakdown */}
+        {!loadingCar && !carError && car && step === "summary" && estimateBreakdown && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,1fr)] lg:items-start lg:gap-8">
+            <div className="min-w-0 space-y-5 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 sm:p-6">
+              <div>
+                <p className="text-[10px] font-bold tracking-[0.16em] text-[var(--nex-focus-ring)]">
+                  STEP 2 &middot; JOURNEY &amp; CUSTOMER DETAILS
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-[var(--nex-text)]">
+                  Trip details
+                </h2>
+              </div>
+
+              <div className="grid gap-3 border-t border-[var(--nex-border)] pt-4 text-xs text-[var(--nex-text-muted)] sm:grid-cols-2">
+                <p><span className="text-[var(--nex-text-muted)]">Trip Type:</span> {form.tripType}</p>
+                <p><span className="text-[var(--nex-text-muted)]">Date:</span> {form.journeyDate}</p>
+                <p className="break-words"><span className="text-[var(--nex-text-muted)]">Pickup:</span> {form.pickupLocation}</p>
+                <p className="break-words"><span className="text-[var(--nex-text-muted)]">Drop:</span> {form.dropLocation}</p>
+                <p><span className="text-[var(--nex-text-muted)]">Distance:</span> {estimateBreakdown.actualKm} km</p>
+                {form.pickupTime && <p><span className="text-[var(--nex-text-muted)]">Time:</span> {form.pickupTime}</p>}
+                <p><span className="text-[var(--nex-text-muted)]">Customer:</span> {user?.name || "Guest"}</p>
+                <p><span className="text-[var(--nex-text-muted)]">Phone:</span> {form.phone}</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("form");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                disabled={submitting}
+                className="flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--nex-border)] px-6 text-sm font-bold text-[var(--nex-text)] transition-colors hover:border-[#80AFFF] hover:text-[var(--nex-focus-ring)] disabled:opacity-50 sm:w-auto sm:text-xs"
+              >
+                EDIT JOURNEY DETAILS
+              </button>
+            </div>
+
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]">
+              {image && (
+                <img
+                  src={image}
+                  alt={`${car.brand} ${car.model}`}
+                  className="h-52 w-full object-cover sm:h-60"
+                />
+              )}
+              <div className="space-y-5 p-5 sm:p-6">
+                <div>
+                  <h2 className="text-xl font-bold text-[var(--nex-text)]">
+                    {car.brand} {car.model}
+                  </h2>
+                  <p className="text-xs text-[var(--nex-text-muted)]">
+                    {car.category} &middot; {car.seatingCapacity} Seats &middot; {car.fuelType}
+                  </p>
+                </div>
+
+                <div className="space-y-2.5 rounded-xl border border-[var(--nex-border)] bg-[var(--nex-surface-elevated)] p-4 text-xs">
+                  <div className="flex justify-between gap-2 text-[var(--nex-text-muted)]">
+                    <span>
+                      Base fare ({estimateBreakdown.actualKm} km &times;{" "}
+                      {formatINR(estimateBreakdown.ratePerKm)}/km)
+                    </span>
+                    <span className="shrink-0 font-semibold text-[var(--nex-text)]">
+                      {formatINR(estimateBreakdown.baseFare)}
+                    </span>
+                  </div>
+                  {estimateBreakdown.extraKm > 0 && (
+                    <div className="flex justify-between gap-2 text-[var(--nex-text-muted)]">
+                      <span>
+                        Extra KM ({estimateBreakdown.extraKm} km &times;{" "}
+                        {formatINR(estimateBreakdown.extraKmRate)})
+                      </span>
+                      <span className="shrink-0 font-semibold text-[var(--nex-text)]">
+                        {formatINR(estimateBreakdown.extraKmCharge)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-2 text-[var(--nex-text-muted)]">
+                    {estimateBreakdown.driverAllowanceRate > 0 ? (
+                      <>
+                        <span>
+                          Driver allowance ({formatINR(estimateBreakdown.driverAllowanceRate)}
+                          /day &times; {estimateBreakdown.driverAllowanceUnits || 1})
+                        </span>
+                        <span className="shrink-0 font-semibold text-[var(--nex-text)]">
+                          {formatINR(estimateBreakdown.driverAllowance)}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Driver allowance</span>
+                        <span className="shrink-0 font-medium text-[var(--nex-text-muted)]">Not configured</span>
+                      </>
+                    )}
+                  </div>
+                  {estimateBreakdown.nightCharge > 0 && (
+                    <div className="flex justify-between gap-2 text-[var(--nex-text-muted)]">
+                      <span>Night driving charge</span>
+                      <span className="shrink-0 font-semibold text-[var(--nex-text)]">
+                        {formatINR(estimateBreakdown.nightCharge)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-2 border-t border-[var(--nex-border)] pt-2 text-sm font-bold text-[var(--nex-text)]">
+                    <span>Estimated Total</span>
+                    <span className="shrink-0">
+                      {formatINR(estimateBreakdown.estimatedTotal)}
+                    </span>
+                  </div>
+                  {Array.isArray(estimateBreakdown.excludedCharges) &&
+                    estimateBreakdown.excludedCharges.length > 0 && (
+                      <p className="text-[11px] text-[var(--nex-text-muted)]">
+                        Payable separately at actuals:{" "}
+                        {estimateBreakdown.excludedCharges.join(", ")}.
+                      </p>
+                    )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleConfirmSubmit}
+                  disabled={submitting}
+                  className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[var(--nex-btn-bg)] px-6 text-sm font-extrabold tracking-[0.1em] text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60 sm:text-xs"
+                >
+                  {submitting ? "CONFIRMING BOOKING..." : "CONFIRM BOOKING"}
+                  {!submitting && <FiArrowRight size={16} />}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

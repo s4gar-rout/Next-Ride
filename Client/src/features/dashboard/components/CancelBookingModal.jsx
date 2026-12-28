@@ -26,26 +26,26 @@ export default function CancelBookingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06132F]/80 px-4 py-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--nex-surface-elevated)] px-4 py-6 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cancel-booking-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#082052] p-6 shadow-2xl shadow-black/40">
+      <div className="w-full max-w-md rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 shadow-2xl shadow-black/40">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-400/30 bg-red-500/15 text-red-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--nex-badge-danger-border)] bg-[var(--nex-badge-danger-bg)] text-[var(--nex-badge-danger-text)]">
               <FiAlertTriangle size={20} />
             </div>
             <div>
               <h2
                 id="cancel-booking-title"
-                className="text-lg font-bold text-white"
+                className="text-lg font-bold text-[var(--nex-text)]"
               >
                 Cancel booking?
               </h2>
               {bookingId && (
-                <p className="mt-0.5 font-mono text-[11px] text-white/55">
+                <p className="mt-0.5 font-mono text-[11px] text-[var(--nex-text-muted)]">
                   #{bookingId}
                 </p>
               )}
@@ -57,13 +57,13 @@ export default function CancelBookingModal({
             onClick={onClose}
             disabled={cancelling}
             aria-label="Close modal"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nex-border)] text-[var(--nex-text-muted)] transition-colors hover:bg-[var(--nex-hover-bg)] hover:text-[var(--nex-text)] disabled:opacity-40"
           >
             <FiX size={16} />
           </button>
         </div>
 
-        <p className="mt-4 text-sm leading-6 text-white/75">
+        <p className="mt-4 text-sm leading-6 text-[var(--nex-text-muted)]">
           Are you sure you want to cancel this booking? This action cannot be
           undone.
         </p>
@@ -71,7 +71,7 @@ export default function CancelBookingModal({
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-red-400/35 bg-red-500/15 px-4 py-3 text-xs font-medium text-red-200"
+            className="mt-4 rounded-xl border border-[var(--nex-badge-danger-border)] bg-[var(--nex-badge-danger-bg)] px-4 py-3 text-xs font-medium text-[var(--nex-badge-danger-text)]"
           >
             {error}
           </div>
@@ -82,7 +82,7 @@ export default function CancelBookingModal({
             type="button"
             onClick={onClose}
             disabled={cancelling}
-            className="h-11 rounded-xl border border-white/20 px-5 text-xs font-bold tracking-wide text-[#F8F0E5] transition-colors hover:border-white/40 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-11 rounded-xl border border-[var(--nex-border)] px-5 text-xs font-bold tracking-wide text-[var(--nex-text)] transition-colors hover:border-[var(--nex-focus-ring)] hover:bg-[var(--nex-hover-bg)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             KEEP BOOKING
           </button>

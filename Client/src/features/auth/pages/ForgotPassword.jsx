@@ -103,15 +103,15 @@ export default function ForgotPassword() {
   return (
     <AuthShell>
       <div className="mb-6">
-        <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[#80AFFF]">
+        <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
           PASSWORD RECOVERY
         </p>
 
-        <h1 className="text-2xl font-bold tracking-[-0.03em] text-white">
+        <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--nex-text)]">
           {sent ? "Check your email" : "Forgot your password?"}
         </h1>
 
-        <p className="mt-1.5 text-sm leading-6 text-white/70">
+        <p className="mt-1.5 text-sm leading-6 text-[var(--nex-text-muted)]">
           {sent
             ? "Use the 6-digit verification code sent to your email to set a new password."
             : "Enter your registered email address and we'll send you a 6-digit reset code."}
@@ -200,15 +200,15 @@ export default function ForgotPassword() {
               setEmailError("");
             }}
             disabled={submitting}
-            className="w-full py-1 text-xs font-medium text-white/60 transition-colors hover:text-white disabled:opacity-50"
+            className="w-full py-1 text-xs font-medium text-[var(--nex-text-muted)] transition-colors hover:text-[var(--nex-text)] disabled:opacity-50"
           >
             Use a different email address
           </button>
         </div>
       )}
 
-      <div className="mt-6 border-t border-white/15 pt-5 text-center">
-        <p className="text-xs text-white/70">
+      <div className="mt-6 border-t border-[var(--nex-border)] pt-5 text-center">
+        <p className="text-xs text-[var(--nex-text-muted)]">
           Remembered your password?{" "}
           <Link
             to="/login"

@@ -112,7 +112,7 @@ export default function OtpInput({
         {error && (
           <div
             role="alert"
-            className="mb-2 text-center text-xs font-medium text-red-300"
+            className="mb-2 text-center text-xs font-medium text-[var(--nex-error)]"
           >
             {error}
           </div>
@@ -142,10 +142,10 @@ export default function OtpInput({
             onKeyDown={(event) => handleKeyDown(index, event)}
             onPaste={handlePaste}
             onFocus={(event) => event.target.select()}
-            className={`h-12 w-full rounded-xl border bg-[#06132F] text-center text-lg font-bold text-white outline-none transition-colors focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
+            className={`h-12 w-full rounded-xl border bg-[var(--nex-input-bg)] text-center text-lg font-bold text-[var(--nex-text)] outline-none transition-colors focus:ring-2 disabled:cursor-not-allowed disabled:opacity-55 ${
               error
                 ? "border-red-400/75 focus:border-red-300 focus:ring-red-400/20"
-                : "border-white/15 focus:border-[#80AFFF] focus:ring-[#80AFFF]/20"
+                : "border-[var(--nex-input-border)] focus:border-[var(--nex-focus-ring)] focus:ring-[#80AFFF]/20"
             }`}
           />
         ))}

@@ -251,9 +251,9 @@ export default function AdminTourPackages() {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#082052]/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040B1A]/65 p-3 backdrop-blur-xs sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#082052]/10 bg-white p-5 shadow-2xl sm:p-6">
+            <div className="mb-5 flex items-center justify-between border-b border-[#082052]/10 pb-3">
               <h2 className="text-lg font-extrabold text-[#082052]">
                 {editingId ? "Edit Tour Package" : "Add Tour Package"}
               </h2>
@@ -261,6 +261,7 @@ export default function AdminTourPackages() {
                 type="button"
                 onClick={() => setModalOpen(false)}
                 className="rounded-lg p-1.5 text-[#082052]/60 hover:bg-[#F8F0E5]"
+                aria-label="Close modal"
               >
                 <FiX size={18} />
               </button>
@@ -268,7 +269,7 @@ export default function AdminTourPackages() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#082052]">
+                <label className="mb-1.5 block text-xs font-bold text-[#082052]">
                   Package Name *
                 </label>
                 <input
@@ -282,9 +283,9 @@ export default function AdminTourPackages() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-[#082052]">
+                  <label className="mb-1.5 block text-xs font-bold text-[#082052]">
                     Destination *
                   </label>
                   <input
@@ -298,7 +299,7 @@ export default function AdminTourPackages() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-[#082052]">
+                  <label className="mb-1.5 block text-xs font-bold text-[#082052]">
                     Duration *
                   </label>
                   <input
@@ -315,8 +316,8 @@ export default function AdminTourPackages() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#082052]">
-                  Itinerary & Description *
+                <label className="mb-1.5 block text-xs font-bold text-[#082052]">
+                  Itinerary &amp; Description *
                 </label>
                 <textarea
                   rows={3}
@@ -330,27 +331,30 @@ export default function AdminTourPackages() {
               </div>
 
               <div>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex items-center justify-between gap-2">
                   <label className="text-xs font-bold text-[#082052]">
-                    Assigned Cars & Pricing *
+                    Assigned Cars &amp; Pricing *
                   </label>
                   <button
                     type="button"
                     onClick={addCarRow}
-                    className="text-xs font-bold text-[#082052] hover:underline"
+                    className="shrink-0 rounded-lg border border-[#082052]/15 px-2.5 py-1 text-xs font-bold text-[#082052] transition-colors hover:bg-[#F8F0E5]"
                   >
                     + Add Car
                   </button>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {form.availableCars.map((row, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
+                    <div
+                      key={idx}
+                      className="flex flex-col gap-2 rounded-xl border border-[#082052]/10 bg-[#F8F0E5]/30 p-2.5 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0"
+                    >
                       <select
                         value={row.car}
                         onChange={(e) =>
                           handleCarRowChange(idx, "car", e.target.value)
                         }
-                        className="h-9 flex-1 rounded-xl border border-[#082052]/15 px-2 text-xs outline-none"
+                        className="h-10 w-full min-w-0 rounded-xl border border-[#082052]/15 px-3 text-xs outline-none sm:flex-1"
                       >
                         {cars.map((c) => (
                           <option key={c._id} value={c._id}>
@@ -358,42 +362,45 @@ export default function AdminTourPackages() {
                           </option>
                         ))}
                       </select>
-                      <input
-                        type="number"
-                        min={0}
-                        required
-                        value={row.packagePrice}
-                        onChange={(e) =>
-                          handleCarRowChange(idx, "packagePrice", e.target.value)
-                        }
-                        placeholder="Price ₹"
-                        className="h-9 w-28 rounded-xl border border-[#082052]/15 px-2 text-xs outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeCarRow(idx)}
-                        className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
-                      >
-                        <FiX size={14} />
-                      </button>
+                      <div className="flex items-center gap-2 sm:shrink-0">
+                        <input
+                          type="number"
+                          min={0}
+                          required
+                          value={row.packagePrice}
+                          onChange={(e) =>
+                            handleCarRowChange(idx, "packagePrice", e.target.value)
+                          }
+                          placeholder="Price (₹)"
+                          className="h-10 min-w-0 flex-1 rounded-xl border border-[#082052]/15 px-3 text-xs outline-none sm:w-28 sm:flex-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeCarRow(idx)}
+                          aria-label="Remove car"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 text-rose-600 transition-colors hover:bg-rose-50"
+                        >
+                          <FiX size={15} />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#082052]">
+                <label className="mb-1.5 block text-xs font-bold text-[#082052]">
                   Package Image {editingId ? "(optional)" : "*"}
                 </label>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                  className="text-xs"
+                  className="block w-full rounded-xl border border-[#082052]/15 p-2 text-xs text-[#082052] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#082052] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#F8F0E5] hover:file:opacity-90"
                 />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5 pt-1">
                 <input
                   id="tourPkgActive"
                   type="checkbox"
@@ -411,18 +418,18 @@ export default function AdminTourPackages() {
                 </label>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse gap-2.5 border-t border-[#082052]/10 pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-[#082052]/15 px-4 py-2 text-xs font-bold text-[#082052]"
+                  className="h-10 rounded-xl border border-[#082052]/15 px-5 text-xs font-bold text-[#082052] transition-colors hover:bg-[#F8F0E5]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl bg-[#F8F0E5] px-5 py-2 text-xs font-extrabold text-[#082052] ring-1 ring-[#082052]/15 hover:bg-[#082052] hover:text-white disabled:opacity-50"
+                  className="h-10 rounded-xl bg-[#F8F0E5] px-5 text-xs font-extrabold text-[#082052] ring-1 ring-[#082052]/15 transition-colors hover:bg-[#082052] hover:text-white disabled:opacity-50"
                 >
                   {submitting ? "Saving..." : "Save Package"}
                 </button>

@@ -246,9 +246,9 @@ export default function Register() {
 
   if (loading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#06132F]">
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--nex-bg)]">
         <div
-          className="h-7 w-7 animate-spin rounded-full border-2 border-white/15 border-t-[#80AFFF]"
+          className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--nex-border)] border-t-[#80AFFF]"
           aria-label="Loading session"
         />
       </main>
@@ -264,15 +264,15 @@ export default function Register() {
       {!otpStep ? (
         <>
           <div className="mb-6">
-            <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[#80AFFF]">
+            <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
               GET STARTED
             </p>
 
-            <h1 className="text-2xl font-bold tracking-[-0.03em] text-white">
+            <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--nex-text)]">
               Create your account
             </h1>
 
-            <p className="mt-1.5 text-sm leading-6 text-white/70">
+            <p className="mt-1.5 text-sm leading-6 text-[var(--nex-text-muted)]">
               Join NEXTRIDE and make every journey comfortable.
             </p>
           </div>
@@ -395,23 +395,23 @@ export default function Register() {
       ) : (
         <>
           <div className="mb-6 text-center">
-            <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[#80AFFF]/30 bg-[#06132F] text-[#80AFFF]">
+            <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--nex-focus-ring)]/30 bg-[var(--nex-surface-elevated)] text-[var(--nex-focus-ring)]">
               <FiShield size={20} />
             </div>
 
-            <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[#80AFFF]">
+            <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
               EMAIL VERIFICATION
             </p>
 
-            <h1 className="text-2xl font-bold tracking-[-0.03em] text-white">
+            <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--nex-text)]">
               Verify your email
             </h1>
 
-            <p className="mt-1.5 text-sm leading-6 text-white/70">
+            <p className="mt-1.5 text-sm leading-6 text-[var(--nex-text-muted)]">
               Enter the 6-digit code sent to
             </p>
 
-            <p className="mt-1 break-all text-sm font-semibold text-[#F8F0E5]">
+            <p className="mt-1 break-all text-sm font-semibold text-[var(--nex-text)]">
               {emailForVerification}
             </p>
           </div>
@@ -466,7 +466,7 @@ export default function Register() {
                 setFormError("");
               }}
               disabled={submitting || resending}
-              className="w-full py-1 text-xs font-medium text-white/60 transition-colors hover:text-white disabled:opacity-50"
+              className="w-full py-1 text-xs font-medium text-[var(--nex-text-muted)] transition-colors hover:text-[var(--nex-text)] disabled:opacity-50"
             >
               Back to registration
             </button>
@@ -474,8 +474,8 @@ export default function Register() {
         </>
       )}
 
-      <div className="mt-6 border-t border-white/15 pt-5 text-center">
-        <p className="text-xs text-white/70">
+      <div className="mt-6 border-t border-[var(--nex-border)] pt-5 text-center">
+        <p className="text-xs text-[var(--nex-text-muted)]">
           Already have an account?{" "}
           <Link
             to="/login"

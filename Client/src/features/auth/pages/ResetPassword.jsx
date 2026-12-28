@@ -203,19 +203,19 @@ export default function ResetPassword() {
     return (
       <AuthShell>
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/10 text-emerald-300">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--nex-badge-success-border)] bg-[var(--nex-badge-success-bg)] text-[var(--nex-badge-success-text)]">
             <FiCheckCircle size={24} />
           </div>
 
-          <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[#80AFFF]">
+          <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
             PASSWORD UPDATED
           </p>
 
-          <h1 className="text-2xl font-bold tracking-[-0.03em] text-white">
+          <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--nex-text)]">
             All set!
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-white/70">
+          <p className="mt-2 text-sm leading-6 text-[var(--nex-text-muted)]">
             {successMessage}
           </p>
 
@@ -228,7 +228,7 @@ export default function ResetPassword() {
             SIGN IN NOW
           </Link>
 
-          <p className="mt-4 text-xs text-white/50">
+          <p className="mt-4 text-xs text-[var(--nex-text-muted)]">
             Redirecting to sign in...
           </p>
         </div>
@@ -239,15 +239,15 @@ export default function ResetPassword() {
   return (
     <AuthShell>
       <div className="mb-6">
-        <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[#80AFFF]">
+        <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
           RESET PASSWORD
         </p>
 
-        <h1 className="text-2xl font-bold tracking-[-0.03em] text-white">
+        <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--nex-text)]">
           Set a new password
         </h1>
 
-        <p className="mt-1.5 text-sm leading-6 text-white/70">
+        <p className="mt-1.5 text-sm leading-6 text-[var(--nex-text-muted)]">
           Enter your 6-digit verification code and choose a new password.
         </p>
       </div>
@@ -357,8 +357,8 @@ export default function ResetPassword() {
         </button>
       </form>
 
-      <div className="mt-6 border-t border-white/15 pt-5 text-center">
-        <p className="text-xs text-white/70">
+      <div className="mt-6 border-t border-[var(--nex-border)] pt-5 text-center">
+        <p className="text-xs text-[var(--nex-text-muted)]">
           Back to{" "}
           <Link
             to="/login"

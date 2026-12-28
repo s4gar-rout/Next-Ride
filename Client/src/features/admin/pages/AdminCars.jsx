@@ -158,71 +158,35 @@ export default function AdminCars() {
           No cars match your current filters.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#082052]/10 bg-white shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#082052]/10 bg-[#F8F0E5]/50 text-xs font-bold uppercase tracking-wider text-[#082052]/70">
-                <tr>
-                  <th className="px-5 py-3.5">Vehicle</th>
-                  <th className="px-5 py-3.5">Type & Seats</th>
-                  <th className="px-5 py-3.5">One-Way / km</th>
-                  <th className="px-5 py-3.5">Round-Trip / km</th>
-                  <th className="px-5 py-3.5">Driver Charge</th>
-                  <th className="px-5 py-3.5">Negotiable</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#082052]/10">
-                {filteredCars.map((car) => (
-                  <tr key={car._id} className="hover:bg-[#F8F0E5]/20">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={car.images?.[0]?.url || "/placeholder-car.png"}
-                          alt={`${car.brand} ${car.model}`}
-                          className="h-12 w-16 rounded-lg border border-[#082052]/10 object-cover bg-[#F8F0E5]"
-                        />
-                        <div>
-                          <p className="font-bold text-[#082052]">
-                            {car.brand} {car.model}
-                          </p>
-                          <p className="text-xs text-[#082052]/60">
-                            {car.registrationNumber}
-                          </p>
-                        </div>
+        <>
+          {/* Mobile Card Layout */}
+          <div className="space-y-3 md:hidden">
+            {filteredCars.map((car) => (
+              <div
+                key={car._id}
+                className="rounded-2xl border border-[#082052]/10 bg-white p-4 shadow-xs"
+              >
+                <div className="flex items-start gap-3">
+                  <img
+                    src={car.images?.[0]?.url || "/placeholder-car.png"}
+                    alt={`${car.brand} ${car.model}`}
+                    className="h-16 w-20 shrink-0 rounded-xl border border-[#082052]/10 bg-[#F8F0E5] object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-[#082052]">
+                          {car.brand} {car.model}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#082052]/60">
+                          {car.registrationNumber}
+                        </p>
                       </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-[#082052]/80">
-                      <p className="font-semibold text-[#082052]">{car.category}</p>
-                      <p>{car.seatingCapacity} Seats • {car.fuelType}</p>
-                    </td>
-                    <td className="px-5 py-3.5 font-semibold text-[#082052]">
-                      {formatCurrency(car.pricing?.oneWayPerKm)}
-                    </td>
-                    <td className="px-5 py-3.5 font-semibold text-[#082052]">
-                      {formatCurrency(car.pricing?.roundTripPerKm)}
-                    </td>
-                    <td className="px-5 py-3.5 font-semibold text-[#082052]">
-                      {formatCurrency(car.driverCharge ?? 0)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                          car.isPriceNegotiable
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
-                      >
-                        {car.isPriceNegotiable ? "Yes" : "No"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5">
                       <button
                         type="button"
                         disabled={busyId === car._id}
                         onClick={() => handleToggleAvailability(car)}
-                        className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
                           car.isAvailable
                             ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
                             : "bg-rose-100 text-rose-800 hover:bg-rose-200"
@@ -230,33 +194,181 @@ export default function AdminCars() {
                       >
                         {car.isAvailable ? "Available" : "Unavailable"}
                       </button>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <Link
-                          to={`/admin/cars/${car._id}/edit`}
-                          className="rounded-lg border border-[#082052]/15 p-2 text-[#082052] hover:bg-[#F8F0E5]"
-                          aria-label={`Edit ${car.brand} ${car.model}`}
+                    </div>
+                    <p className="mt-1.5 text-xs text-[#082052]/75">
+                      <span className="font-semibold text-[#082052]">
+                        {car.category}
+                      </span>{" "}
+                      • {car.seatingCapacity} Seats • {car.fuelType}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#F8F0E5]/45 p-2.5 text-center">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#082052]/60">
+                      One-Way
+                    </p>
+                    <p className="mt-0.5 text-xs font-bold text-[#082052]">
+                      {formatCurrency(car.pricing?.oneWayPerKm)}
+                      <span className="font-normal text-[#082052]/60">/km</span>
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#082052]/60">
+                      Round-Trip
+                    </p>
+                    <p className="mt-0.5 text-xs font-bold text-[#082052]">
+                      {formatCurrency(car.pricing?.roundTripPerKm)}
+                      <span className="font-normal text-[#082052]/60">/km</span>
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#082052]/60">
+                      Driver
+                    </p>
+                    <p className="mt-0.5 text-xs font-bold text-[#082052]">
+                      {formatCurrency(car.driverCharge ?? 0)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#082052]/10 pt-3">
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      car.isPriceNegotiable
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    Negotiable: {car.isPriceNegotiable ? "Yes" : "No"}
+                  </span>
+
+                  <div className="inline-flex items-center gap-2">
+                    <Link
+                      to={`/admin/cars/${car._id}/edit`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#082052]/15 px-3 py-1.5 text-xs font-bold text-[#082052] hover:bg-[#F8F0E5]"
+                      aria-label={`Edit ${car.brand} ${car.model}`}
+                    >
+                      <FiEdit2 size={13} />
+                      Edit
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={busyId === car._id}
+                      onClick={() => handleDelete(car)}
+                      className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
+                      aria-label={`Delete ${car.brand} ${car.model}`}
+                    >
+                      <FiTrash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table Layout */}
+          <div className="hidden overflow-hidden rounded-2xl border border-[#082052]/10 bg-white shadow-xs md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[860px] text-left text-sm">
+                <thead className="border-b border-[#082052]/10 bg-[#F8F0E5]/50 text-xs font-bold uppercase tracking-wider text-[#082052]/70">
+                  <tr>
+                    <th className="whitespace-nowrap px-5 py-3.5">Vehicle</th>
+                    <th className="whitespace-nowrap px-5 py-3.5">Type &amp; Seats</th>
+                    <th className="whitespace-nowrap px-5 py-3.5">One-Way / km</th>
+                    <th className="whitespace-nowrap px-5 py-3.5">Round-Trip / km</th>
+                    <th className="whitespace-nowrap px-5 py-3.5">Driver Charge</th>
+                    <th className="whitespace-nowrap px-5 py-3.5">Negotiable</th>
+                    <th className="whitespace-nowrap px-5 py-3.5">Status</th>
+                    <th className="whitespace-nowrap px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#082052]/10">
+                  {filteredCars.map((car) => (
+                    <tr key={car._id} className="hover:bg-[#F8F0E5]/20">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={car.images?.[0]?.url || "/placeholder-car.png"}
+                            alt={`${car.brand} ${car.model}`}
+                            className="h-12 w-16 shrink-0 rounded-lg border border-[#082052]/10 bg-[#F8F0E5] object-cover"
+                          />
+                          <div className="min-w-0">
+                            <p className="whitespace-nowrap font-bold text-[#082052]">
+                              {car.brand} {car.model}
+                            </p>
+                            <p className="whitespace-nowrap text-xs text-[#082052]/60">
+                              {car.registrationNumber}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-xs text-[#082052]/80">
+                        <p className="font-semibold text-[#082052]">{car.category}</p>
+                        <p>{car.seatingCapacity} Seats • {car.fuelType}</p>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-[#082052]">
+                        {formatCurrency(car.pricing?.oneWayPerKm)}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-[#082052]">
+                        {formatCurrency(car.pricing?.roundTripPerKm)}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-[#082052]">
+                        {formatCurrency(car.driverCharge ?? 0)}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            car.isPriceNegotiable
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
                         >
-                          <FiEdit2 size={14} />
-                        </Link>
+                          {car.isPriceNegotiable ? "Yes" : "No"}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5">
                         <button
                           type="button"
                           disabled={busyId === car._id}
-                          onClick={() => handleDelete(car)}
-                          className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
-                          aria-label={`Delete ${car.brand} ${car.model}`}
+                          onClick={() => handleToggleAvailability(car)}
+                          className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                            car.isAvailable
+                              ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
+                              : "bg-rose-100 text-rose-800 hover:bg-rose-200"
+                          }`}
                         >
-                          <FiTrash2 size={14} />
+                          {car.isAvailable ? "Available" : "Unavailable"}
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <Link
+                            to={`/admin/cars/${car._id}/edit`}
+                            className="rounded-lg border border-[#082052]/15 p-2 text-[#082052] hover:bg-[#F8F0E5]"
+                            aria-label={`Edit ${car.brand} ${car.model}`}
+                          >
+                            <FiEdit2 size={14} />
+                          </Link>
+                          <button
+                            type="button"
+                            disabled={busyId === car._id}
+                            onClick={() => handleDelete(car)}
+                            className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
+                            aria-label={`Delete ${car.brand} ${car.model}`}
+                          >
+                            <FiTrash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

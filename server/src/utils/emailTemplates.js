@@ -32,7 +32,7 @@ export const escapeHtml = (value) => {
 const formatCurrency = (amount) => {
     const num = Number(amount);
     if (!Number.isFinite(num)) return null;
-    return `₹${num.toLocaleString('en-IN')}`;
+    return `\u20B9${num.toLocaleString('en-IN')}`;
 };
 
 const formatDate = (value) => {
@@ -258,7 +258,7 @@ export const passwordResetOtpTemplate = ({ otp, expiryMinutes = 5, supportEmail,
             This OTP is valid for <strong>${escapeHtml(expiryMinutes)} minutes</strong>.
           </p>
           <p style="margin: 0; font-size: 13px; line-height: 20px; color: ${COLORS.muted};">
-            <strong>Security Notice:</strong> Do not share this code with anyone. If you did not request a password reset, please ignore this email—your account remains secure.
+            <strong>Security Notice:</strong> Do not share this code with anyone. If you did not request a password reset, please ignore this email; your account remains secure.
           </p>
         `,
     });
@@ -277,65 +277,43 @@ ${BRAND_NAME} Team`;
     return { html, text };
 };
 
-// 3. Booking Request Received – Customer
+// 3. Booking Request Received â€“ Customer
 export const bookingRequestCustomerTemplate = (booking) => {
-    const estimatedFare = formatCurrency(booking.totalPrice);
-    const driverCharge = booking.driverCharge > 0 ? formatCurrency(booking.driverCharge) : null;
     const journeyDate = formatDate(booking.startDate);
 
     const html = emailLayout({
-        subtitle: 'Booking Request Received',
-        title: 'We Have Received Your Request',
+        subtitle: 'Booking Request',
+        title: 'Request Received',
         supportEmail: booking.supportEmail,
         supportPhone: booking.supportPhone,
         bodyHtml: `
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            Hello ${escapeHtml(booking.customerName || 'Valued Customer')},
-          </p>
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            Thank you for choosing ${BRAND_NAME}! Your booking request has been received successfully. Our team will contact you shortly to discuss the final fare and confirm your journey.
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
+            Hi ${escapeHtml(booking.customerName || 'Guest')}, we have received your booking request and will update you shortly.
           </p>
           ${renderSectionCard('Booking Summary', [
-              { label: 'Booking ID', value: booking.bookingId },
-              { label: 'Car', value: booking.carName },
-              { label: 'Trip Type', value: formatTripType(booking.tripType) },
-          ])}
-          ${renderSectionCard('Journey Details', [
-              { label: 'Pickup Location', value: booking.pickupLocation },
-              { label: 'Drop Location', value: booking.dropLocation },
+              { label: 'Booking Reference', value: booking.bookingId },
+              { label: 'Vehicle', value: booking.carName },
               { label: 'Journey Date', value: journeyDate },
-          ])}
-          ${renderSectionCard('Estimated Charges', [
-              { label: 'Estimated Fare', value: estimatedFare },
-              { label: 'Applicable Driver Charge', value: driverCharge },
-              { label: 'Toll Tax & Parking', value: 'Payable at actual cost' },
+              { label: 'Status', value: 'Pending' },
           ])}
         `,
     });
 
-    const text = `Booking Request Received - ${BRAND_NAME}
+    const text = `Request Received - ${BRAND_NAME}
 
-Hello ${booking.customerName || 'Valued Customer'},
+Hi ${booking.customerName || 'Guest'}, we have received your booking request.
 
-Thank you for choosing ${BRAND_NAME}! Your booking request has been received successfully. Our team will contact you shortly to discuss the final fare and confirm your journey.
-
-Booking ID: ${booking.bookingId}
-Car: ${booking.carName}
-Trip Type: ${formatTripType(booking.tripType)}
-Pickup: ${booking.pickupLocation}
-Drop: ${booking.dropLocation}
+Booking Reference: ${booking.bookingId}
+Vehicle: ${booking.carName}
 Journey Date: ${journeyDate}
-${estimatedFare ? `Estimated Fare: ${estimatedFare}\n` : ''}${driverCharge ? `Applicable Driver Charge: ${driverCharge}\n` : ''}Toll Tax & Parking: Payable at actual cost${formatSupportText(booking)}
-
-${BRAND_NAME} Team`;
+Status: Pending`;
 
     return { html, text };
 };
 
-// 4. New Booking Notification – Admin/Owner
+// 4. New Booking Request â€“ Admin / Owner
 export const bookingRequestAdminTemplate = (booking) => {
     const estimatedFare = formatCurrency(booking.totalPrice);
-    const driverCharge = booking.driverCharge > 0 ? formatCurrency(booking.driverCharge) : null;
     const journeyDate = formatDate(booking.startDate);
 
     const html = emailLayout({
@@ -344,233 +322,183 @@ export const bookingRequestAdminTemplate = (booking) => {
         supportEmail: booking.supportEmail,
         supportPhone: booking.supportPhone,
         bodyHtml: `
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            A new chauffeur-driven booking request has been submitted and requires review.
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
+            A new booking request requires your review.
           </p>
-          ${renderSectionCard('Customer Details', [
-              { label: 'Customer Name', value: booking.customerName },
-              { label: 'Customer Phone', value: booking.customerPhone },
-              { label: 'Customer Email', value: booking.customerEmail },
-          ])}
-          ${renderSectionCard('Booking & Journey Details', [
-              { label: 'Booking ID', value: booking.bookingId },
-              { label: 'Selected Car', value: booking.carName },
+          ${renderSectionCard('Request Details', [
+              { label: 'Booking Reference', value: booking.bookingId },
+              { label: 'Customer', value: booking.customerName },
+              { label: 'Phone', value: booking.customerPhone },
+              { label: 'Email', value: booking.customerEmail },
+              { label: 'Vehicle', value: booking.carName },
               { label: 'Trip Type', value: formatTripType(booking.tripType) },
-              { label: 'Pickup Location', value: booking.pickupLocation },
-              { label: 'Drop Location', value: booking.dropLocation },
+              { label: 'Pickup', value: booking.pickupLocation },
+              { label: 'Drop', value: booking.dropLocation },
               { label: 'Journey Date', value: journeyDate },
-          ])}
-          ${renderSectionCard('Fare Snapshot', [
               { label: 'Estimated Fare', value: estimatedFare },
-              { label: 'Driver Charge Snapshot', value: driverCharge },
+              { label: 'Status', value: 'Pending' },
           ])}
-          ${renderCtaButton('Review Booking in Admin Panel', booking.adminBookingUrl)}
+          ${renderCtaButton('Review Booking', booking.adminBookingUrl)}
         `,
     });
 
     const text = `New Booking Request - ${BRAND_NAME}
 
-Booking ID: ${booking.bookingId}
-Customer Name: ${booking.customerName}
-Customer Phone: ${booking.customerPhone}
-Customer Email: ${booking.customerEmail}
-Selected Car: ${booking.carName}
+Booking Reference: ${booking.bookingId}
+Customer: ${booking.customerName}
+Phone: ${booking.customerPhone}
+Email: ${booking.customerEmail}
+Vehicle: ${booking.carName}
 Trip Type: ${formatTripType(booking.tripType)}
 Pickup: ${booking.pickupLocation}
 Drop: ${booking.dropLocation}
 Journey Date: ${journeyDate}
-${estimatedFare ? `Estimated Fare: ${estimatedFare}\n` : ''}${driverCharge ? `Driver Charge Snapshot: ${driverCharge}\n` : ''}${booking.adminBookingUrl ? `Review Booking: ${booking.adminBookingUrl}\n` : ''}`;
+${estimatedFare ? `Estimated Fare: ${estimatedFare}\n` : ''}Status: Pending
+${booking.adminBookingUrl ? `Review Booking: ${booking.adminBookingUrl}\n` : ''}`;
 
     return { html, text };
 };
 
-// 5. Booking Confirmed – Customer
+// 5. Booking Confirmed â€“ Customer
 export const bookingConfirmedTemplate = (booking) => {
     const finalFare = formatCurrency(booking.finalAgreedFare);
-    const driverCharge = booking.driverCharge > 0 ? formatCurrency(booking.driverCharge) : null;
     const journeyDate = formatDate(booking.startDate);
 
     const html = emailLayout({
-        subtitle: 'Journey Confirmed',
-        title: 'Your Booking is Confirmed',
+        subtitle: 'Booking Confirmed',
+        title: 'Your Ride Is Confirmed',
         supportEmail: booking.supportEmail,
         supportPhone: booking.supportPhone,
         bodyHtml: `
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            Hello ${escapeHtml(booking.customerName || 'Valued Customer')},
-          </p>
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            Great news! Your ${BRAND_NAME} booking has been confirmed. Here are your confirmed journey details:
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
+            Hi ${escapeHtml(booking.customerName || 'Guest')}, your booking has been confirmed.
           </p>
           ${renderSectionCard('Booking Summary', [
-              { label: 'Booking ID', value: booking.bookingId },
-              { label: 'Car', value: booking.carName },
-              { label: 'Trip Type', value: formatTripType(booking.tripType) },
-          ])}
-          ${renderSectionCard('Journey Details', [
-              { label: 'Pickup Location', value: booking.pickupLocation },
-              { label: 'Drop Location', value: booking.dropLocation },
+              { label: 'Booking Reference', value: booking.bookingId },
+              { label: 'Vehicle', value: booking.carName },
               { label: 'Journey Date', value: journeyDate },
-              { label: 'Pickup Time', value: booking.pickupTime || 'As scheduled' },
-          ])}
-          ${renderSectionCard('Agreed Fare & Charges', [
-              { label: 'Final Agreed Fare', value: finalFare || 'Confirmed with team' },
-              { label: 'Driver Charge', value: driverCharge },
-              { label: 'Additional Charges', value: 'Toll tax & parking payable at actual cost' },
+              { label: 'Pickup', value: booking.pickupLocation },
+              { label: 'Drop', value: booking.dropLocation },
+              { label: 'Final Agreed Fare', value: finalFare },
+              { label: 'Status', value: 'Confirmed' },
           ])}
         `,
     });
 
-    const text = `Booking Confirmed - ${BRAND_NAME}
+    const text = `Your Ride Is Confirmed - ${BRAND_NAME}
 
-Hello ${booking.customerName || 'Valued Customer'},
+Hi ${booking.customerName || 'Guest'}, your booking has been confirmed.
 
-Your ${BRAND_NAME} booking has been confirmed!
-
-Booking ID: ${booking.bookingId}
-Car: ${booking.carName}
-Trip Type: ${formatTripType(booking.tripType)}
+Booking Reference: ${booking.bookingId}
+Vehicle: ${booking.carName}
+Journey Date: ${journeyDate}
 Pickup: ${booking.pickupLocation}
 Drop: ${booking.dropLocation}
-Journey Date: ${journeyDate}
-Pickup Time: ${booking.pickupTime || 'As scheduled'}
-Final Agreed Fare: ${finalFare || 'Confirmed with team'}
-${driverCharge ? `Driver Charge: ${driverCharge}\n` : ''}Additional Charges: Toll tax & parking payable at actual cost${formatSupportText(booking)}
-
-${BRAND_NAME} Team`;
+${finalFare ? `Final Agreed Fare: ${finalFare}\n` : ''}Status: Confirmed`;
 
     return { html, text };
 };
 
-// 6. Booking Rejected – Customer
+// 6. Booking Rejected â€“ Customer
 export const bookingRejectedTemplate = (booking) => {
     const journeyDate = formatDate(booking.startDate);
 
     const html = emailLayout({
         subtitle: 'Booking Update',
-        title: 'Booking Request Update',
+        title: 'Booking Request Unavailable',
         supportEmail: booking.supportEmail,
         supportPhone: booking.supportPhone,
         bodyHtml: `
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            Hello ${escapeHtml(booking.customerName || 'Valued Customer')},
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
+            Hi ${escapeHtml(booking.customerName || 'Guest')}, we are unable to confirm your booking request at this time.
           </p>
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            We sincerely apologize, but we are unable to accommodate your booking request at this time. Your booking request has been marked as <strong>rejected</strong>.
-          </p>
-          ${renderSectionCard('Booking & Journey Details', [
-              { label: 'Booking ID', value: booking.bookingId },
-              { label: 'Car', value: booking.carName },
-              { label: 'Pickup Location', value: booking.pickupLocation },
-              { label: 'Drop Location', value: booking.dropLocation },
+          ${renderSectionCard('Booking Summary', [
+              { label: 'Booking Reference', value: booking.bookingId },
+              { label: 'Vehicle', value: booking.carName },
               { label: 'Journey Date', value: journeyDate },
+              { label: 'Status', value: 'Rejected' },
           ])}
-          <p style="margin: 0; font-size: 14px; line-height: 20px; color: ${COLORS.muted};">
-            Please feel free to submit a new request for another vehicle or date, or reach out to our team for assistance.
-          </p>
         `,
     });
 
-    const text = `Booking Request Update - ${BRAND_NAME}
+    const text = `Booking Request Unavailable - ${BRAND_NAME}
 
-Hello ${booking.customerName || 'Valued Customer'},
+Hi ${booking.customerName || 'Guest'}, we are unable to confirm your booking request at this time.
 
-We sincerely apologize, but we are unable to accommodate your booking request at this time. Your booking request has been marked as rejected.
-
-Booking ID: ${booking.bookingId}
-Car: ${booking.carName}
-Pickup: ${booking.pickupLocation}
-Drop: ${booking.dropLocation}
-Journey Date: ${journeyDate}${formatSupportText(booking)}
-
-${BRAND_NAME} Team`;
+Booking Reference: ${booking.bookingId}
+Vehicle: ${booking.carName}
+Journey Date: ${journeyDate}
+Status: Rejected`;
 
     return { html, text };
 };
 
-// 7. Booking Cancelled – Customer
+// 7. Booking Cancelled â€“ Customer
 export const bookingCancelledTemplate = (booking) => {
     const journeyDate = formatDate(booking.startDate);
-    const cancellationDate = formatDate(booking.cancellationDate || new Date());
 
     const html = emailLayout({
-        subtitle: 'Cancellation Notice',
+        subtitle: 'Booking Update',
         title: 'Booking Cancelled',
         supportEmail: booking.supportEmail,
         supportPhone: booking.supportPhone,
         bodyHtml: `
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            Hello ${escapeHtml(booking.customerName || 'Valued Customer')},
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
+            Hi ${escapeHtml(booking.customerName || 'Guest')}, your booking has been cancelled.
           </p>
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            This is to confirm that your ${BRAND_NAME} booking has been <strong>cancelled</strong>.
-          </p>
-          ${renderSectionCard('Cancellation Summary', [
-              { label: 'Booking ID', value: booking.bookingId },
-              { label: 'Status', value: 'Cancelled' },
-              { label: 'Cancellation Date', value: cancellationDate },
-              { label: 'Car', value: booking.carName },
-              { label: 'Pickup Location', value: booking.pickupLocation },
-              { label: 'Drop Location', value: booking.dropLocation },
+          ${renderSectionCard('Booking Summary', [
+              { label: 'Booking Reference', value: booking.bookingId },
+              { label: 'Vehicle', value: booking.carName },
               { label: 'Journey Date', value: journeyDate },
+              { label: 'Status', value: 'Cancelled' },
           ])}
         `,
     });
 
     const text = `Booking Cancelled - ${BRAND_NAME}
 
-Hello ${booking.customerName || 'Valued Customer'},
+Hi ${booking.customerName || 'Guest'}, your booking has been cancelled.
 
-This is to confirm that your ${BRAND_NAME} booking has been cancelled.
-
-Booking ID: ${booking.bookingId}
-Status: Cancelled
-Cancellation Date: ${cancellationDate}
-Car: ${booking.carName}
-Pickup: ${booking.pickupLocation}
-Drop: ${booking.dropLocation}
-Journey Date: ${journeyDate}${formatSupportText(booking)}
-
-${BRAND_NAME} Team`;
+Booking Reference: ${booking.bookingId}
+Vehicle: ${booking.carName}
+Journey Date: ${journeyDate}
+Status: Cancelled`;
 
     return { html, text };
 };
 
-// 8. Booking Completed – Customer
+// 8. Booking Completed â€“ Customer
 export const bookingCompletedTemplate = (booking) => {
+    const finalFare = formatCurrency(booking.finalAgreedFare);
+    const journeyDate = formatDate(booking.startDate);
+
     const html = emailLayout({
         subtitle: 'Trip Completed',
-        title: 'Thank You for Travelling with Us',
+        title: 'Thank You for Riding with Us',
         supportEmail: booking.supportEmail,
         supportPhone: booking.supportPhone,
         bodyHtml: `
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            Hello ${escapeHtml(booking.customerName || 'Valued Customer')},
-          </p>
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
-            Your ${BRAND_NAME} trip has been marked as completed. We hope you had a comfortable and seamless journey.
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 22px; color: ${COLORS.text};">
+            Hi ${escapeHtml(booking.customerName || 'Guest')}, thank you for travelling with ${BRAND_NAME}.
           </p>
           ${renderSectionCard('Trip Summary', [
-              { label: 'Booking ID', value: booking.bookingId },
-              { label: 'Car', value: booking.carName },
-              { label: 'Pickup Location', value: booking.pickupLocation },
-              { label: 'Drop Location', value: booking.dropLocation },
+              { label: 'Booking Reference', value: booking.bookingId },
+              { label: 'Vehicle', value: booking.carName },
+              { label: 'Journey Date', value: journeyDate },
+              { label: 'Final Fare', value: finalFare },
+              { label: 'Status', value: 'Completed' },
           ])}
         `,
     });
 
-    const text = `Trip Completed - ${BRAND_NAME}
+    const text = `Thank You for Riding with Us - ${BRAND_NAME}
 
-Hello ${booking.customerName || 'Valued Customer'},
+Hi ${booking.customerName || 'Guest'}, thank you for travelling with ${BRAND_NAME}.
 
-Your ${BRAND_NAME} trip has been marked as completed. Thank you for travelling with us!
-
-Booking ID: ${booking.bookingId}
-Car: ${booking.carName}
-Pickup: ${booking.pickupLocation}
-Drop: ${booking.dropLocation}${formatSupportText(booking)}
-
-${BRAND_NAME} Team`;
+Booking Reference: ${booking.bookingId}
+Vehicle: ${booking.carName}
+Journey Date: ${journeyDate}
+${finalFare ? `Final Fare: ${finalFare}\n` : ''}Status: Completed`;
 
     return { html, text };
 };

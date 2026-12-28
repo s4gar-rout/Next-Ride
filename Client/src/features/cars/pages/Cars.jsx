@@ -85,15 +85,15 @@ export default function Cars() {
   }, [cars, category, sortBy, journey.tripType]);
 
   return (
-    <main className="min-h-screen bg-[#06132F] pb-20 pt-28 text-[#F8F0E5]">
+    <main className="min-h-screen bg-[var(--nex-bg)] pb-20 pt-28 text-[var(--nex-text)]">
       <CarsHero />
 
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
         <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#80AFFF]">
-              NEXTRIDE COLLECTION
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--nex-focus-ring)]">
+              NEXTRIDES COLLECTION
             </p>
 
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -102,7 +102,7 @@ export default function Cars() {
           </div>
 
           {!loading && !error && (
-            <p className="text-xs text-white/55">
+            <p className="text-xs text-[var(--nex-text-muted)]">
               {filteredCars.length}{" "}
               {filteredCars.length === 1 ? "vehicle" : "vehicles"} available
               {pagination?.totalCars > cars.length
@@ -114,34 +114,34 @@ export default function Cars() {
 
         {/* Journey Summary */}
         {showJourneySummary && (
-          <div className="mb-7 rounded-2xl border border-white/12 bg-[#082052] p-4 sm:p-5">
+          <div className="mb-7 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-4 sm:p-5">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
                 {(journey.pickup || journey.drop) && (
-                  <div className="flex items-center gap-2 font-semibold text-[#F8F0E5]">
-                    <FiMapPin size={15} className="shrink-0 text-[#80AFFF]" />
+                  <div className="flex items-center gap-2 font-semibold text-[var(--nex-text)]">
+                    <FiMapPin size={15} className="shrink-0 text-[var(--nex-focus-ring)]" />
                     <span>{journey.pickup || "Pickup not set"}</span>
-                    <span className="text-white/40">→</span>
+                    <span className="text-[var(--nex-text-muted)]">→</span>
                     <span>{journey.drop || "Drop not set"}</span>
                   </div>
                 )}
 
                 {journey.date && (
-                  <div className="flex items-center gap-2 text-xs font-medium text-white/80">
-                    <FiCalendar size={14} className="shrink-0 text-[#80AFFF]" />
+                  <div className="flex items-center gap-2 text-xs font-medium text-[var(--nex-text-muted)]">
+                    <FiCalendar size={14} className="shrink-0 text-[var(--nex-focus-ring)]" />
                     <span>{formatDisplayDate(journey.date)}</span>
                   </div>
                 )}
 
                 {journey.tripType && (
-                  <span className="rounded-full border border-[#80AFFF]/30 bg-[#06132F] px-3 py-1 text-[11px] font-semibold text-[#80AFFF]">
+                  <span className="rounded-full border border-[var(--nex-border)] bg-[var(--nex-bg)] px-3 py-1 text-[11px] font-semibold text-[var(--nex-focus-ring)]">
                     {formatTripType(journey.tripType)}
                   </span>
                 )}
 
                 {journey.totalKm && (
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-white/80">
-                    <FiNavigation size={13} className="shrink-0 text-[#80AFFF]" />
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--nex-text-muted)]">
+                    <FiNavigation size={13} className="shrink-0 text-[var(--nex-focus-ring)]" />
                     <span>{Number(journey.totalKm).toLocaleString("en-IN")} km est.</span>
                   </div>
                 )}
@@ -149,7 +149,7 @@ export default function Cars() {
 
               <Link
                 to="/#booking"
-                className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-white/20 px-3.5 py-2 text-xs font-semibold text-[#F8F0E5] transition-colors hover:border-[#80AFFF] hover:text-[#80AFFF]"
+                className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-[var(--nex-border)] px-3.5 py-2 text-xs font-semibold text-[var(--nex-text)] transition-colors hover:border-[#80AFFF] hover:text-[var(--nex-focus-ring)]"
               >
                 <FiEdit2 size={13} />
                 Edit Journey
@@ -172,14 +172,14 @@ export default function Cars() {
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="animate-pulse overflow-hidden rounded-2xl border border-white/[0.08] bg-[#082052]"
+                className="animate-pulse overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]"
               >
-                <div className="h-[185px] bg-white/[0.06]" />
+                <div className="h-[185px] bg-[var(--nex-hover-bg)]" />
                 <div className="space-y-4 p-4">
-                  <div className="h-4 w-1/3 rounded bg-white/10" />
-                  <div className="h-6 w-2/3 rounded bg-white/10" />
-                  <div className="h-12 rounded bg-white/[0.06]" />
-                  <div className="h-10 rounded bg-white/10" />
+                  <div className="h-4 w-1/3 rounded bg-[var(--nex-border)]" />
+                  <div className="h-6 w-2/3 rounded bg-[var(--nex-border)]" />
+                  <div className="h-12 rounded bg-[var(--nex-hover-bg)]" />
+                  <div className="h-10 rounded bg-[var(--nex-border)]" />
                 </div>
               </div>
             ))}
@@ -189,20 +189,20 @@ export default function Cars() {
         {/* Error State */}
         {!loading && error && (
           <div className="rounded-2xl border border-red-400/20 bg-red-400/[0.05] px-5 py-12 text-center">
-            <FiAlertCircle className="mx-auto mb-3 text-2xl text-red-300" />
+            <FiAlertCircle className="mx-auto mb-3 text-2xl text-[var(--nex-error)]" />
 
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-lg font-semibold text-[var(--nex-text)]">
               Unable to load vehicles
             </h2>
 
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-sm text-[var(--nex-text-muted)]">
               Something went wrong while fetching our fleet.
             </p>
 
             <button
               type="button"
               onClick={refresh}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#F8F0E5] px-5 py-3 text-xs font-bold text-[#082052] transition hover:bg-white"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 py-3 text-xs font-bold text-[var(--nex-btn-text)] transition hover:bg-[var(--nex-btn-hover)]"
             >
               <FiRefreshCw />
               Try Again
@@ -212,12 +212,12 @@ export default function Cars() {
 
         {/* Empty API Response */}
         {!loading && !error && cars.length === 0 && (
-          <div className="rounded-2xl border border-white/[0.08] bg-[#082052] px-5 py-14 text-center">
-            <h2 className="text-lg font-semibold text-white">
+          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] px-5 py-14 text-center">
+            <h2 className="text-lg font-semibold text-[var(--nex-text)]">
               No vehicles available
             </h2>
 
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-sm text-[var(--nex-text-muted)]">
               Please check back later.
             </p>
           </div>
@@ -225,12 +225,12 @@ export default function Cars() {
 
         {/* No Matching Filters */}
         {!loading && !error && cars.length > 0 && filteredCars.length === 0 && (
-          <div className="rounded-2xl border border-white/[0.08] bg-[#082052] px-5 py-14 text-center">
-            <h2 className="text-lg font-semibold text-white">
+          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] px-5 py-14 text-center">
+            <h2 className="text-lg font-semibold text-[var(--nex-text)]">
               No vehicles found
             </h2>
 
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-sm text-[var(--nex-text-muted)]">
               Try selecting another category.
             </p>
 
@@ -240,7 +240,7 @@ export default function Cars() {
                 setCategory("All");
                 setSortBy("recommended");
               }}
-              className="mt-5 rounded-xl border border-[#80AFFF]/40 px-5 py-2.5 text-xs font-semibold text-[#80AFFF] transition hover:bg-[#80AFFF]/10"
+              className="mt-5 rounded-xl border border-[var(--nex-border)] px-5 py-2.5 text-xs font-semibold text-[var(--nex-focus-ring)] transition hover:bg-[#80AFFF]/10"
             >
               Clear Filters
             </button>

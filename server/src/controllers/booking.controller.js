@@ -2,18 +2,69 @@ import mongoose from 'mongoose';
 import Booking from '../models/booking.model.js';
 import Car from '../models/car.model.js';
 
+import { calculateAuthoritativePricing } from '../services/pricing.service.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 import { sendError } from '../utils/ApiError.js';
 
 import {
     notifyNewBooking,
-    notifyBookingRequestCustomer,
     notifyBookingConfirmed,
     notifyBookingRejected,
     notifyBookingCompleted,
     notifyBookingCancelled
 } from '../services/bookingNotification.service.js';
+export const estimateBookingPrice = async (req, res, next) => {
+    try {
+        const { carId, tripType = 'one-way', totalKm = 0, pickupTime = null, days = 1 } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(carId)) {
+            return sendError(res, HTTP_STATUS.BAD_REQUEST, 'Invalid vehicle ID');
+        }
+
+        const car = await Car.findById(carId).lean();
+        if (!car || !car.isAvailable) {
+            return sendError(res, HTTP_STATUS.NOT_FOUND, 'Vehicle not found or unavailable');
+        }
+
+        const safeKm = Math.max(0, Number(totalKm) || 0);
+        const ratePerKm =
+            tripType === 'round-trip'
+                ? Number(car.pricing?.roundTripPerKm || car.pricing?.oneWayPerKm || 0)
+                : Number(car.pricing?.oneWayPerKm || car.pricing?.roundTripPerKm || 0);
+
+        const baseFare = Number((safeKm * ratePerKm).toFixed(2));
+        const driverAllowanceRate = Math.max(0, Number(car.driverCharge) || 0);
+        const safeDays = Math.max(1, Number(days) || 1);
+        const driverAllowance = Number((driverAllowanceRate * safeDays).toFixed(2));
+
+        const breakdown = calculateAuthoritativePricing({
+            baseFare,
+            includedKm: safeKm,
+            actualKm: safeKm,
+            extraKmRate: ratePerKm,
+            driverAllowance,
+            nightChargeConfig: {
+                enabled: false,
+                amount: 0,
+                scheduledTime: pickupTime,
+            },
+        });
+
+        return sendResponse(res, HTTP_STATUS.OK, 'Price estimate calculated', {
+            ...breakdown,
+            ratePerKm,
+            tripType,
+            driverAllowanceBasis: 'per-day',
+            driverAllowanceRate,
+            driverAllowanceUnits: safeDays,
+            excludedCharges: ['Toll tax (actuals)', 'Parking (actuals)', 'State permit (if applicable)'],
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const createBooking = async (req, res, next) => {
     try {
         const {
@@ -128,7 +179,6 @@ export const createBooking = async (req, res, next) => {
 
         // 7. Send booking notifications to owner and customer
         void notifyNewBooking(booking._id);
-        void notifyBookingRequestCustomer(booking._id);
 
         // 7. Send response
         return sendResponse(
@@ -211,11 +261,15 @@ export const getBookingById = async (req, res, next) => {
             );
         }
 
-        // Find booking belonging to logged-in user
-        const booking = await Booking.findOne({
-            _id: id,
-            user: req.user.id
-        }).populate('car');
+        const isAdmin = req.user?.role === 'admin';
+        const filter = isAdmin
+            ? { _id: id }
+            : { _id: id, user: req.user.id };
+
+        // Admins can view any booking; customers can only view their own
+        const booking = await Booking.findOne(filter)
+            .populate('car')
+            .populate('user', 'name email phone');
 
         if (!booking) {
             return sendError(
