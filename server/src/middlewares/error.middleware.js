@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendError } from '../utils/ApiError.js';
+import { logger } from '../utils/logger.js';
 
 export const errorMiddleware = (error, req, res, next) => {
 
@@ -66,12 +67,13 @@ export const errorMiddleware = (error, req, res, next) => {
         message = 'Something went wrong. Please try again.';
         errors = null;
 
-        console.error('Server Error:', {
+        logger.error('Unhandled server error', {
             name: error.name,
             message: error.message,
             path: req.originalUrl,
             method: req.method,
-            statusCode
+            statusCode,
+            ...(process.env.NODE_ENV !== 'production' ? { stack: error.stack } : {}),
         });
     }
 

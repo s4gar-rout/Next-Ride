@@ -1,12 +1,30 @@
 
 import { body } from 'express-validator';
 
+const getBookingType = (req) => req.body?.bookingType || 'direct';
+
 export const createBookingValidator = [
+    body('bookingType')
+        .optional()
+        .isIn(['direct', 'local-package', 'tour-package'])
+        .withMessage('Invalid booking type'),
+
     body('car')
         .isMongoId()
         .withMessage('Invalid car ID'),
 
+    body('localPackage')
+        .if((_val, { req }) => getBookingType(req) === 'local-package')
+        .isMongoId()
+        .withMessage('Invalid local package ID'),
+
+    body('tourPackage')
+        .if((_val, { req }) => getBookingType(req) === 'tour-package')
+        .isMongoId()
+        .withMessage('Invalid tour package ID'),
+
     body('tripType')
+        .if((_val, { req }) => getBookingType(req) === 'direct')
         .isIn(['one-way', 'round-trip'])
         .withMessage('Invalid trip type'),
 
@@ -16,6 +34,7 @@ export const createBookingValidator = [
         .withMessage('Pickup location is required'),
 
     body('dropLocation')
+        .if((_val, { req }) => getBookingType(req) === 'direct')
         .trim()
         .notEmpty()
         .withMessage('Drop location is required')
@@ -41,6 +60,7 @@ export const createBookingValidator = [
         }),
 
     body('endDate')
+        .if((_val, { req }) => getBookingType(req) === 'direct')
         .isISO8601()
         .withMessage('Valid end date is required')
         .custom((endDate, { req }) => {
@@ -51,6 +71,7 @@ export const createBookingValidator = [
         }),
 
     body('totalKm')
+        .if((_val, { req }) => getBookingType(req) === 'direct')
         .isFloat({ min: 1 })
         .withMessage('Total distance must be at least 1 KM'),
 

@@ -1,6 +1,7 @@
 
 import { Redis } from "@upstash/redis";
 import { configs } from "./env.js";
+import { logger } from "../utils/logger.js";
 
 const redisClient = new Redis({
     url: configs.UPSTASH_REDIS_REST_URL,
@@ -14,7 +15,7 @@ export const connectRedis = async () => {
         throw new Error("Upstash Redis connection failed");
     }
 
-    console.log("Upstash Redis Connected Successfully ✅");
+    logger.info("Upstash Redis connected successfully");
 };
 
 export default redisClient;

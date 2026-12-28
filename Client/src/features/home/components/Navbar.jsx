@@ -15,6 +15,7 @@ import {
 
 import useAuth from "../../../hooks/useAuth";
 import useBusinessPhone from "../../../hooks/useBusinessPhone";
+import notify from "../../../lib/notify";
 import AuthModal from "../../auth/components/AuthModal";
 
 const links = [
@@ -153,13 +154,42 @@ export default function Navbar({ dark = true, setDark }) {
 
     try {
       await logout();
+      navigate("/", { replace: true });
     } catch (error) {
-      console.error("Logout failed:", error);
+      notify.error(
+        error?.message || "Unable to log out right now. Please try again."
+      );
     } finally {
       loggingOutRef.current = false;
       setLoggingOut(false);
-      navigate("/", { replace: true });
     }
+  };
+
+  const { pathname, hash } = useLocation();
+
+  const isLinkActive = (href) => {
+    if (href === "/#home") {
+      return pathname === "/" && (!hash || hash === "#home");
+    }
+    if (href === "/#fleet") {
+      return (pathname === "/" && hash === "#fleet") || pathname.startsWith("/cars");
+    }
+    if (href === "/#destinations") {
+      return (
+        (pathname === "/" && hash === "#destinations") ||
+        pathname.startsWith("/destinations")
+      );
+    }
+    if (href === "/#packages") {
+      return (
+        (pathname === "/" && hash === "#packages") ||
+        pathname.startsWith("/packages")
+      );
+    }
+    if (href === "/#about") {
+      return (pathname === "/" && hash === "#about") || pathname === "/about";
+    }
+    return false;
   };
 
   // Sticky background & hide-on-scroll-down / show-on-scroll-up.
@@ -305,7 +335,8 @@ export default function Navbar({ dark = true, setDark }) {
               key={link.name}
               to={link.href}
               onClick={closeMenus}
-              className="whitespace-nowrap text-[13px] font-semibold text-white/85 transition-colors hover:text-[#80AFFF]"
+              aria-current={isLinkActive(link.href) ? "page" : undefined}
+              className="nav-link fx-17 whitespace-nowrap text-[13px] font-semibold text-white/90 focus-visible:outline-none"
             >
               {link.name}
             </Link>
@@ -440,7 +471,8 @@ export default function Navbar({ dark = true, setDark }) {
               to={link.href}
               tabIndex={menuOpen ? 0 : -1}
               onClick={closeMenus}
-              className="flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+              aria-current={isLinkActive(link.href) ? "page" : undefined}
+              className="nav-link fx-17 flex min-h-11 w-fit items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-white/90 focus-visible:outline-none"
             >
               {link.name}
             </Link>

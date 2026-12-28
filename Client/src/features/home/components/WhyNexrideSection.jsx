@@ -4,6 +4,11 @@ import {
   FiDollarSign,
   FiCheckCircle,
 } from "react-icons/fi";
+import {
+  RevealSection,
+  StaggerGroup,
+  StaggerItem,
+} from "../../../components/MotionPrimitives";
 
 const benefits = [
   {
@@ -36,13 +41,12 @@ export default function WhyNexrideSection({ dark = true }) {
   return (
     <section
       id="about"
-      className={`scroll-mt-28 px-4 py-20 text-[#F8F0E5] transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${
-        dark ? "bg-[#06132F]" : "bg-[#082052]"
-      }`}
+      className={`scroll-mt-28 px-4 py-20 text-[#F8F0E5] transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${dark ? "bg-[#06132F]" : "bg-[#082052]"
+        }`}
     >
       <div className="mx-auto grid max-w-[1450px] grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center lg:gap-20">
         {/* Left content */}
-        <div>
+        <RevealSection>
           <p className="mb-5 text-xs font-bold tracking-[0.22em] text-[#80AFFF]">
             WHY NEXTRIDE
           </p>
@@ -58,15 +62,15 @@ export default function WhyNexrideSection({ dark = true }) {
             From choosing your vehicle to reaching your destination, NEXTRIDE
             makes chauffeur-driven travel simple, comfortable, and convenient.
           </p>
-        </div>
+        </RevealSection>
 
         {/* Benefits */}
-        <div className="border-t border-white/15">
+        <StaggerGroup className="border-t border-white/15">
           {benefits.map((benefit) => {
             const Icon = benefit.icon;
 
             return (
-              <div
+              <StaggerItem
                 key={benefit.title}
                 className="group flex items-start gap-5 border-b border-white/15 py-6 transition-colors duration-200 hover:border-[#80AFFF]/50"
               >
@@ -83,10 +87,10 @@ export default function WhyNexrideSection({ dark = true }) {
                     {benefit.description}
                   </p>
                 </div>
-              </div>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGroup>
       </div>
     </section>
   );

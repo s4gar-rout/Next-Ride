@@ -41,3 +41,5 @@ export const uploadCarImages = upload.array('images', 5);
 export const uploadTourPackageImage = upload.single('image');
 
 export const uploadLocalPackageImage = upload.single('image');
+
+export const uploadIssueAttachment = upload.single('attachment');

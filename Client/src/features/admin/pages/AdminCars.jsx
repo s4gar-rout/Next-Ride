@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import notify from "../../../lib/notify";
 import { FiPlus, FiSearch, FiEdit2, FiTrash2 } from "react-icons/fi";
+import ConfirmModal from "../../../components/ConfirmModal";
 import {
   deleteAdminCar,
   getAdminCars,
@@ -20,6 +21,8 @@ export default function AdminCars() {
   const [search, setSearch] = useState("");
   const [availabilityFilter, setAvailabilityFilter] = useState("all");
   const [busyId, setBusyId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchCars = useCallback(async () => {
     try {
@@ -72,20 +75,23 @@ export default function AdminCars() {
     }
   };
 
-  const handleDelete = async (car) => {
-    const confirmed = window.confirm(
-      `Delete ${car.brand} ${car.model} (${car.registrationNumber})? This action cannot be undone.`
-    );
-    if (!confirmed) return;
+  const handleDelete = (car) => {
+    setDeleteTarget(car);
+  };
 
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
     try {
-      setBusyId(car._id);
-      await deleteAdminCar(car._id);
-      setCars((prev) => prev.filter((item) => item._id !== car._id));
+      setDeleting(true);
+      setBusyId(deleteTarget._id);
+      await deleteAdminCar(deleteTarget._id);
+      setCars((prev) => prev.filter((item) => item._id !== deleteTarget._id));
       notify.success("Car deleted successfully.");
+      setDeleteTarget(null);
     } catch (err) {
       notify.error(err);
     } finally {
+      setDeleting(false);
       setBusyId(null);
     }
   };
@@ -370,6 +376,23 @@ export default function AdminCars() {
           </div>
         </>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Car?"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete ${deleteTarget.brand} ${deleteTarget.model} (${deleteTarget.registrationNumber})? This action cannot be undone.`
+            : ""
+        }
+        cancelLabel="Cancel"
+        confirmLabel="Delete Car"
+        loadingLabel="Deleting..."
+        variant="danger"
+        loading={deleting}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

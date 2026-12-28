@@ -91,10 +91,15 @@
 }
 
 :root {
+  --primary: #F4FF2B;
+  --secondary: #0F191E;
+  --surface: #E2F1F2;
+  --bink: var(--secondary);
+  --bsurf: var(--surface);
+
   font-family: "Satoshi", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  scroll-behavior: smooth;
 }
 
 * {
@@ -453,6 +458,86 @@ input[type="date"] {
 }
 
 /* =====================================
+   FILL RIGHT CTA BUTTON (.btn.fx-4)
+===================================== */
+
+.btn {
+  --btn-bg: var(--nex-btn-bg, var(--bsurf));
+  --btn-ink: var(--nex-btn-text, var(--bink));
+  --btn-fill: #164DA0;
+  --btn-hover-ink: #F8F0E5;
+
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  background-color: var(--btn-bg);
+  color: var(--btn-ink);
+  transition:
+    color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn.fx-4::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--btn-fill);
+  transform: translateX(-100%);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn.fx-4:not(:disabled):not([aria-disabled="true"]):hover,
+.btn.fx-4:not(:disabled):not([aria-disabled="true"]):focus-visible {
+  color: var(--btn-hover-ink);
+}
+
+.btn.fx-4:not(:disabled):not([aria-disabled="true"]):hover::before,
+.btn.fx-4:not(:disabled):not([aria-disabled="true"]):focus-visible::before {
+  transform: translateX(0);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--nex-focus-ring);
+  outline-offset: 2px;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* =====================================
+   NAVBAR LINK UNDERLINE (.nav-link.fx-17)
+===================================== */
+
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-link.fx-17::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 2px;
+  background-color: #80AFFF;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.nav-link.fx-17:hover::after,
+.nav-link.fx-17:focus-visible::after,
+.nav-link.fx-17[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* =====================================
    REDUCED MOTION
 ===================================== */
 
@@ -466,6 +551,9 @@ input[type="date"] {
     animation: none;
   }
 
+  .btn,
+  .btn.fx-4::before,
+  .nav-link.fx-17::after,
   .destination-preview,
   .destination-preview img,
   .nex-hero-cta,

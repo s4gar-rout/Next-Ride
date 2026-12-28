@@ -7,9 +7,11 @@ import { rateLimit } from 'express-rate-limit';
 import { configs } from './src/config/env.js';
 
 // Custom Middleware
+import { requestContextMiddleware } from './src/middlewares/requestContext.middleware.js';
 import { errorMiddleware } from './src/middlewares/error.middleware.js';
 import { csrfProtection } from './src/middlewares/csrf.middleware.js';
 import { requestErrorMiddleware } from './src/middlewares/requestError.middleware.js';
+import { logger } from './src/utils/logger.js';
 
 // Constants
 import { HTTP_STATUS } from './src/constants/httpStatus.js';
@@ -29,8 +31,16 @@ import bookingRoutes from './src/routes/booking.routes.js';
 import emailRoutes from './src/routes/email.routes.js';
 import adminRoutes from './src/routes/admin.routes.js';
 import settingsRoutes from './src/routes/settings.routes.js';
+import destinationRoutes from './src/routes/destination.routes.js';
+import issueRoutes from './src/routes/issue.routes.js';
 
 const app = express();
+
+if (configs.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
+app.use(requestContextMiddleware);
 
 // 1. Security Middleware
 app.use(helmet());
@@ -49,26 +59,16 @@ app.use(express.urlencoded({
 app.use(cookieParser());
 
 // 3. CORS Configuration
-// 3. CORS Configuration
-console.log(
-    'Raw CLIENT_URL:',
-    JSON.stringify(configs.CLIENT_URL)
-);
-
 const allowedOrigins = configs.CLIENT_URL
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
-
-console.log('Parsed Allowed Origins:', allowedOrigins);
 
 app.use(cors({
     origin: (origin, callback) => {
         const normalizedOrigin = origin
             ? origin.trim().replace(/\/+$/, '')
             : null;
-
-        console.log('Incoming Origin:', normalizedOrigin || 'No Origin');
 
         if (!normalizedOrigin) {
             return callback(null, true);
@@ -78,7 +78,7 @@ app.use(cors({
             return callback(null, true);
         }
 
-        console.error('Blocked Origin:', normalizedOrigin);
+        logger.warn('Blocked CORS origin', { origin: normalizedOrigin });
 
         return callback(new Error('Origin not allowed by CORS'));
     },
@@ -132,6 +132,8 @@ app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/email', emailRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/settings', settingsRoutes);
+app.use('/api/v1/destinations', destinationRoutes);
+app.use('/api/v1/issues', issueRoutes);
 
 // 8. Not Found Middleware
 app.use(notFoundMiddleware);
@@ -144,6 +146,4 @@ app.use(errorMiddleware);
 
 
 
-console.log('Raw CLIENT_URL:', JSON.stringify(configs.CLIENT_URL));
-console.log('Parsed Allowed Origins:', allowedOrigins);
 export default app;

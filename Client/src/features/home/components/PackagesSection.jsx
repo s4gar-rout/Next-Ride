@@ -12,6 +12,7 @@ import {
 } from "react-icons/fi";
 
 import useTourPackages from "../../../hooks/useTourPackages";
+import { RevealSection } from "../../../components/MotionPrimitives";
 
 function PackageCard({ item }) {
   const [liked, setLiked] = useState(false);
@@ -80,11 +81,10 @@ function PackageCard({ item }) {
           onClick={() => setLiked((previous) => !previous)}
           aria-label={liked ? "Remove from favourites" : "Add to favourites"}
           aria-pressed={liked}
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition ${
-            liked
-              ? "border-white bg-white text-rose-500"
-              : "border-white/30 bg-[#082052]/65 text-white hover:bg-white/25"
-          }`}
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition ${liked
+            ? "border-white bg-white text-rose-500"
+            : "border-white/30 bg-[#082052]/65 text-white hover:bg-white/25"
+            }`}
         >
           <FiHeart size={18} className={liked ? "fill-current" : ""} />
         </button>
@@ -134,7 +134,7 @@ function PackageCard({ item }) {
 
           <Link
             to="/packages"
-            className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl bg-[#082052] px-4 py-3 text-xs font-bold tracking-wider text-[#F8F0E5] transition hover:bg-[#164DA0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5795FF]"
+            className="btn fx-4 flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl bg-[#082052] px-4 py-3 text-xs font-bold tracking-wider text-[#F8F0E5]"
           >
             VIEW PACKAGE
             <FiArrowRight size={15} className="shrink-0" />
@@ -162,18 +162,16 @@ export default function PackagesSection({ dark = true }) {
   return (
     <section
       id="packages"
-      className={`scroll-mt-28 px-4 py-20 transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${
-        dark ? "bg-[#082052] text-[#F8F0E5]" : "bg-[#F8F0E5] text-[#082052]"
-      }`}
+      className={`scroll-mt-28 px-4 py-20 transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${dark ? "bg-[#082052] text-[#F8F0E5]" : "bg-[#F8F0E5] text-[#082052]"
+        }`}
     >
-      <div className="mx-auto max-w-[1450px]">
+      <RevealSection className="mx-auto max-w-[1450px]">
         {/* Heading */}
         <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <p
-              className={`mb-3 text-[10px] font-bold tracking-[0.2em] ${
-                dark ? "text-[#80AFFF]" : "text-[#2868C7]"
-              }`}
+              className={`mb-3 text-[10px] font-bold tracking-[0.2em] ${dark ? "text-[#80AFFF]" : "text-[#2868C7]"
+                }`}
             >
               MADE FOR YOUR JOURNEY
             </p>
@@ -192,11 +190,10 @@ export default function PackagesSection({ dark = true }) {
 
           <Link
             to="/packages"
-            className={`group flex w-fit items-center gap-2 whitespace-nowrap text-sm font-bold transition ${
-              dark
-                ? "text-[#F8F0E5] hover:text-[#80AFFF]"
-                : "text-[#082052] hover:text-[#2868C7]"
-            }`}
+            className={`group flex w-fit items-center gap-2 whitespace-nowrap text-sm font-bold transition ${dark
+              ? "text-[#F8F0E5] hover:text-[#80AFFF]"
+              : "text-[#082052] hover:text-[#2868C7]"
+              }`}
           >
             VIEW ALL PACKAGES
             <FiArrowRight
@@ -262,11 +259,10 @@ export default function PackagesSection({ dark = true }) {
 
             <Link
               to="/contact"
-              className={`mt-6 rounded-lg border px-5 py-3 text-sm font-bold transition ${
-                dark
-                  ? "border-[#80AFFF]/40 text-[#80AFFF] hover:bg-[#80AFFF]/10"
-                  : "border-[#082052]/25 text-[#082052] hover:bg-[#082052]/5"
-              }`}
+              className={`mt-6 rounded-lg border px-5 py-3 text-sm font-bold transition ${dark
+                ? "border-[#80AFFF]/40 text-[#80AFFF] hover:bg-[#80AFFF]/10"
+                : "border-[#082052]/25 text-[#082052] hover:bg-[#082052]/5"
+                }`}
             >
               CONTACT US
             </Link>
@@ -281,7 +277,7 @@ export default function PackagesSection({ dark = true }) {
             ))}
           </div>
         )}
-      </div>
+      </RevealSection>
     </section>
   );
 }

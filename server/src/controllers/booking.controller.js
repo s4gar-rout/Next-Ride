@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import Booking from '../models/booking.model.js';
 import Car from '../models/car.model.js';
+import LocalPackage from '../models/localPackage.model.js';
+import TourPackage from '../models/tourPackage.model.js';
 
 import { calculateAuthoritativePricing } from '../services/pricing.service.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
@@ -14,17 +16,132 @@ import {
     notifyBookingCompleted,
     notifyBookingCancelled
 } from '../services/bookingNotification.service.js';
+
+const computeTourEndDate = (startDate, durationText) => {
+    const dayMatch = String(durationText || '').match(/(\d+)\s*day/i);
+    const days = dayMatch ? Math.max(1, Number(dayMatch[1])) : 1;
+    return new Date(startDate.getTime() + days * 24 * 60 * 60 * 1000);
+};
+
+const resolvePackageCarPricing = (pkg, carId) => {
+    const entry = (pkg.availableCars || []).find(
+        (item) => item.car && item.car.toString() === String(carId)
+    );
+    if (!entry) return null;
+    const packagePrice = Number(entry.packagePrice);
+    if (!Number.isFinite(packagePrice) || packagePrice < 0) return null;
+    return packagePrice;
+};
+
 export const estimateBookingPrice = async (req, res, next) => {
     try {
-        const { carId, tripType = 'one-way', totalKm = 0, pickupTime = null, days = 1 } = req.body;
+        const {
+            bookingType = 'direct',
+            carId,
+            localPackageId,
+            tourPackageId,
+            tripType = 'one-way',
+            totalKm = 0,
+            pickupTime = null,
+            days = 1,
+        } = req.body;
 
         if (!mongoose.Types.ObjectId.isValid(carId)) {
             return sendError(res, HTTP_STATUS.BAD_REQUEST, 'Invalid vehicle ID');
         }
 
-        const car = await Car.findById(carId).lean();
+        const car = await Car.findOne({ _id: carId, isDeleted: false }).lean();
         if (!car || !car.isAvailable) {
             return sendError(res, HTTP_STATUS.NOT_FOUND, 'Vehicle not found or unavailable');
+        }
+
+        if (bookingType === 'local-package') {
+            if (!mongoose.Types.ObjectId.isValid(localPackageId)) {
+                return sendError(res, HTTP_STATUS.BAD_REQUEST, 'Invalid local package ID');
+            }
+            const localPkg = await LocalPackage.findOne({
+                _id: localPackageId,
+                isDeleted: false,
+                isActive: true,
+            }).lean();
+            if (!localPkg) {
+                return sendError(res, HTTP_STATUS.NOT_FOUND, 'Local package not found or inactive');
+            }
+            const packagePrice = resolvePackageCarPricing(localPkg, carId);
+            if (packagePrice === null) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Selected vehicle is not available for this local package'
+                );
+            }
+
+            const breakdown = calculateAuthoritativePricing({
+                baseFare: packagePrice,
+                includedKm: localPkg.includedKm,
+                actualKm: localPkg.includedKm,
+                extraKmRate: localPkg.extraKmRate,
+                includedHours: localPkg.durationHours,
+                actualHours: localPkg.durationHours,
+                extraHourRate: localPkg.extraHourRate,
+            });
+
+            return sendResponse(res, HTTP_STATUS.OK, 'Local package price estimate calculated', {
+                ...breakdown,
+                bookingType: 'local-package',
+                packageName: localPkg.packageName,
+                durationHours: localPkg.durationHours,
+                includedKm: localPkg.includedKm,
+                extraKmRate: localPkg.extraKmRate,
+                extraHourRate: localPkg.extraHourRate,
+                packagePrice,
+                excludedCharges: [
+                    `Extra KM beyond ${localPkg.includedKm} km: ₹${localPkg.extraKmRate}/km`,
+                    `Extra hour beyond ${localPkg.durationHours} hrs: ₹${localPkg.extraHourRate}/hr`,
+                    'Toll tax (actuals)',
+                    'Parking (actuals)',
+                ],
+            });
+        }
+
+        if (bookingType === 'tour-package') {
+            if (!mongoose.Types.ObjectId.isValid(tourPackageId)) {
+                return sendError(res, HTTP_STATUS.BAD_REQUEST, 'Invalid tour package ID');
+            }
+            const tourPkg = await TourPackage.findOne({
+                _id: tourPackageId,
+                isDeleted: false,
+                isActive: true,
+            }).lean();
+            if (!tourPkg) {
+                return sendError(res, HTTP_STATUS.NOT_FOUND, 'Tour package not found or inactive');
+            }
+            const packagePrice = resolvePackageCarPricing(tourPkg, carId);
+            if (packagePrice === null) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Selected vehicle is not available for this tour package'
+                );
+            }
+
+            const breakdown = calculateAuthoritativePricing({
+                baseFare: packagePrice,
+            });
+
+            return sendResponse(res, HTTP_STATUS.OK, 'Tour package price estimate calculated', {
+                ...breakdown,
+                bookingType: 'tour-package',
+                packageName: tourPkg.packageName,
+                destination: tourPkg.destination,
+                duration: tourPkg.duration,
+                packagePrice,
+                excludedCharges: [
+                    'Toll tax (actuals)',
+                    'Parking (actuals)',
+                    'State permit (if applicable)',
+                ],
+            });
         }
 
         const safeKm = Math.max(0, Number(totalKm) || 0);
@@ -53,6 +170,7 @@ export const estimateBookingPrice = async (req, res, next) => {
 
         return sendResponse(res, HTTP_STATUS.OK, 'Price estimate calculated', {
             ...breakdown,
+            bookingType: 'direct',
             ratePerKm,
             tripType,
             driverAllowanceBasis: 'per-day',
@@ -68,7 +186,10 @@ export const estimateBookingPrice = async (req, res, next) => {
 export const createBooking = async (req, res, next) => {
     try {
         const {
+            bookingType = 'direct',
             car: carId,
+            localPackage: localPackageId,
+            tourPackage: tourPackageId,
             tripType,
             pickupLocation,
             dropLocation,
@@ -110,36 +231,163 @@ export const createBooking = async (req, res, next) => {
             );
         }
 
-        // 3. Get price according to trip type
-        const pricePerKm =
-            tripType === 'one-way'
-                ? car.pricing?.oneWayPerKm
-                : car.pricing?.roundTripPerKm;
-
-        if (
-            typeof pricePerKm !== 'number' ||
-            !Number.isFinite(pricePerKm) ||
-            pricePerKm <= 0
-        ) {
-            return sendError(
-                res,
-                HTTP_STATUS.BAD_REQUEST,
-                'Pricing not available for this trip type'
-            );
-        }
-
-        // 4. Calculate total price on backend & snapshot car-wise driver charge
-        const numericTotalKm = Number(totalKm);
-        const totalPrice = Number(
-            (numericTotalKm * pricePerKm).toFixed(2)
-        );
-        const driverChargeSnapshot =
-            typeof car.driverCharge === 'number' && Number.isFinite(car.driverCharge)
-                ? car.driverCharge
-                : 0;
-
         const parsedStartDate = new Date(startDate);
-        const parsedEndDate = new Date(endDate);
+        let parsedEndDate;
+        let bookingPayload;
+
+        if (bookingType === 'local-package') {
+            if (!mongoose.Types.ObjectId.isValid(localPackageId)) {
+                return sendError(res, HTTP_STATUS.BAD_REQUEST, 'Invalid local package ID');
+            }
+            const localPkg = await LocalPackage.findOne({
+                _id: localPackageId,
+                isDeleted: false,
+                isActive: true,
+            });
+            if (!localPkg) {
+                return sendError(res, HTTP_STATUS.NOT_FOUND, 'Local package not found or inactive');
+            }
+
+            const packagePrice = resolvePackageCarPricing(localPkg, carId);
+            if (packagePrice === null) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Selected vehicle is not available for this local package'
+                );
+            }
+
+            const pricing = calculateAuthoritativePricing({
+                baseFare: packagePrice,
+                includedKm: localPkg.includedKm,
+                actualKm: localPkg.includedKm,
+                extraKmRate: localPkg.extraKmRate,
+                includedHours: localPkg.durationHours,
+                actualHours: localPkg.durationHours,
+                extraHourRate: localPkg.extraHourRate,
+            });
+
+            parsedEndDate = new Date(
+                parsedStartDate.getTime() + localPkg.durationHours * 60 * 60 * 1000
+            );
+
+            bookingPayload = {
+                bookingType: 'local-package',
+                localPackage: localPkg._id,
+                tourPackage: null,
+                tripType: 'local-package',
+                pickupLocation: pickupLocation.trim(),
+                dropLocation: localPkg.packageName,
+                startDate: parsedStartDate,
+                endDate: parsedEndDate,
+                totalKm: localPkg.includedKm,
+                pricePerKm: 0,
+                driverCharge: 0,
+                totalPrice: pricing.estimatedTotal,
+                packageSnapshot: {
+                    packageName: localPkg.packageName,
+                    durationHours: localPkg.durationHours,
+                    includedKm: localPkg.includedKm,
+                    extraKmRate: localPkg.extraKmRate,
+                    extraHourRate: localPkg.extraHourRate,
+                    packagePrice,
+                },
+            };
+        } else if (bookingType === 'tour-package') {
+            if (!mongoose.Types.ObjectId.isValid(tourPackageId)) {
+                return sendError(res, HTTP_STATUS.BAD_REQUEST, 'Invalid tour package ID');
+            }
+            const tourPkg = await TourPackage.findOne({
+                _id: tourPackageId,
+                isDeleted: false,
+                isActive: true,
+            });
+            if (!tourPkg) {
+                return sendError(res, HTTP_STATUS.NOT_FOUND, 'Tour package not found or inactive');
+            }
+
+            const packagePrice = resolvePackageCarPricing(tourPkg, carId);
+            if (packagePrice === null) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Selected vehicle is not available for this tour package'
+                );
+            }
+
+            const pricing = calculateAuthoritativePricing({
+                baseFare: packagePrice,
+            });
+
+            parsedEndDate = computeTourEndDate(parsedStartDate, tourPkg.duration);
+
+            bookingPayload = {
+                bookingType: 'tour-package',
+                localPackage: null,
+                tourPackage: tourPkg._id,
+                tripType: 'tour-package',
+                pickupLocation: pickupLocation.trim(),
+                dropLocation: tourPkg.destination,
+                startDate: parsedStartDate,
+                endDate: parsedEndDate,
+                totalKm: 0,
+                pricePerKm: 0,
+                driverCharge: 0,
+                totalPrice: pricing.estimatedTotal,
+                packageSnapshot: {
+                    packageName: tourPkg.packageName,
+                    destination: tourPkg.destination,
+                    duration: tourPkg.duration,
+                    packagePrice,
+                },
+            };
+        } else {
+            // 3. Direct Car Booking: get price according to trip type
+            const pricePerKm =
+                tripType === 'one-way'
+                    ? car.pricing?.oneWayPerKm
+                    : car.pricing?.roundTripPerKm;
+
+            if (
+                typeof pricePerKm !== 'number' ||
+                !Number.isFinite(pricePerKm) ||
+                pricePerKm <= 0
+            ) {
+                return sendError(
+                    res,
+                    HTTP_STATUS.BAD_REQUEST,
+                    'Pricing not available for this trip type'
+                );
+            }
+
+            // 4. Calculate total price on backend & snapshot car-wise driver charge
+            const numericTotalKm = Number(totalKm);
+            const totalPrice = Number(
+                (numericTotalKm * pricePerKm).toFixed(2)
+            );
+            const driverChargeSnapshot =
+                typeof car.driverCharge === 'number' && Number.isFinite(car.driverCharge)
+                    ? car.driverCharge
+                    : 0;
+
+            parsedEndDate = new Date(endDate);
+
+            bookingPayload = {
+                bookingType: 'direct',
+                localPackage: null,
+                tourPackage: null,
+                tripType,
+                pickupLocation: pickupLocation.trim(),
+                dropLocation: dropLocation.trim(),
+                startDate: parsedStartDate,
+                endDate: parsedEndDate,
+                totalKm: numericTotalKm,
+                pricePerKm,
+                driverCharge: driverChargeSnapshot,
+                totalPrice,
+                packageSnapshot: null,
+            };
+        }
 
         // 5. Check overlapping active bookings
         const overlappingBooking = await Booking.findOne({
@@ -161,15 +409,7 @@ export const createBooking = async (req, res, next) => {
         const booking = await Booking.create({
             user: req.user.id,
             car: carId,
-            tripType,
-            pickupLocation: pickupLocation.trim(),
-            dropLocation: dropLocation.trim(),
-            startDate: parsedStartDate,
-            endDate: parsedEndDate,
-            totalKm: numericTotalKm,
-            pricePerKm,
-            driverCharge: driverChargeSnapshot,
-            totalPrice,
+            ...bookingPayload,
             phone: phone.trim(),
             specialInstructions: typeof specialInstructions === 'string'
                 ? specialInstructions.trim()
@@ -219,6 +459,8 @@ export const getMyBookings = async (req, res, next) => {
         const [bookings, totalBookings] = await Promise.all([
             Booking.find(filter)
                 .populate('car')
+                .populate('localPackage', 'packageName durationHours includedKm')
+                .populate('tourPackage', 'packageName destination duration')
                 .sort({ createdAt: -1 })
                 .skip((currentPage - 1) * pageLimit)
                 .limit(pageLimit),
@@ -269,6 +511,8 @@ export const getBookingById = async (req, res, next) => {
         // Admins can view any booking; customers can only view their own
         const booking = await Booking.findOne(filter)
             .populate('car')
+            .populate('localPackage', 'packageName durationHours includedKm extraKmRate extraHourRate')
+            .populate('tourPackage', 'packageName destination duration')
             .populate('user', 'name email phone');
 
         if (!booking) {
@@ -385,6 +629,8 @@ export const getAllBookings = async (req, res, next) => {
             Booking.find(filter)
                 .populate('user', 'name email phone')
                 .populate('car')
+                .populate('localPackage', 'packageName durationHours includedKm')
+                .populate('tourPackage', 'packageName destination duration')
                 .sort({ createdAt: -1 })
                 .skip((currentPage - 1) * pageLimit)
                 .limit(pageLimit),
@@ -515,12 +761,14 @@ export const updateBookingStatus = async (req, res, next) => {
                 $set: updatePayload
             },
             {
-                new: true,
+                returnDocument: 'after',
                 runValidators: true
             }
         )
             .populate('user', 'name email phone')
-            .populate('car');
+            .populate('car')
+            .populate('localPackage', 'packageName durationHours includedKm')
+            .populate('tourPackage', 'packageName destination duration');
 
         if (!updatedBooking) {
             return sendError(

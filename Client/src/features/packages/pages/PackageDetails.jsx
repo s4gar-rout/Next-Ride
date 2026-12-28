@@ -1,55 +1,77 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { FiArrowLeft, FiArrowUpRight, FiClock, FiMapPin } from "react-icons/fi";
-import { getLocalPackages } from "../../../services/localPackage.service";
-import { getTourPackages } from "../../../services/package.service";
+import {
+  FiArrowLeft,
+  FiArrowUpRight,
+  FiClock,
+  FiCompass,
+  FiMapPin,
+  FiTruck,
+} from "react-icons/fi";
+import { getLocalPackageById } from "../../../services/localPackage.service";
+import { getTourPackageById } from "../../../services/package.service";
+import formatINR from "../../../lib/formatCurrency";
 
 export default function PackageDetails() {
   const { id } = useParams();
-  const [pkg, setPkg] = useState(null);
-  const [category, setCategory] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [state, setState] = useState({
+    requestId: "",
+    pkg: null,
+    category: "",
+    error: "",
+  });
 
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const [tourRes, localRes] = await Promise.all([
-          getTourPackages({ page: 1, limit: 50 }).catch(() => null),
-          getLocalPackages({ page: 1, limit: 50 }).catch(() => null),
-        ]);
-        const tours = Array.isArray(tourRes?.packages) ? tourRes.packages : [];
-        const locals = Array.isArray(localRes?.packages) ? localRes.packages : [];
+    if (!id) return;
+    const controller = new AbortController();
 
-        const tour = tours.find((item) => item._id === id);
-        if (tour && active) {
-          setPkg(tour);
-          setCategory("Tour Package");
-          setLoading(false);
-          return;
-        }
-        const local = locals.find((item) => item._id === id);
-        if (local && active) {
-          setPkg(local);
-          setCategory("Local Package");
-          setLoading(false);
-          return;
-        }
-        if (active) setError("Package not found.");
-      } catch {
-        if (active) setError("Unable to load package details.");
-      } finally {
-        if (active) setLoading(false);
+    Promise.allSettled([
+      getTourPackageById(id, controller.signal),
+      getLocalPackageById(id, controller.signal),
+    ]).then(([tourResult, localResult]) => {
+      if (controller.signal.aborted) return;
+
+      if (tourResult.status === "fulfilled" && tourResult.value?._id) {
+        setState({
+          requestId: id,
+          pkg: tourResult.value,
+          category: "Tour Package",
+          error: "",
+        });
+        return;
       }
-    };
-    load();
-    return () => {
-      active = false;
-    };
+
+      if (localResult.status === "fulfilled" && localResult.value?._id) {
+        setState({
+          requestId: id,
+          pkg: localResult.value,
+          category: "Local Package",
+          error: "",
+        });
+        return;
+      }
+
+      setState({
+        requestId: id,
+        pkg: null,
+        category: "",
+        error: "Package not found.",
+      });
+    });
+
+    return () => controller.abort();
   }, [id]);
+
+  const loading = Boolean(id) && state.requestId !== id;
+  const pkg = loading ? null : state.pkg;
+  const category = loading ? "" : state.category;
+  const error = !id ? "Package not found." : loading ? "" : state.error;
+
+  const availableCars = Array.isArray(pkg?.availableCars) ? pkg.availableCars : [];
+  const prices = availableCars
+    .map((entry) => Number(entry.packagePrice))
+    .filter((p) => Number.isFinite(p) && p >= 0);
+  const startingPrice = prices.length > 0 ? Math.min(...prices) : null;
 
   return (
     <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
@@ -86,7 +108,7 @@ export default function PackageDetails() {
             {pkg.image?.url && (
               <img
                 src={pkg.image.url}
-                alt={pkg.title || pkg.packageName}
+                alt={pkg.packageName}
                 className="h-64 w-full object-cover sm:h-80"
               />
             )}
@@ -95,15 +117,27 @@ export default function PackageDetails() {
                 {category.toUpperCase()}
               </span>
               <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">
-                {pkg.title || pkg.packageName}
+                {pkg.packageName}
               </h1>
+
+              {pkg.destination && (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--nex-focus-ring)]">
+                  <FiCompass size={14} /> {pkg.destination}
+                </p>
+              )}
+
               {pkg.description && (
-                <p className="mt-3 text-sm leading-6 text-[var(--nex-text-muted)]">
+                <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[var(--nex-text-muted)]">
                   {pkg.description}
                 </p>
               )}
 
               <div className="mt-5 flex flex-wrap gap-4 text-xs text-[var(--nex-text-muted)]">
+                {pkg.duration && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <FiClock size={14} /> {pkg.duration}
+                  </span>
+                )}
                 {pkg.durationHours && (
                   <span className="inline-flex items-center gap-1.5">
                     <FiClock size={14} /> {pkg.durationHours} hrs
@@ -114,14 +148,64 @@ export default function PackageDetails() {
                     <FiMapPin size={14} /> {pkg.includedKm} km included
                   </span>
                 )}
+                {startingPrice !== null && (
+                  <span className="font-bold text-[var(--nex-text)]">
+                    Starting at {formatINR(startingPrice)}
+                  </span>
+                )}
+              </div>
+
+              {availableCars.length > 0 && (
+                <div className="mt-6 border-t border-[var(--nex-border)] pt-5">
+                  <h2 className="text-sm font-extrabold">
+                    Available Vehicles &amp; Pricing
+                  </h2>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {availableCars.map((entry) =>
+                      entry.car ? (
+                        <div
+                          key={entry.car._id}
+                          className="flex items-center justify-between rounded-xl border border-[var(--nex-border)] bg-[var(--nex-bg)] p-3 text-xs"
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-bold">
+                            <FiTruck size={14} /> {entry.car.brand} {entry.car.model}
+                          </span>
+                          <span className="font-extrabold">
+                            {formatINR(entry.packagePrice)}
+                          </span>
+                        </div>
+                      ) : null
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-6 border-t border-[var(--nex-border)] pt-5 text-xs text-[var(--nex-text-muted)]">
+                <p className="font-bold text-[var(--nex-text)]">
+                  Inclusions &amp; Policies
+                </p>
+                <ul className="mt-2 list-disc space-y-1 pl-4">
+                  <li>Chauffeur-driven private vehicle</li>
+                  {category === "Local Package" && (
+                    <>
+                      <li>Extra KM beyond {pkg.includedKm} km: {formatINR(pkg.extraKmRate)}/km</li>
+                      <li>Extra hour beyond {pkg.durationHours} hrs: {formatINR(pkg.extraHourRate)}/hr</li>
+                    </>
+                  )}
+                  <li>Toll tax, parking, and state permits (if applicable) payable at actuals</li>
+                </ul>
               </div>
 
               <div className="mt-8">
                 <Link
-                  to="/cars"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-6 py-3 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
+                  to={
+                    category === "Local Package"
+                      ? `/booking/local-package/${pkg._id}`
+                      : `/booking/tour-package/${pkg._id}`
+                  }
+                  className="btn fx-4 inline-flex items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-6 py-3 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)]"
                 >
-                  SELECT VEHICLE &amp; BOOK <FiArrowUpRight size={15} />
+                  BOOK THIS PACKAGE <FiArrowUpRight size={15} />
                 </Link>
               </div>
             </div>

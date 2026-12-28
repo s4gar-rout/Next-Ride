@@ -1,5 +1,6 @@
 import { sendEmail } from './email.service.js';
 import { getBookingNotificationData } from './notification.service.js';
+import { logger } from '../utils/logger.js';
 
 import {
     bookingRequestCustomerTemplate,
@@ -60,9 +61,7 @@ const sendBookingNotification = async ({
                     textContent: text,
                 });
 
-                console.info(
-                    `Booking notification sent successfully: ${subject}`
-                );
+                logger.info('Booking notification sent successfully', { subject });
 
                 return true;
 
@@ -71,10 +70,9 @@ const sendBookingNotification = async ({
                     isRetryableError(error) &&
                     attempt < MAX_ATTEMPTS;
 
-                console.error(
-                    `Booking notification attempt ${attempt}/${MAX_ATTEMPTS} failed:`,
-                    error.message
-                );
+                logger.error(`Booking notification attempt ${attempt}/${MAX_ATTEMPTS} failed`, {
+                    message: error.message,
+                });
 
                 if (!shouldRetry) {
                     throw error;
@@ -87,10 +85,10 @@ const sendBookingNotification = async ({
 
     } catch (error) {
         // Notification failure must never interrupt booking operations.
-        console.error(
-            `Booking notification permanently failed for booking ${bookingId}:`,
-            error.message
-        );
+        logger.error('Booking notification permanently failed', {
+            bookingId: String(bookingId),
+            message: error.message,
+        });
 
         return false;
     }

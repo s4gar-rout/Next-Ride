@@ -1,29 +1,55 @@
-
-import { Link, Routes, Route } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { Link, Routes, Route, useLocation } from "react-router-dom";
 
 import MainLayout from "./app/layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
-import AdminLayout from "./features/admin/layouts/AdminLayout";
-import AdminDashboard from "./features/admin/pages/AdminDashboard";
-import AdminCars from "./features/admin/pages/AdminCars";
-import AdminCarForm from "./features/admin/pages/AdminCarForm";
-import AdminBookings from "./features/admin/pages/AdminBookings";
-import AdminBookingDetails from "./features/admin/pages/AdminBookingDetails";
-import AdminLocalPackages from "./features/admin/pages/AdminLocalPackages";
-import AdminTourPackages from "./features/admin/pages/AdminTourPackages";
+import { AnimatedPage } from "./components/MotionPrimitives";
 import Home from "./features/home/pages/Home";
-import Cars from "./features/cars/pages/Cars";
-import Packages from "./features/packages/pages/Packages";
-import PackageDetails from "./features/packages/pages/PackageDetails";
-import Booking from "./features/booking/pages/Booking";
-import Login from "./features/auth/pages/Login";
-import Register from "./features/auth/pages/Register";
-import ForgotPassword from "./features/auth/pages/ForgotPassword";
-import ResetPassword from "./features/auth/pages/ResetPassword";
-import Profile from "./features/dashboard/pages/Profile";
-import MyBookings from "./features/dashboard/pages/MyBookings";
-import BookingDetails from "./features/dashboard/pages/BookingDetails";
+
+const AdminLayout = lazy(() => import("./features/admin/layouts/AdminLayout"));
+const AdminDashboard = lazy(() => import("./features/admin/pages/AdminDashboard"));
+const AdminCars = lazy(() => import("./features/admin/pages/AdminCars"));
+const AdminCarForm = lazy(() => import("./features/admin/pages/AdminCarForm"));
+const AdminBookings = lazy(() => import("./features/admin/pages/AdminBookings"));
+const AdminBookingDetails = lazy(() => import("./features/admin/pages/AdminBookingDetails"));
+const AdminLocalPackages = lazy(() => import("./features/admin/pages/AdminLocalPackages"));
+const AdminTourPackages = lazy(() => import("./features/admin/pages/AdminTourPackages"));
+const AdminIssues = lazy(() => import("./features/admin/pages/AdminIssues"));
+
+const Cars = lazy(() => import("./features/cars/pages/Cars"));
+const Packages = lazy(() => import("./features/packages/pages/Packages"));
+const PackageDetails = lazy(() => import("./features/packages/pages/PackageDetails"));
+const Destinations = lazy(() => import("./features/destinations/pages/Destinations"));
+const DestinationDetails = lazy(() => import("./features/destinations/pages/DestinationDetails"));
+const Booking = lazy(() => import("./features/booking/pages/Booking"));
+const LocalPackageBooking = lazy(() => import("./features/booking/pages/LocalPackageBooking"));
+const TourPackageBooking = lazy(() => import("./features/booking/pages/TourPackageBooking"));
+const Login = lazy(() => import("./features/auth/pages/Login"));
+const Register = lazy(() => import("./features/auth/pages/Register"));
+const ForgotPassword = lazy(() => import("./features/auth/pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./features/auth/pages/ResetPassword"));
+const Profile = lazy(() => import("./features/dashboard/pages/Profile"));
+const MyBookings = lazy(() => import("./features/dashboard/pages/MyBookings"));
+const BookingDetails = lazy(() => import("./features/dashboard/pages/BookingDetails"));
+const About = lazy(() => import("./features/info/pages/About"));
+const Faqs = lazy(() => import("./features/info/pages/Faqs"));
+const Contact = lazy(() => import("./features/info/pages/Contact"));
+const TermsAndConditions = lazy(() => import("./features/info/pages/TermsAndConditions"));
+const ReportIssue = lazy(() => import("./features/issues/pages/ReportIssue"));
+const MyReports = lazy(() => import("./features/issues/pages/MyReports"));
+
+function RouteFallback() {
+  return (
+    <div
+      className="flex min-h-[60vh] items-center justify-center bg-[var(--nex-bg)]"
+      aria-busy="true"
+      aria-label="Loading page"
+    >
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--nex-border)] border-t-[var(--nex-focus-ring)]" />
+    </div>
+  );
+}
 
 function NotFound() {
   return (
@@ -37,7 +63,7 @@ function NotFound() {
       </h1>
 
       <p className="mt-5 max-w-md text-sm leading-7 text-[var(--nex-text-muted)]">
-        The page you're looking for doesn't exist or may have been moved.
+        The page you&apos;re looking for doesn&apos;t exist or may have been moved.
       </p>
 
       <Link
@@ -51,71 +77,111 @@ function NotFound() {
 }
 
 function App() {
+  const { pathname } = useLocation();
+  const routeKey = pathname.startsWith("/admin") ? "/admin" : pathname;
+
   return (
-    <Routes>
-      <Route element={<MainLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/cars" element={<Cars />} />
-        <Route path="/packages" element={<Packages />} />
-        <Route path="/packages/:id" element={<PackageDetails />} />
-        <Route
-          path="/booking"
-          element={
-            <ProtectedRoute>
-              <Booking />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <Profile />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/my-bookings"
-          element={
-            <ProtectedRoute>
-              <MyBookings />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/my-bookings/:id"
-          element={
-            <ProtectedRoute>
-              <BookingDetails />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="*" element={<NotFound />} />
-      </Route>
+    <Suspense fallback={<RouteFallback />}>
+      <AnimatedPage key={routeKey}>
+        <Routes>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/cars" element={<Cars />} />
+          <Route path="/destinations" element={<Destinations />} />
+          <Route path="/destinations/:slug" element={<DestinationDetails />} />
+          <Route path="/packages" element={<Packages />} />
+          <Route path="/packages/:id" element={<PackageDetails />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/faqs" element={<Faqs />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+          <Route path="/terms" element={<TermsAndConditions />} />
+          <Route path="/report-issue" element={<ReportIssue />} />
+          <Route
+            path="/my-reports"
+            element={
+              <ProtectedRoute>
+                <MyReports />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking"
+            element={
+              <ProtectedRoute>
+                <Booking />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking/local-package/:id"
+            element={
+              <ProtectedRoute>
+                <LocalPackageBooking />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking/tour-package/:id"
+            element={
+              <ProtectedRoute>
+                <TourPackageBooking />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookings />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-bookings/:id"
+            element={
+              <ProtectedRoute>
+                <BookingDetails />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
+        </Route>
 
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
-      <Route
-        path="/admin"
-        element={
-          <AdminRoute>
-            <AdminLayout />
-          </AdminRoute>
-        }
-      >
-        <Route index element={<AdminDashboard />} />
-        <Route path="cars" element={<AdminCars />} />
-        <Route path="cars/new" element={<AdminCarForm />} />
-        <Route path="cars/:id/edit" element={<AdminCarForm />} />
-        <Route path="bookings" element={<AdminBookings />} />
-        <Route path="bookings/:id" element={<AdminBookingDetails />} />
-        <Route path="local-packages" element={<AdminLocalPackages />} />
-        <Route path="tour-packages" element={<AdminTourPackages />} />
-      </Route>
-    </Routes>
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminLayout />
+            </AdminRoute>
+          }
+        >
+          <Route index element={<AdminDashboard />} />
+          <Route path="cars" element={<AdminCars />} />
+          <Route path="cars/new" element={<AdminCarForm />} />
+          <Route path="cars/:id/edit" element={<AdminCarForm />} />
+          <Route path="bookings" element={<AdminBookings />} />
+          <Route path="bookings/:id" element={<AdminBookingDetails />} />
+          <Route path="local-packages" element={<AdminLocalPackages />} />
+          <Route path="tour-packages" element={<AdminTourPackages />} />
+          <Route path="issues" element={<AdminIssues />} />
+        </Route>
+      </Routes>
+      </AnimatedPage>
+    </Suspense>
   );
 }
 

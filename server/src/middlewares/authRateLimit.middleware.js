@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import redisClient from '../config/redis.js';
+import { logger } from '../utils/logger.js';
 
 const RATE_LIMIT_SCRIPT = `
     local limit = tonumber(ARGV[1])
@@ -86,10 +87,9 @@ export const authRateLimit = ({
 
             next();
         } catch (error) {
-            console.error(
-                `Rate limiter error (${name}):`,
-                error.message
-            );
+            logger.error(`Rate limiter error (${name})`, {
+                message: error.message,
+            });
 
             // Fail closed: do not allow authentication requests
             // when the rate-limit service is unavailable.

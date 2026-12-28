@@ -20,3 +20,11 @@ export const getTourPackages = async (params = {}, signal) => {
     pagination: response.data.data.pagination,
   };
 };
+
+export const getTourPackageById = async (id, signal) => {
+  const response = await api.get(`/tour-packages/${encodeURIComponent(id)}`, {
+    signal,
+  });
+
+  return response.data?.data;
+};

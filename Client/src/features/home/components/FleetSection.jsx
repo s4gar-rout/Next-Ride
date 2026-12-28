@@ -7,6 +7,7 @@ import {
 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import useCars from "../../../hooks/useCars";
+import { RevealSection } from "../../../components/MotionPrimitives";
 
 function getSelectorGridClass(count) {
   if (count === 2) return "grid grid-cols-1 gap-2 sm:grid-cols-2";
@@ -55,17 +56,15 @@ export default function FleetSection({ dark = true }) {
   return (
     <section
       id="fleet"
-      className={`scroll-mt-28 px-4 py-20 transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${
-        dark ? "bg-[#06132F] text-[#F8F0E5]" : "bg-[#F8F0E5] text-[#082052]"
-      }`}
+      className={`scroll-mt-28 px-4 py-20 transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${dark ? "bg-[#06132F] text-[#F8F0E5]" : "bg-[#F8F0E5] text-[#082052]"
+        }`}
     >
-      <div className="mx-auto max-w-[1450px]">
+      <RevealSection className="mx-auto max-w-[1450px]">
         <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <p
-              className={`mb-3 text-xs font-bold tracking-[0.2em] ${
-                dark ? "text-[#80AFFF]" : "text-[#2868C7]"
-              }`}
+              className={`mb-3 text-xs font-bold tracking-[0.2em] ${dark ? "text-[#80AFFF]" : "text-[#2868C7]"
+                }`}
             >
               TRAVEL IN COMFORT
             </p>
@@ -81,11 +80,10 @@ export default function FleetSection({ dark = true }) {
 
           <Link
             to="/cars"
-            className={`group flex w-fit items-center gap-2 text-sm font-bold transition ${
-              dark
-                ? "text-[#F8F0E5] hover:text-[#80AFFF]"
-                : "text-[#082052] hover:text-[#2868C7]"
-            }`}
+            className={`group flex w-fit items-center gap-2 text-sm font-bold transition ${dark
+              ? "text-[#F8F0E5] hover:text-[#80AFFF]"
+              : "text-[#082052] hover:text-[#2868C7]"
+              }`}
           >
             VIEW ALL CARS
             <FiArrowUpRight className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -147,11 +145,10 @@ export default function FleetSection({ dark = true }) {
 
             <Link
               to="/contact"
-              className={`mt-6 rounded-lg border px-5 py-3 text-sm font-bold transition ${
-                dark
-                  ? "border-[#80AFFF]/40 text-[#80AFFF] hover:bg-[#80AFFF]/10"
-                  : "border-[#082052]/25 text-[#082052] hover:bg-[#082052]/5"
-              }`}
+              className={`mt-6 rounded-lg border px-5 py-3 text-sm font-bold transition ${dark
+                ? "border-[#80AFFF]/40 text-[#80AFFF] hover:bg-[#80AFFF]/10"
+                : "border-[#082052]/25 text-[#082052] hover:bg-[#082052]/5"
+                }`}
             >
               CONTACT US
             </Link>
@@ -162,16 +159,14 @@ export default function FleetSection({ dark = true }) {
         {!loading && !error && car && (
           <>
             <div
-              className={`grid overflow-hidden rounded-2xl border shadow-lg lg:grid-cols-[0.85fr_1.5fr] ${
-                dark ? "shadow-black/20" : "shadow-[#082052]/5"
-              } ${cardStyle}`}
+              className={`grid overflow-hidden rounded-2xl border shadow-lg lg:grid-cols-[0.85fr_1.5fr] ${dark ? "shadow-black/20" : "shadow-[#082052]/5"
+                } ${cardStyle}`}
             >
               <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-10">
                 <div aria-live="polite">
                   <p
-                    className={`text-xs font-bold tracking-[0.18em] ${
-                      dark ? "text-[#80AFFF]" : "text-[#2868C7]"
-                    }`}
+                    className={`text-xs font-bold tracking-[0.18em] ${dark ? "text-[#80AFFF]" : "text-[#2868C7]"
+                      }`}
                   >
                     {car.category?.toUpperCase() || "NEXTRIDE VEHICLE"}
                   </p>
@@ -206,11 +201,10 @@ export default function FleetSection({ dark = true }) {
 
                 <Link
                   to="/cars"
-                  className={`group mt-8 flex items-center justify-between border-b pb-4 text-xs font-bold tracking-widest transition lg:mt-10 ${
-                    dark
-                      ? "border-white/20 hover:border-[#80AFFF] hover:text-[#80AFFF]"
-                      : "border-[#082052]/20 hover:border-[#2868C7] hover:text-[#2868C7]"
-                  }`}
+                  className={`group mt-8 flex items-center justify-between border-b pb-4 text-xs font-bold tracking-widest transition lg:mt-10 ${dark
+                    ? "border-white/20 hover:border-[#80AFFF] hover:text-[#80AFFF]"
+                    : "border-[#082052]/20 hover:border-[#2868C7] hover:text-[#2868C7]"
+                    }`}
                 >
                   EXPLORE THIS CAR
                   <FiArrowUpRight
@@ -264,15 +258,14 @@ export default function FleetSection({ dark = true }) {
                       type="button"
                       onClick={() => handleSelect(index)}
                       aria-pressed={isActive}
-                      className={`flex min-h-14 min-w-0 items-center justify-between gap-3 border-b-2 px-3 py-4 text-left text-sm font-semibold transition-colors ${
-                        isActive
-                          ? dark
-                            ? "border-[#80AFFF] text-[#80AFFF]"
-                            : "border-[#082052] text-[#082052]"
-                          : dark
-                            ? "border-white/15 text-[#F8F0E5]/70 hover:border-white/40 hover:text-[#F8F0E5]"
-                            : "border-[#082052]/15 text-[#082052]/65 hover:border-[#082052]/40 hover:text-[#082052]"
-                      }`}
+                      className={`flex min-h-14 min-w-0 items-center justify-between gap-3 border-b-2 px-3 py-4 text-left text-sm font-semibold transition-colors ${isActive
+                        ? dark
+                          ? "border-[#80AFFF] text-[#80AFFF]"
+                          : "border-[#082052] text-[#082052]"
+                        : dark
+                          ? "border-white/15 text-[#F8F0E5]/70 hover:border-white/40 hover:text-[#F8F0E5]"
+                          : "border-[#082052]/15 text-[#082052]/65 hover:border-[#082052]/40 hover:text-[#082052]"
+                        }`}
                     >
                       <span className="truncate">
                         {item.brand} {item.model}
@@ -280,9 +273,8 @@ export default function FleetSection({ dark = true }) {
 
                       <FiArrowUpRight
                         size={16}
-                        className={`shrink-0 transition-opacity ${
-                          isActive ? "opacity-100" : "opacity-50"
-                        }`}
+                        className={`shrink-0 transition-opacity ${isActive ? "opacity-100" : "opacity-50"
+                          }`}
                       />
                     </button>
                   );
@@ -293,14 +285,13 @@ export default function FleetSection({ dark = true }) {
         )}
 
         <p
-          className={`mt-6 text-xs leading-5 ${
-            dark ? "text-[#F8F0E5]/55" : "text-[#082052]/60"
-          }`}
+          className={`mt-6 text-xs leading-5 ${dark ? "text-[#F8F0E5]/55" : "text-[#082052]/60"
+            }`}
         >
           * Prices are based on the rates configured by NEXTRIDE. Final fare
           depends on your selected trip type and journey details.
         </p>
-      </div>
+      </RevealSection>
     </section>
   );
 }

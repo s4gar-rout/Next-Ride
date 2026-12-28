@@ -75,3 +75,43 @@ export const verifyToken = async (req, res, next) => {
         next(error);
     }
 };
+
+export const optionalVerifyToken = async (req, _res, next) => {
+    try {
+        const token = req.cookies?.accessToken;
+        if (!token) {
+            req.user = null;
+            return next();
+        }
+
+        let decoded;
+        try {
+            decoded = jwt.verify(token, configs.JWT_SECRET);
+        } catch {
+            req.user = null;
+            return next();
+        }
+
+        const user = await User.findById(decoded.id)
+            .select('+tokenVersion _id role isActive');
+
+        if (
+            !user ||
+            !user.isActive ||
+            decoded.tokenVersion !== (user.tokenVersion ?? 0)
+        ) {
+            req.user = null;
+            return next();
+        }
+
+        req.user = {
+            id: user._id.toString(),
+            role: user.role,
+        };
+
+        return next();
+    } catch {
+        req.user = null;
+        return next();
+    }
+};

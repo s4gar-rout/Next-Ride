@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { getCars } from "../services/car.service";
 
@@ -8,6 +7,8 @@ export default function useCars(params = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const serializedParams = JSON.stringify(params);
 
   const refresh = useCallback(() => {
     setReloadKey((previous) => previous + 1);
@@ -21,25 +22,20 @@ export default function useCars(params = {}) {
         setLoading(true);
         setError(null);
 
-        const response = await getCars(
-          params,
-          controller.signal
-        );
+        const parsedParams = JSON.parse(serializedParams);
+        const response = await getCars(parsedParams, controller.signal);
 
         setCars(response.cars);
         setPagination(response.pagination);
       } catch (err) {
-        if (
-          err.name === "CanceledError" ||
-          err.name === "AbortError"
-        ) {
+        if (err.name === "CanceledError" || err.name === "AbortError") {
           return;
         }
 
         setError(
           err.response?.data?.message ||
-          err.message ||
-          "Unable to fetch cars."
+            err.message ||
+            "Unable to fetch cars."
         );
       } finally {
         if (!controller.signal.aborted) {
@@ -51,7 +47,7 @@ export default function useCars(params = {}) {
     fetchCars();
 
     return () => controller.abort();
-  }, [reloadKey, JSON.stringify(params)]);
+  }, [reloadKey, serializedParams]);
 
   return {
     cars,

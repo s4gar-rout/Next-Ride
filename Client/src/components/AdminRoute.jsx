@@ -2,7 +2,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
 
 export default function AdminRoute({ children }) {
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading, isLoggingOut } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -17,7 +17,11 @@ export default function AdminRoute({ children }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return isLoggingOut ? (
+      <Navigate to="/" replace />
+    ) : (
+      <Navigate to="/login" state={{ from: location }} replace />
+    );
   }
 
   if (user?.role !== "admin") {
