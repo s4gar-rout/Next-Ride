@@ -34,7 +34,7 @@ import {
     generateAccessToken,
     generateRefreshToken,
     hashRefreshToken
-} from "../utils/Token.utils.js";
+} from "../utils/Token.Utils.js";
 
 
 // Cookie configuration
