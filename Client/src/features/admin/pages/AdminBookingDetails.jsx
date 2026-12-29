@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import Loader from "../../../components/Loader";
 import notify from "../../../lib/notify";
 import { FiArrowLeft } from "react-icons/fi";
 import {
@@ -28,7 +29,8 @@ export default function AdminBookingDetails() {
   const [booking, setBooking] = useState(null);
   const [finalAgreedFare, setFinalAgreedFare] = useState("");
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState("");
+  const submitting = Boolean(submittingAction);
   const [error, setError] = useState("");
 
   const fetchBooking = useCallback(async () => {
@@ -67,7 +69,7 @@ export default function AdminBookingDetails() {
     }
 
     try {
-      setSubmitting(true);
+      setSubmittingAction(nextStatus);
       const payload = { status: nextStatus };
       if (finalAgreedFare !== "") {
         payload.finalAgreedFare = Number(finalAgreedFare);
@@ -78,14 +80,14 @@ export default function AdminBookingDetails() {
     } catch (err) {
       notify.error(err);
     } finally {
-      setSubmitting(false);
+      setSubmittingAction("");
     }
   };
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#082052]/20 border-t-[#082052]" />
+      <div className="flex min-h-[70dvh] w-full items-center justify-center text-[#082052]">
+        <Loader size="medium" label="Loading booking details" />
       </div>
     );
   }
@@ -300,17 +302,23 @@ export default function AdminBookingDetails() {
                         type="button"
                         disabled={submitting}
                         onClick={() => handleStatusUpdate("confirmed")}
-                        className="w-full rounded-xl bg-[#F8F0E5] py-2.5 text-xs font-extrabold text-[#082052] ring-1 ring-[#082052]/15 hover:bg-[#082052] hover:text-white disabled:opacity-50"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F8F0E5] py-2.5 text-xs font-extrabold text-[#082052] ring-1 ring-[#082052]/15 hover:bg-[#082052] hover:text-white disabled:opacity-50"
                       >
-                        Confirm Booking
+                        {submittingAction === "confirmed" && <Loader size="small" label="" />}
+                        <span>
+                          {submittingAction === "confirmed" ? "Confirming..." : "Confirm Booking"}
+                        </span>
                       </button>
                       <button
                         type="button"
                         disabled={submitting}
                         onClick={() => handleStatusUpdate("rejected")}
-                        className="w-full rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                       >
-                        Reject Booking
+                        {submittingAction === "rejected" && <Loader size="small" label="" />}
+                        <span>
+                          {submittingAction === "rejected" ? "Rejecting..." : "Reject Booking"}
+                        </span>
                       </button>
                     </>
                   )}
@@ -320,9 +328,12 @@ export default function AdminBookingDetails() {
                       type="button"
                       disabled={submitting}
                       onClick={() => handleStatusUpdate("completed")}
-                      className="w-full rounded-xl bg-[#082052] py-2.5 text-xs font-extrabold text-white hover:bg-[#082052]/90 disabled:opacity-50"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#082052] py-2.5 text-xs font-extrabold text-white hover:bg-[#082052]/90 disabled:opacity-50"
                     >
-                      Mark as Completed
+                      {submittingAction === "completed" && <Loader size="small" label="" />}
+                      <span>
+                        {submittingAction === "completed" ? "Updating..." : "Mark as Completed"}
+                      </span>
                     </button>
                   )}
 
@@ -330,9 +341,12 @@ export default function AdminBookingDetails() {
                     type="button"
                     disabled={submitting}
                     onClick={() => handleStatusUpdate("cancelled")}
-                    className="w-full rounded-xl border border-[#082052]/15 py-2.5 text-xs font-bold text-[#082052] hover:bg-[#F8F0E5]/50 disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#082052]/15 py-2.5 text-xs font-bold text-[#082052] hover:bg-[#F8F0E5]/50 disabled:opacity-50"
                   >
-                    Cancel Booking
+                    {submittingAction === "cancelled" && <Loader size="small" label="" />}
+                    <span>
+                      {submittingAction === "cancelled" ? "Cancelling..." : "Cancel Booking"}
+                    </span>
                   </button>
                 </div>
               </div>

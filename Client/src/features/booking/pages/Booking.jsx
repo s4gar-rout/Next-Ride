@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import Loader from "../../../components/Loader";
 import {
   FiAlertCircle,
   FiArrowLeft,
@@ -417,9 +418,9 @@ export default function Booking() {
   // Customer-facing booking confirmation view (kept separate from internal DB status).
   if (step === "success" && submittedBooking) {
     return (
-      <main className="min-h-screen bg-[var(--nex-input-bg)] pb-20 pt-28 text-[var(--nex-text)]">
+      <main className="min-h-screen bg-[var(--nex-input-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
         <div className="mx-auto max-w-2xl px-4 sm:px-6">
-          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 shadow-2xl sm:p-8">
+          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 shadow-2xl sm:p-6">
             <div className="mb-5 flex items-start gap-3.5">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] text-[var(--nex-focus-ring)]">
                 <FiCheckCircle size={24} />
@@ -554,10 +555,10 @@ export default function Booking() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-20 pt-28 text-[var(--nex-text)]">
+    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10">
         {/* Header */}
-        <div className="mb-6">
+        <div className="mb-4 sm:mb-5">
           <Link
             to={backToCarsUrl}
             className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[var(--nex-text-muted)] transition-colors hover:text-[var(--nex-focus-ring)]"
@@ -573,8 +574,12 @@ export default function Booking() {
 
         {/* Loading state */}
         {loadingCar && (
-          <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-8 text-sm text-[var(--nex-text-muted)]">
-            Loading your selected vehicle...
+          <div className="flex min-h-40 items-center justify-center rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-8">
+            <Loader
+              size="medium"
+              label="Loading your selected vehicle..."
+              showLabel
+            />
           </div>
         )}
 
@@ -605,8 +610,8 @@ export default function Booking() {
 
         {/* Step 1: Mobile/Tablet single-column + Desktop two-column */}
         {!loadingCar && !carError && car && step === "form" && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(340px,0.9fr)] lg:items-stretch lg:gap-6">
-            <div className="flex h-full min-w-0 flex-col gap-6">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(340px,0.9fr)] lg:items-stretch lg:gap-5">
+            <div className="flex h-full min-w-0 flex-col gap-5">
               {/* Mobile/Tablet Compact Vehicle Card (no large image) */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-4 sm:p-5 lg:hidden">
                 <div>
@@ -630,8 +635,8 @@ export default function Booking() {
 
               <form id="booking-details-form" onSubmit={handleEstimatePrice} noValidate className="flex flex-1 flex-col gap-5">
                   {/* Journey Details */}
-                  <section className="flex flex-1 flex-col rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 sm:p-6">
-                    <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <section className="flex flex-1 flex-col rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-4 sm:p-5">
+                    <div className="mb-4 flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] text-[var(--nex-focus-ring)]">
                           <FiMapPin size={18} />
@@ -807,8 +812,8 @@ export default function Booking() {
                       </div>
                     </div>
 
-                    <div className="mt-6 border-t border-[var(--nex-border)] pt-5">
-                      <h3 className="mb-4 text-sm font-bold text-[var(--nex-text)]">
+                    <div className="mt-5 border-t border-[var(--nex-border)] pt-4">
+                      <h3 className="mb-3 text-sm font-bold text-[var(--nex-text)]">
                         Contact Details
                       </h3>
 
@@ -874,7 +879,10 @@ export default function Booking() {
                     disabled={estimating || !car}
                     className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[var(--nex-btn-bg)] px-6 text-sm font-extrabold tracking-[0.1em] text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60 lg:hidden"
                   >
-                    {estimating ? "LOADING PRICE BREAKDOWN..." : "VIEW PRICE BREAKDOWN"}
+                    {estimating && <Loader size="small" label="" />}
+                    <span>
+                      {estimating ? "LOADING PRICE BREAKDOWN..." : "VIEW PRICE BREAKDOWN"}
+                    </span>
                     {!estimating && <FiArrowRight size={16} />}
                   </button>
                 </form>
@@ -925,7 +933,8 @@ export default function Booking() {
                       disabled={estimating || !car}
                       className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 text-xs font-extrabold tracking-[0.1em] text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {estimating ? "LOADING..." : "VIEW PRICE BREAKDOWN"}
+                      {estimating && <Loader size="small" label="" />}
+                      <span>{estimating ? "LOADING..." : "VIEW PRICE BREAKDOWN"}</span>
                       {!estimating && <FiArrowRight size={15} />}
                     </button>
 
@@ -1065,7 +1074,10 @@ export default function Booking() {
                   disabled={submitting}
                   className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[var(--nex-btn-bg)] px-6 text-sm font-extrabold tracking-[0.1em] text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60 sm:text-xs"
                 >
-                  {submitting ? "CONFIRMING BOOKING..." : "CONFIRM BOOKING"}
+                  {submitting && <Loader size="small" label="" />}
+                  <span>
+                    {submitting ? "CONFIRMING BOOKING..." : "CONFIRM BOOKING"}
+                  </span>
                   {!submitting && <FiArrowRight size={16} />}
                 </button>
               </div>

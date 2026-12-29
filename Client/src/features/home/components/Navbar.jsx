@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Loader from "../../../components/Loader";
+import { toggleThemeWithTransition } from "../../../lib/themeTransition";
 import {
   FiCalendar,
   FiChevronDown,
@@ -108,7 +111,11 @@ function ProfileMenu({
         disabled={loggingOut}
         className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-300 transition-colors hover:bg-red-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <FiLogOut size={16} className="shrink-0" />
+        {loggingOut ? (
+          <Loader size="small" label="" />
+        ) : (
+          <FiLogOut size={16} className="shrink-0" />
+        )}
         {loggingOut ? "Logging out..." : "Logout"}
       </button>
     </div>
@@ -118,6 +125,7 @@ function ProfileMenu({
 export default function Navbar({ dark = true, setDark }) {
   const { user, loading, isAuthenticated, logout } = useAuth();
   const { telHref } = useBusinessPhone();
+  const prefersReduced = useReducedMotion();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -142,7 +150,7 @@ export default function Navbar({ dark = true, setDark }) {
   };
 
   const toggleTheme = () => {
-    setDark?.((previous) => !previous);
+    toggleThemeWithTransition(dark, setDark);
   };
 
   const handleLogout = async () => {
@@ -454,78 +462,127 @@ export default function Navbar({ dark = true, setDark }) {
       </nav>
 
       {/* Mobile menu */}
-      <div
-        id="mobile-navigation"
-        ref={menuRef}
-        aria-hidden={!menuOpen}
-        className={`mx-auto mt-2 max-w-[1450px] overflow-y-auto rounded-2xl border border-white/15 bg-[#082052] text-white shadow-2xl shadow-black/30 transition-all duration-200 lg:hidden ${
-          menuOpen
-            ? "visible max-h-[calc(100dvh-90px)] translate-y-0 p-4 opacity-100"
-            : "invisible pointer-events-none max-h-0 -translate-y-2 p-0 opacity-0"
-        }`}
-      >
-        <div className="space-y-1">
-          {links.map((link) => (
-            <Link
-              key={link.name}
-              to={link.href}
-              tabIndex={menuOpen ? 0 : -1}
-              onClick={closeMenus}
-              aria-current={isLinkActive(link.href) ? "page" : undefined}
-              className="nav-link fx-17 flex min-h-11 w-fit items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-white/90 focus-visible:outline-none"
-            >
-              {link.name}
-            </Link>
-          ))}
-        </div>
-
-        <div className="my-3 border-t border-white/15" />
-
-        {loading ? (
-          <div
-            aria-hidden="true"
-            className="h-11 w-full animate-pulse rounded-lg border border-white/15 bg-white/10"
-          />
-        ) : isAuthenticated ? (
-          <div>
-            <div className="mb-2 flex items-center gap-3 rounded-xl border border-white/12 bg-[#06132F]/60 px-3 py-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F8F0E5] text-xs font-bold text-[#082052]">
-                {getUserInitial(user)}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">
-                  {user?.name || "NEXTRIDE User"}
-                </p>
-                {user?.email && (
-                  <p className="truncate text-xs text-white/60">
-                    {user.email}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <ProfileMenu
-              user={user}
-              mobile
-              loggingOut={loggingOut}
-              onNavigate={closeMenus}
-              onLogout={handleLogout}
-            />
-          </div>
-        ) : (
-          <button
-            type="button"
-            tabIndex={menuOpen ? 0 : -1}
-            onClick={() => {
-              closeMenus();
-              setAuthModalMode("login");
-            }}
-            className={`${authButtonClass} w-full`}
+      <AnimatePresence initial={false}>
+        {menuOpen && (
+          <motion.div
+            id="mobile-navigation"
+            ref={menuRef}
+            initial={prefersReduced ? false : { opacity: 0, y: -10 }}
+            animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={
+              prefersReduced
+                ? { opacity: 0, transition: { duration: 0 } }
+                : {
+                    opacity: 0,
+                    y: -8,
+                    transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+                  }
+            }
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto mt-2 max-h-[calc(100dvh-90px)] max-w-[1450px] overflow-y-auto rounded-2xl border border-white/15 bg-[#082052]/95 p-4 text-white shadow-2xl shadow-black/30 backdrop-blur-md lg:hidden"
           >
-            Sign In / Sign Up
-          </button>
+            <nav aria-label="Mobile navigation" className="flex flex-col space-y-1">
+              {links.map((link, index) => {
+                const active = isLinkActive(link.href);
+                return (
+                  <motion.div
+                    key={link.name}
+                    initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                    animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                    transition={
+                      prefersReduced
+                        ? { duration: 0 }
+                        : {
+                            duration: 0.24,
+                            delay: 0.04 + index * 0.04,
+                            ease: [0.22, 1, 0.36, 1],
+                          }
+                    }
+                  >
+                    <Link
+                      to={link.href}
+                      onClick={closeMenus}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-h-11 w-full items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] ${
+                        active
+                          ? "bg-white/10 text-white"
+                          : "text-white/90 hover:bg-white/[0.06] hover:text-white"
+                      }`}
+                    >
+                      <span
+                        aria-current={active ? "page" : undefined}
+                        className="nav-link fx-17"
+                      >
+                        {link.name}
+                      </span>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </nav>
+
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+              animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.24,
+                      delay: 0.04 + links.length * 0.04,
+                      ease: [0.22, 1, 0.36, 1],
+                    }
+              }
+            >
+              <div className="my-3 border-t border-white/15" />
+
+              {loading ? (
+                <div
+                  aria-hidden="true"
+                  className="h-11 w-full animate-pulse rounded-lg border border-white/15 bg-white/10"
+                />
+              ) : isAuthenticated ? (
+                <div>
+                  <div className="mb-2 flex items-center gap-3 rounded-xl border border-white/12 bg-[#06132F]/60 px-3 py-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F8F0E5] text-xs font-bold text-[#082052]">
+                      {getUserInitial(user)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-white">
+                        {user?.name || "NEXTRIDE User"}
+                      </p>
+                      {user?.email && (
+                        <p className="truncate text-xs text-white/60">
+                          {user.email}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <ProfileMenu
+                    user={user}
+                    mobile
+                    loggingOut={loggingOut}
+                    onNavigate={closeMenus}
+                    onLogout={handleLogout}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenus();
+                    setAuthModalMode("login");
+                  }}
+                  className={`${authButtonClass} w-full`}
+                >
+                  Sign In / Sign Up
+                </button>
+              )}
+            </motion.div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
 
       <AuthModal
         isOpen={Boolean(authModalMode)}

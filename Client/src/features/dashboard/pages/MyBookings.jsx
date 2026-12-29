@@ -131,10 +131,10 @@ export default function MyBookings() {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-20 pt-28 text-[var(--nex-text)]">
+    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-6 sm:flex-row sm:items-end">
           <div>
             <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[var(--nex-focus-ring)]">
               NEXTRIDE · CUSTOMER PORTAL
@@ -161,7 +161,7 @@ export default function MyBookings() {
         <div
           role="tablist"
           aria-label="Filter bookings by status"
-          className="mb-7 flex flex-wrap gap-2"
+          className="mb-5 flex flex-wrap gap-2"
         >
           {STATUS_FILTERS.map((filter) => {
             const active = statusFilter === filter.key;

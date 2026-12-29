@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   FiArrowLeft,
   FiArrowRight,
@@ -66,9 +67,11 @@ export default function DestinationsSection() {
     loading,
     error,
     refresh,
-  } = useDestinations();
+  } = useDestinations({ localOnly: true });
 
+  const prefersReduced = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState(1);
 
   const carouselRef = useRef(null);
 
@@ -93,10 +96,11 @@ export default function DestinationsSection() {
     }))
     .filter((destination) => destination.originalIndex !== safeActiveIndex);
 
-  const changeDestination = (index) => {
+  const changeDestination = (index, direction = 1) => {
     if (!destinations.length) return;
 
     const nextIndex = (index + destinations.length) % destinations.length;
+    setSlideDirection(direction);
     setActiveIndex(nextIndex);
 
     carouselRef.current?.scrollTo({
@@ -105,8 +109,8 @@ export default function DestinationsSection() {
     });
   };
 
-  const nextSlide = () => changeDestination(safeActiveIndex + 1);
-  const previousSlide = () => changeDestination(safeActiveIndex - 1);
+  const nextSlide = () => changeDestination(safeActiveIndex + 1, 1);
+  const previousSlide = () => changeDestination(safeActiveIndex - 1, -1);
 
   const handlePointerDown = (event) => {
     // Only manage manual drag for mouse pointers; let touch use native horizontal swipe.
@@ -172,7 +176,7 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 sm:px-6 md:px-10 lg:py-24"
+        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-12 sm:px-6 sm:py-14 md:px-10 lg:py-20"
       >
         <div className="mx-auto max-w-[1450px]">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
@@ -210,7 +214,7 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 sm:px-6 md:px-10 lg:py-24"
+        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-12 sm:px-6 sm:py-14 md:px-10 lg:py-20"
       >
         <div className="mx-auto max-w-[1450px] text-center">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
@@ -242,7 +246,7 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 sm:px-6 md:px-10 lg:py-24"
+        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-12 sm:px-6 sm:py-14 md:px-10 lg:py-20"
       >
         <div className="mx-auto max-w-[1450px] text-center">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
@@ -268,29 +272,169 @@ export default function DestinationsSection() {
   return (
     <section
       id="destinations"
-      className="scroll-mt-28 bg-[#F8F0E5] px-4 py-16 sm:px-6 md:px-10 lg:py-24"
+      className="scroll-mt-28 bg-[#F8F0E5] px-4 py-12 sm:px-6 md:px-10 md:py-14 lg:py-20"
     >
       <RevealSection className="mx-auto max-w-[1450px]">
         {/* Section heading */}
-        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end md:mb-6 md:gap-5">
           <div>
-            <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
+            <p className="mb-2 text-[10px] font-bold tracking-[0.2em] text-[#2868C7] md:mb-3">
               DISCOVER YOUR NEXT JOURNEY
             </p>
 
-            <h2 className="text-3xl font-bold tracking-[-0.04em] text-[#082052] sm:text-5xl">
+            <h2 className="text-[1.75rem] font-bold tracking-[-0.04em] text-[#082052] sm:text-4xl md:text-5xl">
               Places worth exploring.
             </h2>
           </div>
 
-          <p className="max-w-sm text-sm font-medium leading-6 text-[#082052]/70">
+          <p className="max-w-sm text-[13px] font-medium leading-5 text-[#082052]/70 md:text-sm md:leading-6">
             Discover beautiful destinations and make every journey a memorable
             experience.
           </p>
         </div>
 
-        {/* Main destination slider */}
-        <div className="relative min-h-[640px] w-full overflow-hidden rounded-[22px] bg-[#082052] text-[#F8F0E5] md:min-h-[600px] lg:min-h-[640px]">
+        {/* Mobile-only Single-Card Swipeable Showcase (< 768px) */}
+        <div className="md:hidden">
+          <div className="relative overflow-hidden rounded-[20px] bg-[#082052] text-[#F8F0E5]">
+            <AnimatePresence initial={false} mode="wait" custom={slideDirection}>
+              <motion.div
+                key={activeDestination._id}
+                custom={slideDirection}
+                initial={
+                  prefersReduced
+                    ? false
+                    : { opacity: 0, x: slideDirection > 0 ? 44 : -44 }
+                }
+                animate={{ opacity: 1, x: 0 }}
+                exit={
+                  prefersReduced
+                    ? { opacity: 0, transition: { duration: 0 } }
+                    : { opacity: 0, x: slideDirection > 0 ? -44 : 44 }
+                }
+                transition={
+                  prefersReduced
+                    ? { duration: 0 }
+                    : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                }
+                drag={destinations.length > 1 && !prefersReduced ? "x" : false}
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.25}
+                onDragEnd={(_event, info) => {
+                  if (info.offset.x < -50 || info.velocity.x < -350) {
+                    nextSlide();
+                  } else if (info.offset.x > 50 || info.velocity.x > 350) {
+                    previousSlide();
+                  }
+                }}
+                className="relative flex min-h-[420px] touch-pan-y flex-col justify-between p-5"
+              >
+                {/* Background image */}
+                <div
+                  className="absolute inset-0 bg-cover bg-center"
+                  style={{
+                    backgroundImage: activeImage ? `url("${activeImage}")` : "none",
+                  }}
+                  aria-hidden="true"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#06132F]/70 via-[#06132F]/45 to-[#06132F]/95" />
+
+                {/* Top info */}
+                <div className="relative z-10 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] text-white/85">
+                    <FiMapPin className="shrink-0 text-[#80AFFF]" />
+                    NEXTRIDE DESTINATIONS
+                  </div>
+                  <span className="shrink-0 text-xs font-semibold tracking-widest text-white/85">
+                    {currentNumber} / {totalNumber}
+                  </span>
+                </div>
+
+                {/* Card content */}
+                <div className="relative z-10 mt-auto pt-12">
+                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#80AFFF]">
+                    {activeDestination.region}
+                  </p>
+
+                  <h3
+                    aria-live="polite"
+                    className="break-words text-[clamp(1.75rem,7.5vw,2.25rem)] font-extrabold leading-[1.06] tracking-[-0.04em] text-[#F8F0E5]"
+                  >
+                    {activeDestination.name}
+                  </h3>
+
+                  <div className="mt-3.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-semibold text-white/90">
+                    <span className="flex items-center gap-1.5">
+                      <FiMapPin className="shrink-0 text-[#80AFFF]" />
+                      {activeDestination.totalPackages}{" "}
+                      {activeDestination.totalPackages === 1 ? "Package" : "Packages"} Available
+                    </span>
+
+                    {activeDestination.startingPrice !== null && (
+                      <span className="flex items-center gap-1.5">
+                        <FiTag className="shrink-0 text-[#80AFFF]" />
+                        Starting {formatINR(activeDestination.startingPrice)}
+                      </span>
+                    )}
+                  </div>
+
+                  <Link
+                    to={`/destinations/${activeDestination.slug}`}
+                    className="btn fx-4 mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#F8F0E5] px-5 py-3 text-xs font-bold tracking-wider text-[#082052]"
+                  >
+                    EXPLORE DESTINATION
+                    <FiArrowUpRight size={15} className="shrink-0" />
+                  </Link>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Mobile slider navigation */}
+            <div className="relative z-10 flex items-center gap-3 border-t border-white/15 bg-[#06132F]/90 px-4 py-3.5">
+              <button
+                type="button"
+                onClick={previousSlide}
+                disabled={destinations.length <= 1}
+                aria-label="Previous destination"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <FiArrowLeft size={16} />
+              </button>
+
+              <button
+                type="button"
+                onClick={nextSlide}
+                disabled={destinations.length <= 1}
+                aria-label="Next destination"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <FiArrowRight size={16} />
+              </button>
+
+              <div
+                className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"
+                role="progressbar"
+                aria-label="Destination progress"
+                aria-valuemin={1}
+                aria-valuemax={destinations.length}
+                aria-valuenow={safeActiveIndex + 1}
+              >
+                <div
+                  className="h-full rounded-full bg-[#80AFFF] transition-all duration-500"
+                  style={{
+                    width: `${((safeActiveIndex + 1) / destinations.length) * 100}%`,
+                  }}
+                />
+              </div>
+
+              <span className="shrink-0 text-[11px] font-bold tracking-widest text-white/85">
+                {currentNumber}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Tablet & Desktop Multi-Card Destination Showcase (>= 768px) */}
+        <div className="relative hidden min-h-[600px] w-full overflow-hidden rounded-[22px] bg-[#082052] text-[#F8F0E5] md:block lg:min-h-[640px]">
           {/* Background image */}
           <div
             key={activeDestination._id}
@@ -307,7 +451,7 @@ export default function DestinationsSection() {
           {/* Main content */}
           <div
             key={`content-${activeDestination._id}`}
-            className="destination-content relative z-10 flex min-h-[640px] flex-col justify-between px-5 pb-6 pt-7 sm:px-8 md:min-h-[600px] md:px-10 md:py-10 lg:min-h-[640px] lg:px-14"
+            className="destination-content relative z-10 flex min-h-[600px] flex-col justify-between px-10 py-10 lg:min-h-[640px] lg:px-14"
           >
             {/* Top information */}
             <div className="flex items-center justify-between gap-4">
@@ -335,12 +479,6 @@ export default function DestinationsSection() {
                 >
                   {activeDestination.name}
                 </h3>
-
-                {activeDestination.description && (
-                  <p className="mt-4 line-clamp-3 text-sm font-medium leading-6 text-white/90 sm:text-base">
-                    {activeDestination.description}
-                  </p>
-                )}
 
                 {/* Travel metadata */}
                 <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2.5 text-xs font-semibold text-white/90">
@@ -409,7 +547,7 @@ export default function DestinationsSection() {
             </div>
 
             {/* Slider navigation */}
-            <div className="flex items-center gap-3 border-t border-white/20 pt-5 sm:gap-4">
+            <div className="flex items-center gap-4 border-t border-white/20 pt-5">
               <button
                 type="button"
                 onClick={previousSlide}

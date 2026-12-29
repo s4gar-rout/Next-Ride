@@ -56,11 +56,11 @@ export default function FleetSection({ dark = true }) {
   return (
     <section
       id="fleet"
-      className={`scroll-mt-28 px-4 py-20 transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${dark ? "bg-[#06132F] text-[#F8F0E5]" : "bg-[#F8F0E5] text-[#082052]"
+      className={`scroll-mt-28 px-4 py-12 transition-colors duration-300 sm:px-6 sm:py-16 md:px-10 lg:py-20 ${dark ? "bg-[#06132F] text-[#F8F0E5]" : "bg-[#F8F0E5] text-[#082052]"
         }`}
     >
       <RevealSection className="mx-auto max-w-[1450px]">
-        <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:mb-7 sm:flex-row sm:items-end">
           <div>
             <p
               className={`mb-3 text-xs font-bold tracking-[0.2em] ${dark ? "text-[#80AFFF]" : "text-[#2868C7]"
@@ -171,11 +171,11 @@ export default function FleetSection({ dark = true }) {
                     {car.category?.toUpperCase() || "NEXTRIDE VEHICLE"}
                   </p>
 
-                  <h3 className="mt-6 text-3xl font-bold leading-tight tracking-[-0.04em] sm:mt-8 sm:text-4xl">
+                  <h3 className="mt-4 text-3xl font-bold leading-tight tracking-[-0.04em] sm:mt-6 sm:text-4xl">
                     {car.brand} {car.model}
                   </h3>
 
-                  <p className="mt-5 text-3xl font-bold sm:text-4xl">
+                  <p className="mt-4 text-3xl font-bold sm:text-4xl">
                     {price !== undefined && price !== null
                       ? `₹${Number(price).toLocaleString("en-IN")}`
                       : "Enquire"}
@@ -201,7 +201,7 @@ export default function FleetSection({ dark = true }) {
 
                 <Link
                   to="/cars"
-                  className={`group mt-8 flex items-center justify-between border-b pb-4 text-xs font-bold tracking-widest transition lg:mt-10 ${dark
+                  className={`group mt-6 flex items-center justify-between border-b pb-3.5 text-xs font-bold tracking-widest transition lg:mt-8 ${dark
                     ? "border-white/20 hover:border-[#80AFFF] hover:text-[#80AFFF]"
                     : "border-[#082052]/20 hover:border-[#2868C7] hover:text-[#2868C7]"
                     }`}
@@ -235,10 +235,6 @@ export default function FleetSection({ dark = true }) {
                 )}
 
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06132F]/40 via-transparent to-transparent" />
-
-                <span className="absolute bottom-4 right-4 rounded-lg border border-white/15 bg-[#082052]/85 px-3.5 py-2 text-[10px] font-semibold tracking-wider text-[#F8F0E5] sm:bottom-5 sm:right-5 sm:text-xs">
-                  NEXTRIDE COLLECTION
-                </span>
               </div>
             </div>
 

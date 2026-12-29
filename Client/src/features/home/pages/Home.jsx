@@ -27,9 +27,9 @@ export default function Home() {
 
       <FleetSection dark={dark} />
 
-      <DestinationsSection />
-
       <PackagesSection dark={dark} />
+
+      <DestinationsSection />
 
       <WhyNexrideSection dark={dark} />
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FiAlertCircle, FiSearch } from "react-icons/fi";
 import notify from "../../../lib/notify";
+import Loader from "../../../components/Loader";
 import {
   getAdminIssueById,
   getAdminIssues,
@@ -178,10 +179,7 @@ export default function AdminIssues() {
 
       {loading && (
         <div className="flex items-center gap-2 text-xs font-semibold text-[#082052]/65">
-          <span
-            className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#082052] border-t-transparent"
-            aria-hidden="true"
-          />
+          <Loader size="small" label="" className="text-[#082052]" />
           <span>Loading reports...</span>
         </div>
       )}
@@ -390,10 +388,7 @@ export default function AdminIssues() {
                   >
                     {saving ? (
                       <>
-                        <span
-                          className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-                          aria-hidden="true"
-                        />
+                        <Loader size="small" label="" />
                         <span>Updating...</span>
                       </>
                     ) : (

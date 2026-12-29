@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import notify from "../../../lib/notify";
 import { FiPlus, FiSearch, FiEdit2, FiTrash2 } from "react-icons/fi";
 import ConfirmModal from "../../../components/ConfirmModal";
+import Loader from "../../../components/Loader";
 import {
   deleteAdminCar,
   getAdminCars,
@@ -152,8 +153,8 @@ export default function AdminCars() {
       </div>
 
       {loading ? (
-        <div className="flex min-h-[40vh] items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#082052]/20 border-t-[#082052]" />
+        <div className="flex min-h-[70dvh] w-full items-center justify-center text-[#082052]">
+          <Loader size="medium" label="Loading vehicles" />
         </div>
       ) : error ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
@@ -192,13 +193,14 @@ export default function AdminCars() {
                         type="button"
                         disabled={busyId === car._id}
                         onClick={() => handleToggleAvailability(car)}
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                           car.isAvailable
                             ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
                             : "bg-rose-100 text-rose-800 hover:bg-rose-200"
                         }`}
                       >
-                        {car.isAvailable ? "Available" : "Unavailable"}
+                        {busyId === car._id && <Loader size="small" label="" />}
+                        <span>{car.isAvailable ? "Available" : "Unavailable"}</span>
                       </button>
                     </div>
                     <p className="mt-1.5 text-xs text-[#082052]/75">
@@ -339,13 +341,14 @@ export default function AdminCars() {
                           type="button"
                           disabled={busyId === car._id}
                           onClick={() => handleToggleAvailability(car)}
-                          className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                             car.isAvailable
                               ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
                               : "bg-rose-100 text-rose-800 hover:bg-rose-200"
                           }`}
                         >
-                          {car.isAvailable ? "Available" : "Unavailable"}
+                          {busyId === car._id && <Loader size="small" label="" />}
+                          <span>{car.isAvailable ? "Available" : "Unavailable"}</span>
                         </button>
                       </td>
                       <td className="px-5 py-3.5 text-right">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiCheckCircle, FiMail } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import Loader from "../../../components/Loader";
 import notify from "../../../lib/notify";
 import { forgotPassword, resetPassword } from "../../../services/auth.service";
 import AuthAlert from "../components/AuthAlert";
@@ -338,22 +339,26 @@ export default function ResetPassword() {
         <button
           type="submit"
           disabled={submitting}
-          className={`${authPrimaryButtonClass} mt-2`}
+          className={`${authPrimaryButtonClass} mt-2 gap-2`}
         >
-          {submitting ? "UPDATING PASSWORD..." : "RESET PASSWORD"}
+          {submitting && <Loader size="small" label="" />}
+          <span>{submitting ? "UPDATING PASSWORD..." : "RESET PASSWORD"}</span>
         </button>
 
         <button
           type="button"
           onClick={handleResend}
           disabled={resending || submitting || cooldown.isActive}
-          className={`w-full py-1 text-xs ${authLinkClass} disabled:cursor-not-allowed disabled:opacity-50`}
+          className={`inline-flex w-full items-center justify-center gap-2 py-1 text-xs ${authLinkClass} disabled:cursor-not-allowed disabled:opacity-50`}
         >
-          {resending
-            ? "Sending..."
-            : cooldown.isActive
-              ? `Resend code in ${cooldown.secondsLeft}s`
-              : "Resend reset code"}
+          {resending && <Loader size="small" label="" />}
+          <span>
+            {resending
+              ? "Sending..."
+              : cooldown.isActive
+                ? `Resend code in ${cooldown.secondsLeft}s`
+                : "Resend reset code"}
+          </span>
         </button>
       </form>
 

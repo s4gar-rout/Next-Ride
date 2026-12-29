@@ -69,10 +69,10 @@ export default function About() {
   });
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-6xl space-y-16">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
+      <div className="mx-auto max-w-6xl space-y-10 sm:space-y-12">
         {/* A. Hero Section */}
-        <section className="grid items-center gap-8 rounded-3xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-7 sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:p-12">
+        <section className="grid items-center gap-6 rounded-3xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 sm:p-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-8 lg:p-9">
           <div>
             <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--nex-focus-ring)]">
               <FiMapPin size={13} /> ABOUT NEXTRIDES
@@ -153,7 +153,7 @@ export default function About() {
 
         {/* D. Why Choose NEXTRIDES? */}
         <section>
-          <div className="mb-8">
+          <div className="mb-5 sm:mb-6">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--nex-focus-ring)]">
               WHY NEXTRIDES
             </p>
@@ -185,7 +185,7 @@ export default function About() {
 
         {/* E. Our Services */}
         <section id="services" className="scroll-mt-28">
-          <div className="mb-8">
+          <div className="mb-5 sm:mb-6">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--nex-focus-ring)]">
               WHAT WE OFFER
             </p>
@@ -216,7 +216,7 @@ export default function About() {
         </section>
 
         {/* F. Final CTA */}
-        <section className="rounded-3xl bg-[#082052] p-8 text-center text-[#F8F0E5] sm:p-12">
+        <section className="rounded-3xl bg-[#082052] p-6 text-center text-[#F8F0E5] sm:p-9">
           <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
             Your Next Journey Starts Here.
           </h2>

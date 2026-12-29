@@ -71,7 +71,7 @@ export default function CarCard({ car, journey = {} }) {
           </h3>
         </div>
 
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--nex-border)] pb-4 text-[11px] text-[var(--nex-text-muted)]">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--nex-border)] pb-3 text-[11px] text-[var(--nex-text-muted)]">
           <span className="flex items-center gap-1.5">
             <FiUsers className="shrink-0 text-[var(--nex-focus-ring)]" />
             {car.seatingCapacity || "—"} Seats
@@ -129,7 +129,7 @@ export default function CarCard({ car, journey = {} }) {
         </div>
 
         {hasEstimatedFare && (
-          <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[var(--nex-border)] bg-[var(--nex-bg)] px-3 py-2 text-xs">
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--nex-border)] bg-[var(--nex-bg)] px-3 py-2 text-xs">
             <span className="text-[var(--nex-text-muted)]">
               Est. base fare ({km} km)
             </span>
@@ -140,7 +140,7 @@ export default function CarCard({ car, journey = {} }) {
         )}
 
         {car.isPriceNegotiable && car.priceNegotiationMessage?.trim() && (
-          <p className="mb-4 rounded-xl border border-[var(--nex-warning)]/30 bg-[var(--nex-warning)]/10 px-3 py-2 text-xs text-[var(--nex-warning)]">
+          <p className="mb-3 rounded-xl border border-[var(--nex-warning)]/30 bg-[var(--nex-warning)]/10 px-3 py-2 text-xs text-[var(--nex-warning)]">
             {car.priceNegotiationMessage.trim()}
           </p>
         )}

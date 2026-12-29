@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Loader from "../../../components/Loader";
 import notify from "../../../lib/notify";
 import { FiArrowLeft, FiUpload } from "react-icons/fi";
 import {
@@ -152,8 +153,8 @@ export default function AdminCarForm() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#082052]/20 border-t-[#082052]" />
+      <div className="flex min-h-[70dvh] w-full items-center justify-center text-[#082052]">
+        <Loader size="medium" label="Loading vehicle details" />
       </div>
     );
   }
@@ -460,9 +461,10 @@ export default function AdminCarForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-[#F8F0E5] px-6 py-2.5 text-xs font-extrabold text-[#082052] ring-1 ring-[#082052]/15 transition-colors hover:bg-[#082052] hover:text-white disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F8F0E5] px-6 py-2.5 text-xs font-extrabold text-[#082052] ring-1 ring-[#082052]/15 transition-colors hover:bg-[#082052] hover:text-white disabled:opacity-50"
           >
-            {submitting ? "Saving..." : isEdit ? "Update Car" : "Create Car"}
+            {submitting && <Loader size="small" label="" />}
+            <span>{submitting ? "Saving..." : isEdit ? "Update Car" : "Create Car"}</span>
           </button>
         </div>
       </form>

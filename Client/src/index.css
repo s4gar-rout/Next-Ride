@@ -402,25 +402,6 @@ input[type="date"] {
   );
 }
 
-/* Subtle background lettermark */
-
-.nex-lettermark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 0;
-
-  font-size: clamp(11rem, 42vw, 44rem);
-  font-weight: 800;
-  line-height: 0.8;
-  letter-spacing: -0.09em;
-  white-space: nowrap;
-
-  transform: translate(-50%, -50%) rotate(-8deg);
-  pointer-events: none;
-  user-select: none;
-}
-
 /* Refined headline gradient (Navy / Warm Beige / Soft Blue) */
 
 .nex-gradient-text {
@@ -538,6 +519,160 @@ input[type="date"] {
 }
 
 /* =====================================
+   PACKAGE CARD GLASSMORPHISM BUTTON
+===================================== */
+
+.nex-package-glass-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #F8F0E5;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.nex-package-glass-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(40, 104, 199, 0.72),
+    rgba(87, 149, 255, 0.68)
+  );
+  transform: translateX(-100%);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nex-package-glass-btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+.nex-package-glass-btn:hover::before,
+.nex-package-glass-btn:focus-visible::before {
+  transform: translateX(0);
+}
+
+.nex-package-glass-btn:focus-visible {
+  outline: 2px solid var(--nex-focus-ring);
+  outline-offset: 2px;
+}
+
+@supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  .nex-package-glass-btn {
+    background: rgba(8, 32, 82, 0.78);
+  }
+}
+
+/* =====================================
+   GSAP CIRCULAR THEME TRANSITION
+===================================== */
+
+html.nex-theme-transitioning,
+html.nex-theme-transitioning * {
+  transition: none !important;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  pointer-events: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  clip-path: circle(
+    var(--nex-vt-radius, 0px) at var(--nex-vt-x, 100%) var(--nex-vt-y, 0%)
+  );
+  animation: nexVtHold 660ms linear both;
+}
+
+@keyframes nexVtHold {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* =====================================
+   MERIDIAN DASHRING LOADER
+===================================== */
+
+.ld-dashring {
+  width: 48px;
+  height: 48px;
+  color: inherit;
+  --ink: currentColor;
+  flex-shrink: 0;
+  animation: spin 1.6s linear infinite;
+}
+
+.ld-dashring--small {
+  width: 16px;
+  height: 16px;
+}
+
+.ld-dashring--medium {
+  width: 42px;
+  height: 42px;
+}
+
+.ld-dashring--large {
+  width: 54px;
+  height: 54px;
+}
+
+.ld-dashring circle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: dashring 1.4s ease-in-out infinite;
+}
+
+@keyframes dashring {
+  0% {
+    stroke-dasharray: 1 150;
+    stroke-dashoffset: 0;
+  }
+
+  50% {
+    stroke-dasharray: 90 150;
+    stroke-dashoffset: -35;
+  }
+
+  100% {
+    stroke-dasharray: 90 150;
+    stroke-dashoffset: -124;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =====================================
    REDUCED MOTION
 ===================================== */
 
@@ -551,8 +686,19 @@ input[type="date"] {
     animation: none;
   }
 
+  .ld-dashring {
+    animation: none;
+  }
+
+  .ld-dashring circle {
+    animation: none;
+    stroke-dasharray: 90 150;
+    stroke-dashoffset: -35;
+  }
+
   .btn,
   .btn.fx-4::before,
+  .nex-package-glass-btn::before,
   .nav-link.fx-17::after,
   .destination-preview,
   .destination-preview img,

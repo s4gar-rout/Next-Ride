@@ -41,13 +41,13 @@ export default function WhyNexrideSection({ dark = true }) {
   return (
     <section
       id="about"
-      className={`scroll-mt-28 px-4 py-20 text-[#F8F0E5] transition-colors duration-300 sm:px-6 md:px-10 lg:py-28 ${dark ? "bg-[#06132F]" : "bg-[#082052]"
+      className={`scroll-mt-28 px-4 py-12 text-[#F8F0E5] transition-colors duration-300 sm:px-6 sm:py-16 md:px-10 lg:py-20 ${dark ? "bg-[#06132F]" : "bg-[#082052]"
         }`}
     >
-      <div className="mx-auto grid max-w-[1450px] grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center lg:gap-20">
+      <div className="mx-auto grid max-w-[1450px] grid-cols-1 gap-8 lg:grid-cols-2 lg:items-center lg:gap-14">
         {/* Left content */}
         <RevealSection>
-          <p className="mb-5 text-xs font-bold tracking-[0.22em] text-[#80AFFF]">
+          <p className="mb-3.5 text-xs font-bold tracking-[0.22em] text-[#80AFFF]">
             WHY NEXTRIDE
           </p>
 
@@ -58,7 +58,7 @@ export default function WhyNexrideSection({ dark = true }) {
             <span className="nex-gradient-text">confidence.</span>
           </h2>
 
-          <p className="mt-6 max-w-md text-sm font-medium leading-7 text-[#F8F0E5]/75 md:text-base">
+          <p className="mt-4 max-w-md text-sm font-medium leading-7 text-[#F8F0E5]/75 md:text-base">
             From choosing your vehicle to reaching your destination, NEXTRIDE
             makes chauffeur-driven travel simple, comfortable, and convenient.
           </p>
@@ -72,7 +72,7 @@ export default function WhyNexrideSection({ dark = true }) {
             return (
               <StaggerItem
                 key={benefit.title}
-                className="group flex items-start gap-5 border-b border-white/15 py-6 transition-colors duration-200 hover:border-[#80AFFF]/50"
+                className="group flex items-start gap-4 border-b border-white/15 py-4 transition-colors duration-200 hover:border-[#80AFFF]/50 sm:gap-5 sm:py-5"
               >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#80AFFF]/25 bg-[#80AFFF]/10 text-[#80AFFF] transition-colors duration-200 group-hover:border-[#80AFFF]/50 group-hover:bg-[#80AFFF]/15">
                   <Icon size={20} aria-hidden="true" />

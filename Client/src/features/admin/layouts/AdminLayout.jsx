@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import Loader from "../../../components/Loader";
+import { toggleThemeWithTransition } from "../../../lib/themeTransition";
 import {
   FiGrid,
   FiTruck,
@@ -101,7 +103,7 @@ export default function AdminLayout() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setDark((prev) => !prev)}
+            onClick={() => toggleThemeWithTransition(dark, setDark)}
             aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#082052]/15 text-[#082052] transition-colors hover:bg-[#F8F0E5]"
           >
@@ -184,7 +186,7 @@ export default function AdminLayout() {
             <div className="flex flex-col gap-2">
               <button
                 type="button"
-                onClick={() => setDark((prev) => !prev)}
+                onClick={() => toggleThemeWithTransition(dark, setDark)}
                 className="flex items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white/90 transition-colors hover:bg-white/10"
               >
                 {dark ? <FiSun size={14} /> : <FiMoon size={14} />}
@@ -203,7 +205,11 @@ export default function AdminLayout() {
                 disabled={loggingOut}
                 className="flex items-center justify-center gap-2 rounded-lg bg-[#F8F0E5] px-3 py-2 text-xs font-bold text-[#082052] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <FiLogOut size={14} />
+                {loggingOut ? (
+                  <Loader size="small" label="" />
+                ) : (
+                  <FiLogOut size={14} />
+                )}
                 {loggingOut ? "Signing Out..." : "Sign Out"}
               </button>
             </div>

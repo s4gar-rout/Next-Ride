@@ -27,7 +27,7 @@ function PackageDiscoveryCard({ pkg, type }) {
       : `/booking/tour-package/${pkg._id}`;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] transition-transform duration-300 hover:-translate-y-0.5">
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]">
       <Link
         to={`/packages/${pkg._id}`}
         className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)]"
@@ -39,7 +39,7 @@ function PackageDiscoveryCard({ pkg, type }) {
               alt={pkg.packageName}
               loading="lazy"
               onError={() => setImageFailed(true)}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="h-full w-full object-cover"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-white/40">
@@ -165,7 +165,7 @@ export default function DestinationDetails() {
       : fetchState.error;
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
       <div className="mx-auto max-w-6xl">
         {/* Breadcrumb & Back link */}
         <nav
@@ -228,7 +228,7 @@ export default function DestinationDetails() {
             </button>
           </div>
         ) : (
-          <div className="mt-6 space-y-12">
+          <div className="mt-5 space-y-8 sm:space-y-9">
             {/* Destination Hero */}
             <section className="overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]">
               <div className="relative h-64 w-full bg-[#082052] sm:h-80">
@@ -245,7 +245,7 @@ export default function DestinationDetails() {
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#06132F]/85 via-[#06132F]/25 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-6 text-[#F8F0E5] sm:p-8">
+                <div className="absolute bottom-0 left-0 right-0 p-5 text-[#F8F0E5] sm:p-6">
                   <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#80AFFF]">
                     <FiMapPin size={12} /> {destination.region}
                   </p>
@@ -255,7 +255,7 @@ export default function DestinationDetails() {
                 </div>
               </div>
 
-              <div className="p-6 sm:p-8">
+              <div className="p-5 sm:p-6">
                 {destination.description && (
                   <p className="max-w-3xl text-sm leading-6 text-[var(--nex-text-muted)]">
                     {destination.description}
@@ -296,11 +296,11 @@ export default function DestinationDetails() {
               </div>
 
               {localPackages.length === 0 ? (
-                <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 text-sm text-[var(--nex-text-muted)]">
+                <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 text-sm text-[var(--nex-text-muted)]">
                   No local packages are currently configured for {destination.name}.
                 </div>
               ) : (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {localPackages.map((pkg) => (
                     <PackageDiscoveryCard key={pkg._id} pkg={pkg} type="local" />
                   ))}
@@ -321,12 +321,12 @@ export default function DestinationDetails() {
               </div>
 
               {tourPackages.length === 0 ? (
-                <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 text-sm text-[var(--nex-text-muted)]">
+                <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 text-sm text-[var(--nex-text-muted)]">
                   No multi-day tour packages are currently configured for{" "}
                   {destination.name}.
                 </div>
               ) : (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {tourPackages.map((pkg) => (
                     <PackageDiscoveryCard key={pkg._id} pkg={pkg} type="tour" />
                   ))}

@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
+import Loader from "./Loader";
 
 export default function ProtectedRoute({ children }) {
   const { isAuthenticated, loading, isLoggingOut } = useAuth();
@@ -7,12 +8,12 @@ export default function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[var(--nex-bg)] text-[var(--nex-text)]">
-        <div
-          className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--nex-border)] border-t-[var(--nex-focus-ring)]"
-          aria-label="Checking authentication"
-        />
-      </main>
+      <Loader
+        size="medium"
+        label="Checking authentication"
+        fullScreen
+        className="text-[var(--nex-focus-ring)]"
+      />
     );
   }
 

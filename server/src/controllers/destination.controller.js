@@ -177,6 +177,7 @@ const buildDestinationsCatalog = async () => {
             image: dest.image,
             highlights: dest.highlights,
             startingPrice: getStartingPrice(allPackages),
+            localStartingPrice: getStartingPrice(dest.localPackages),
             tourPackageCount: dest.tourPackages.length,
             localPackageCount: dest.localPackages.length,
             totalPackages: allPackages.length,

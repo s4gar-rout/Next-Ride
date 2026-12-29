@@ -9,6 +9,7 @@ import {
   FiUser,
 } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import Loader from "../../../components/Loader";
 import usePageMeta from "../../../hooks/usePageMeta";
 import notify from "../../../lib/notify";
 import { getMyBookings } from "../../../services/booking.service";
@@ -211,9 +212,9 @@ export default function ReportIssue() {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
       <div className="mx-auto max-w-3xl">
-        <header className="border-b border-[var(--nex-border)] pb-8">
+        <header className="border-b border-[var(--nex-border)] pb-5">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--nex-focus-ring)]">
             CUSTOMER SUPPORT
           </p>
@@ -275,7 +276,7 @@ export default function ReportIssue() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="mt-8 space-y-5 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 sm:p-8"
+            className="mt-6 space-y-4 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 sm:p-6"
           >
             {apiError && (
               <div
@@ -415,9 +416,10 @@ export default function ReportIssue() {
                   >
                     <span>Related Booking (Optional)</span>
                     {loadingBookings && (
-                      <span
-                        className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-[var(--nex-focus-ring)] border-t-transparent"
-                        aria-label="Loading bookings"
+                      <Loader
+                        size="small"
+                        label="Loading bookings"
+                        className="text-[var(--nex-focus-ring)]"
                       />
                     )}
                   </label>
@@ -575,10 +577,7 @@ export default function ReportIssue() {
             >
               {submitting ? (
                 <>
-                  <span
-                    className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-                    aria-hidden="true"
-                  />
+                  <Loader size="small" label="" />
                   <span>Submitting...</span>
                 </>
               ) : (

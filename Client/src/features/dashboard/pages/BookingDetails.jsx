@@ -140,12 +140,12 @@ export default function BookingDetails() {
   const canCancel = isBookingCancellable(booking?.status);
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-20 pt-28 text-[var(--nex-text)]">
+    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Top Back Link */}
         <Link
           to="/my-bookings"
-          className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-[var(--nex-text-muted)] transition-colors hover:text-[var(--nex-focus-ring)]"
+          className="mb-4 inline-flex items-center gap-2 text-xs font-semibold text-[var(--nex-text-muted)] transition-colors hover:text-[var(--nex-focus-ring)]"
         >
           <FiArrowLeft />
           BACK TO MY BOOKINGS
@@ -195,7 +195,7 @@ export default function BookingDetails() {
         {!loading && !error && booking && (
           <>
             {/* Header */}
-            <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-6 sm:flex-row sm:items-end">
               <div>
                 <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[var(--nex-focus-ring)]">
                   NEXTRIDE · BOOKING DETAILS
@@ -233,11 +233,11 @@ export default function BookingDetails() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.4fr_0.9fr]">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.4fr_0.9fr]">
               {/* Left Column: Journey + Booking Info */}
-              <div className="space-y-6">
+              <div className="space-y-5">
                 {/* Journey Details */}
-                <section className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 shadow-lg shadow-black/20">
+                <section className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 shadow-lg shadow-black/20">
                   <div className="mb-5 flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] text-[var(--nex-focus-ring)]">
                       <FiMapPin size={18} />
@@ -305,7 +305,7 @@ export default function BookingDetails() {
                 </section>
 
                 {/* Booking Details & Fare Breakdown */}
-                <section className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 shadow-lg shadow-black/20">
+                <section className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 shadow-lg shadow-black/20">
                   <div className="mb-5 flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] text-[var(--nex-focus-ring)]">
                       <FiFileText size={18} />
@@ -414,7 +414,7 @@ export default function BookingDetails() {
               </div>
 
               {/* Right Column: Vehicle Details */}
-              <aside className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 shadow-lg shadow-black/20">
+              <aside className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 shadow-lg shadow-black/20">
                 <p className="text-[10px] font-bold tracking-[0.16em] text-[var(--nex-focus-ring)]">
                   CHAUFFEUR VEHICLE
                 </p>

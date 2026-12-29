@@ -5,6 +5,7 @@ import MainLayout from "./app/layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 import { AnimatedPage } from "./components/MotionPrimitives";
+import Loader from "./components/Loader";
 import Home from "./features/home/pages/Home";
 
 const AdminLayout = lazy(() => import("./features/admin/layouts/AdminLayout"));
@@ -41,13 +42,12 @@ const MyReports = lazy(() => import("./features/issues/pages/MyReports"));
 
 function RouteFallback() {
   return (
-    <div
-      className="flex min-h-[60vh] items-center justify-center bg-[var(--nex-bg)]"
-      aria-busy="true"
-      aria-label="Loading page"
-    >
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--nex-border)] border-t-[var(--nex-focus-ring)]" />
-    </div>
+    <Loader
+      size="medium"
+      label="Loading page"
+      fullScreen
+      className="text-[var(--nex-focus-ring)]"
+    />
   );
 }
 
