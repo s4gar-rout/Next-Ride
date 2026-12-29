@@ -807,3 +807,162 @@ html.nex-theme-transitioning * {
   background-color: var(--nex-badge-pending-bg);
   color: var(--nex-badge-pending-text);
 }
+
+/* =====================================
+   COMING SOON LAUNCH PAGE & 3D FLIP CLOCK
+===================================== */
+
+.nex-launch-bg {
+  position: relative;
+  background-color: #07152D;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(40, 104, 199, 0.24), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(20, 46, 90, 0.55), transparent 65%),
+    radial-gradient(ellipse 50% 45% at 88% 80%, rgba(169, 197, 238, 0.09), transparent 60%),
+    radial-gradient(circle at 50% 50%, rgba(16, 38, 75, 0.42) 0%, rgba(7, 21, 45, 0.95) 75%);
+}
+
+.nex-countdown-card {
+  background: linear-gradient(
+    160deg,
+    rgba(20, 46, 90, 0.62) 0%,
+    rgba(16, 38, 75, 0.48) 100%
+  );
+  border: 1px solid rgba(169, 197, 238, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(7, 21, 45, 0.4),
+    0 20px 48px rgba(3, 10, 24, 0.48);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.nex-flip-digit {
+  position: relative;
+  width: clamp(1.6rem, 7.6vw, 3.6rem);
+  height: clamp(2.45rem, 11vw, 5.15rem);
+  perspective: 800px;
+  border-radius: 8px;
+  background-color: #091B3A;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 20px rgba(3, 10, 24, 0.45);
+}
+
+@media (min-width: 640px) {
+  .nex-flip-digit {
+    border-radius: 10px;
+  }
+}
+
+.nex-flip-half,
+.nex-flip-flap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.nex-flip-half--top,
+.nex-flip-flap--top {
+  top: 0;
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+  background: linear-gradient(180deg, #132C56 0%, #0D2246 100%);
+  border-top: 1px solid rgba(169, 197, 238, 0.18);
+  border-left: 1px solid rgba(169, 197, 238, 0.1);
+  border-right: 1px solid rgba(169, 197, 238, 0.1);
+}
+
+.nex-flip-half--bottom,
+.nex-flip-flap--bottom {
+  bottom: 0;
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+  background: linear-gradient(180deg, #091B3A 0%, #0B1F42 100%);
+  border-bottom: 1px solid rgba(169, 197, 238, 0.12);
+  border-left: 1px solid rgba(169, 197, 238, 0.08);
+  border-right: 1px solid rgba(169, 197, 238, 0.08);
+}
+
+.nex-flip-num {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.15rem, 4.8vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #F5F0E7;
+  user-select: none;
+}
+
+.nex-flip-half--top .nex-flip-num,
+.nex-flip-flap--top .nex-flip-num {
+  top: 0;
+}
+
+.nex-flip-half--bottom .nex-flip-num,
+.nex-flip-flap--bottom .nex-flip-num {
+  top: -100%;
+}
+
+.nex-flip-flap--top {
+  z-index: 3;
+  transform-origin: center bottom;
+  animation: nexFlipTop 260ms cubic-bezier(0.4, 0, 0.85, 0.6) forwards;
+}
+
+.nex-flip-flap--bottom {
+  z-index: 4;
+  transform-origin: center top;
+  transform: rotateX(90deg);
+  animation: nexFlipBottom 280ms cubic-bezier(0.15, 0.6, 0.35, 1) 240ms both;
+}
+
+.nex-flip-divider {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: 1px;
+  background: rgba(5, 13, 30, 0.85);
+  box-shadow: 0 1px 0 rgba(169, 197, 238, 0.14);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+@keyframes nexFlipTop {
+  0% {
+    transform: rotateX(0deg);
+  }
+  100% {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes nexFlipBottom {
+  0% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nex-flip-flap--top,
+  .nex-flip-flap--bottom {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+  }
+}
