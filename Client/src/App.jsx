@@ -1,12 +1,14 @@
 import { lazy, Suspense } from "react";
 import { Link, Routes, Route, useLocation } from "react-router-dom";
 
+import { IS_LAUNCH_MODE } from "./config/launchConfig";
 import MainLayout from "./app/layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 import { AnimatedPage } from "./components/MotionPrimitives";
 import Loader from "./components/Loader";
 import Home from "./features/home/pages/Home";
+import ComingSoon from "./features/launch/pages/ComingSoon";
 
 const AdminLayout = lazy(() => import("./features/admin/layouts/AdminLayout"));
 const AdminDashboard = lazy(() => import("./features/admin/pages/AdminDashboard"));
@@ -84,8 +86,9 @@ function App() {
     <Suspense fallback={<RouteFallback />}>
       <AnimatedPage key={routeKey}>
         <Routes>
+        {IS_LAUNCH_MODE && <Route path="/" element={<ComingSoon />} />}
         <Route element={<MainLayout />}>
-          <Route path="/" element={<Home />} />
+          {!IS_LAUNCH_MODE && <Route path="/" element={<Home />} />}
           <Route path="/cars" element={<Cars />} />
           <Route path="/destinations" element={<Destinations />} />
           <Route path="/destinations/:slug" element={<DestinationDetails />} />
