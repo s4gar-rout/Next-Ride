@@ -8,10 +8,11 @@ import {
   FiClock,
   FiCompass,
   FiMapPin,
-  FiTruck,
 } from "react-icons/fi";
+import { LuCarFront } from "react-icons/lu";
 
 import useAuth from "../../../hooks/useAuth";
+import Loader from "../../../components/Loader";
 import formatINR from "../../../lib/formatCurrency";
 import notify from "../../../lib/notify";
 import { getTourPackageById } from "../../../services/package.service";
@@ -216,7 +217,7 @@ export default function TourPackageBooking() {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
       <div className="mx-auto max-w-6xl">
         <Link
           to={`/packages/${id}`}
@@ -226,7 +227,7 @@ export default function TourPackageBooking() {
           BACK TO PACKAGE DETAILS
         </Link>
 
-        <div className="mt-3 mb-8 border-b border-[var(--nex-border)] pb-5">
+        <div className="mt-2.5 mb-5 border-b border-[var(--nex-border)] pb-4">
           <span className="text-[11px] font-bold uppercase tracking-widest text-[#C7A979]">
             Tour Package Booking
           </span>
@@ -275,8 +276,8 @@ export default function TourPackageBooking() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="space-y-6 lg:col-span-2">
+          <div className="grid gap-5 lg:grid-cols-3">
+            <div className="space-y-5 lg:col-span-2">
               {/* Read-only tour package details */}
               <section className="overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]">
                 {pkg.image?.url && (
@@ -286,7 +287,7 @@ export default function TourPackageBooking() {
                     className="h-48 w-full object-cover sm:h-56"
                   />
                 )}
-                <div className="p-6">
+                <div className="p-5">
                   <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[var(--nex-text-muted)]">
                     <span className="inline-flex items-center gap-1.5">
                       <FiCompass size={14} /> {pkg.destination}
@@ -307,7 +308,7 @@ export default function TourPackageBooking() {
               {step === "form" ? (
                 <form
                   onSubmit={handleReview}
-                  className="space-y-5 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6"
+                  className="space-y-4 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5"
                 >
                   <h2 className="text-base font-extrabold">
                     Select Vehicle &amp; Journey Details
@@ -342,7 +343,7 @@ export default function TourPackageBooking() {
                           >
                             <div className="min-w-0">
                               <p className="flex items-center gap-1.5 truncate text-sm font-bold">
-                                <FiTruck size={14} /> {car.brand} {car.model}
+                                <LuCarFront size={14} className="shrink-0" /> {car.brand} {car.model}
                               </p>
                               <p className="text-xs text-[var(--nex-text-muted)]">
                                 {car.category} • {car.seatingCapacity} seats
@@ -510,9 +511,10 @@ export default function TourPackageBooking() {
                       type="button"
                       disabled={submitting}
                       onClick={handleConfirmBooking}
-                      className="h-11 whitespace-nowrap rounded-xl bg-[var(--nex-btn-bg)] px-6 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:opacity-60 sm:flex-1"
+                      className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--nex-btn-bg)] px-6 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:opacity-60 sm:flex-1"
                     >
-                      {submitting ? "CONFIRMING..." : "CONFIRM BOOKING"}
+                      {submitting && <Loader size="small" label="" />}
+                      <span>{submitting ? "CONFIRMING..." : "CONFIRM BOOKING"}</span>
                     </button>
                   </div>
                 </div>

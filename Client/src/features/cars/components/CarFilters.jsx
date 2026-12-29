@@ -28,7 +28,7 @@ export default function CarFilters({
   setSortBy,
 }) {
   return (
-    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-5 flex flex-col gap-3.5 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
       {/* Category filters */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--nex-text-muted)]">

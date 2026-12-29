@@ -85,12 +85,12 @@ export default function Cars() {
   }, [cars, category, sortBy, journey.tripType]);
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-20 pt-28 text-[var(--nex-text)]">
+    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
       <CarsHero />
 
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--nex-focus-ring)]">
               NEXTRIDES COLLECTION
@@ -114,7 +114,7 @@ export default function Cars() {
 
         {/* Journey Summary */}
         {showJourneySummary && (
-          <div className="mb-7 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-4 sm:p-5">
+          <div className="mb-5 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-4 sm:mb-6 sm:p-5">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
                 {(journey.pickup || journey.drop) && (

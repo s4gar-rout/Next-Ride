@@ -20,7 +20,7 @@ export default function HeroSection({ dark = true }) {
   return (
     <section
       id="home"
-      className={`nex-hero flex min-h-[680px] flex-col justify-between overflow-hidden px-5 pb-24 pt-28 text-center transition-colors duration-300 sm:min-h-[760px] sm:pb-32 sm:pt-36 lg:min-h-[820px] ${
+      className={`nex-hero flex min-h-[580px] flex-col justify-between overflow-hidden px-5 pb-20 pt-24 text-center transition-colors duration-300 sm:min-h-[650px] sm:pb-24 sm:pt-28 lg:min-h-[710px] ${
         dark
           ? "nex-hero--dark text-[#F8F0E5]"
           : "nex-hero--light text-[#082052]"
@@ -32,25 +32,12 @@ export default function HeroSection({ dark = true }) {
         aria-hidden="true"
       />
 
-      {/* Subtle background lettermark */}
-      <motion.div
-        initial={prefersReduced ? false : { opacity: 0, scale: 1.05 }}
-        animate={prefersReduced ? false : { opacity: 1, scale: 1 }}
-        transition={{ duration: 0.9, ease: HERO_EASE }}
-        className={`nex-lettermark ${
-          dark ? "text-white/[0.03]" : "text-[#082052]/[0.035]"
-        }`}
-        aria-hidden="true"
-      >
-        NR
-      </motion.div>
-
       {/* Main hero content */}
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center py-8 sm:py-12">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center py-4 sm:py-6">
         {/* Eyebrow */}
         <motion.div
           {...fadeUp(0.05, 12)}
-          className={`mb-7 inline-flex max-w-full items-center gap-2.5 rounded-full border px-4 py-2 transition-colors duration-300 sm:mb-8 sm:px-5 sm:py-2.5 ${
+          className={`mb-5 inline-flex max-w-full items-center gap-2.5 rounded-full border px-4 py-2 transition-colors duration-300 sm:mb-6 sm:px-5 sm:py-2.5 ${
             dark
               ? "border-white/15 bg-[#082052]/80"
               : "border-[#082052]/12 bg-white"
@@ -94,7 +81,7 @@ export default function HeroSection({ dark = true }) {
         {/* Supporting text */}
         <motion.p
           {...fadeUp(0.34, 14)}
-          className={`mx-auto mt-6 max-w-xl text-sm font-medium leading-7 sm:mt-8 sm:text-base ${
+          className={`mx-auto mt-4 max-w-xl text-sm font-medium leading-7 sm:mt-6 sm:text-base ${
             dark ? "text-[#F8F0E5]/80" : "text-[#082052]/75"
           }`}
         >
@@ -105,7 +92,7 @@ export default function HeroSection({ dark = true }) {
         {/* Main CTAs */}
         <motion.div
           {...fadeUp(0.42, 14)}
-          className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:mt-11 sm:gap-4"
+          className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-8 sm:gap-4"
         >
           <a
             href="#booking"
@@ -140,7 +127,7 @@ export default function HeroSection({ dark = true }) {
         {/* Brand statement */}
         <motion.p
           {...fadeUp(0.48, 8)}
-          className={`mt-10 text-[10px] font-bold tracking-[0.22em] sm:mt-14 ${
+          className={`mt-7 text-[10px] font-bold tracking-[0.22em] sm:mt-10 ${
             dark ? "text-[#F8F0E5]/55" : "text-[#082052]/60"
           }`}
         >

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getDestinations } from "../services/destination.service";
 
-export default function useDestinations() {
+export default function useDestinations({ localOnly = false } = {}) {
   const [retryKey, setRetryKey] = useState(0);
   const [state, setState] = useState({
     loadedKey: -1,
@@ -45,8 +45,24 @@ export default function useDestinations() {
 
   const loading = state.loadedKey !== retryKey;
 
+  const destinations = useMemo(() => {
+    if (loading) return [];
+    if (!localOnly) return state.destinations;
+
+    return state.destinations
+      .filter((dest) => Number(dest.localPackageCount) > 0)
+      .map((dest) => ({
+        ...dest,
+        totalPackages: dest.localPackageCount,
+        startingPrice:
+          dest.localStartingPrice !== undefined
+            ? dest.localStartingPrice
+            : dest.startingPrice,
+      }));
+  }, [loading, localOnly, state.destinations]);
+
   return {
-    destinations: loading ? [] : state.destinations,
+    destinations,
     loading,
     error: loading ? null : state.error,
     refresh,

@@ -23,9 +23,9 @@ export default function TermsAndConditions() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-4xl space-y-8">
-        <header className="border-b border-[var(--nex-border)] pb-6">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <header className="border-b border-[var(--nex-border)] pb-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--nex-focus-ring)]">
             LEGAL INFORMATION
           </p>
@@ -50,7 +50,7 @@ export default function TermsAndConditions() {
           </p>
         </div>
 
-        <article className="space-y-6 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 text-sm leading-7 text-[var(--nex-text-muted)] sm:p-8">
+        <article className="space-y-5 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 text-sm leading-7 text-[var(--nex-text-muted)] sm:p-6">
           <section>
             <h2 className="text-base font-extrabold text-[var(--nex-text)]">
               1. Introduction

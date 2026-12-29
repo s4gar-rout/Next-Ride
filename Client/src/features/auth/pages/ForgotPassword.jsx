@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiMail } from "react-icons/fi";
 import { forgotPassword } from "../../../services/auth.service";
 import AuthAlert from "../components/AuthAlert";
+import Loader from "../../../components/Loader";
 import notify from "../../../lib/notify";
 import AuthShell from "../components/AuthShell";
 import useCooldown from "../hooks/useCooldown";
@@ -163,9 +164,10 @@ export default function ForgotPassword() {
           <button
             type="submit"
             disabled={submitting}
-            className={`${authPrimaryButtonClass} mt-2`}
+            className={`${authPrimaryButtonClass} mt-2 gap-2`}
           >
-            {submitting ? "SENDING CODE..." : "SEND RESET CODE"}
+            {submitting && <Loader size="small" label="" />}
+            <span>{submitting ? "SENDING CODE..." : "SEND RESET CODE"}</span>
           </button>
         </form>
       ) : (
@@ -182,13 +184,16 @@ export default function ForgotPassword() {
             type="button"
             onClick={handleResend}
             disabled={submitting || cooldown.isActive}
-            className={`w-full py-1.5 text-xs ${authLinkClass} disabled:cursor-not-allowed disabled:opacity-50`}
+            className={`inline-flex w-full items-center justify-center gap-2 py-1.5 text-xs ${authLinkClass} disabled:cursor-not-allowed disabled:opacity-50`}
           >
-            {submitting
-              ? "Sending..."
-              : cooldown.isActive
-                ? `Resend code in ${cooldown.secondsLeft}s`
-                : "Resend reset code"}
+            {submitting && <Loader size="small" label="" />}
+            <span>
+              {submitting
+                ? "Sending..."
+                : cooldown.isActive
+                  ? `Resend code in ${cooldown.secondsLeft}s`
+                  : "Resend reset code"}
+            </span>
           </button>
 
           <button

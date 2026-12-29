@@ -13,6 +13,7 @@ import {
 } from "react-icons/fi";
 
 import useAuth from "../../../hooks/useAuth";
+import Loader from "../../../components/Loader";
 import { updateUserProfile } from "../../../services/auth.service";
 import { formatDisplayDate } from "../../booking/utils/journeyParams";
 
@@ -145,10 +146,9 @@ export default function Profile() {
   };
 
   const getInputClass = (hasError) =>
-    `mt-2 h-11 w-full rounded-xl border bg-[var(--nex-input-bg)] px-4 pl-11 text-sm font-medium text-[var(--nex-text)] outline-none transition-colors focus:ring-2 ${
-      hasError
-        ? "border-red-400/80 placeholder:text-red-400 focus:border-red-300 focus:ring-red-400/20"
-        : "border-[var(--nex-input-border)] placeholder:text-[var(--nex-text-muted)] focus:border-[var(--nex-focus-ring)] focus:ring-[#80AFFF]/20"
+    `mt-2 h-11 w-full rounded-xl border bg-[var(--nex-input-bg)] px-4 pl-11 text-sm font-medium text-[var(--nex-text)] outline-none transition-colors focus:ring-2 ${hasError
+      ? "border-red-400/80 placeholder:text-red-400 focus:border-red-300 focus:ring-red-400/20"
+      : "border-[var(--nex-input-border)] placeholder:text-[var(--nex-text-muted)] focus:border-[var(--nex-focus-ring)] focus:ring-[#80AFFF]/20"
     }`;
 
   const readonlyClass =
@@ -159,10 +159,10 @@ export default function Profile() {
     : "—";
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-20 pt-28 text-[var(--nex-text)]">
+    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:mb-7 sm:flex-row sm:items-end">
           <div>
             <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[var(--nex-focus-ring)]">
               NEXTRIDE · CUSTOMER PORTAL
@@ -185,9 +185,9 @@ export default function Profile() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[0.9fr_1.4fr]">
+        <div className="grid grid-cols-1 items-start gap-5 sm:gap-6 lg:grid-cols-[0.9fr_1.4fr]">
           {/* Account Summary Card */}
-          <aside className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 shadow-xl shadow-black/20">
+          <aside className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 shadow-xl shadow-black/20 sm:p-6">
             <div className="flex items-center gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--nex-btn-bg)] text-xl font-extrabold text-[var(--nex-btn-text)]">
                 {(user?.name || user?.email || "U").trim().charAt(0).toUpperCase()}
@@ -228,7 +228,7 @@ export default function Profile() {
           </aside>
 
           {/* Edit Profile Form */}
-          <section className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 shadow-xl shadow-black/20 sm:p-8">
+          <section className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 shadow-xl shadow-black/20 sm:p-6">
             <h2 className="text-lg font-bold text-[var(--nex-text)]">Account Details</h2>
             <p className="mt-1 text-xs text-[var(--nex-text-muted)]">
               Your email address is locked to your account. You can update your
@@ -330,9 +330,10 @@ export default function Profile() {
                 <button
                   type="submit"
                   disabled={saving || !hasChanges}
-                  className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[var(--nex-btn-bg)] px-6 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-6 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
-                  {saving ? "SAVING CHANGES..." : "SAVE CHANGES"}
+                  {saving && <Loader size="small" label="" />}
+                  <span>{saving ? "SAVING CHANGES..." : "SAVE CHANGES"}</span>
                 </button>
               </div>
             </form>

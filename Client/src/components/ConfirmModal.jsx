@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { FiAlertTriangle, FiX } from "react-icons/fi";
+import Loader from "./Loader";
 
 export default function ConfirmModal({
   isOpen,
@@ -122,13 +123,14 @@ export default function ConfirmModal({
               if (!loading) onConfirm();
             }}
             disabled={loading}
-            className={`h-11 rounded-xl px-5 text-xs font-extrabold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-xs font-extrabold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
               isDanger
                 ? "bg-rose-600 text-white hover:bg-rose-700"
                 : "bg-[#082052] text-[#F8F0E5] hover:bg-[#164DA0]"
             }`}
           >
-            {loading ? loadingLabel : confirmLabel}
+            {loading && <Loader size="small" label="" />}
+            <span>{loading ? loadingLabel : confirmLabel}</span>
           </button>
         </div>
       </div>

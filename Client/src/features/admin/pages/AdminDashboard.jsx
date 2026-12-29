@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import Loader from "../../../components/Loader";
 import {
   FiTruck,
   FiCheckCircle,
@@ -102,8 +103,8 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#082052]/20 border-t-[#082052]" />
+      <div className="flex min-h-[70dvh] w-full items-center justify-center text-[#082052]">
+        <Loader size="medium" label="Loading dashboard statistics" />
       </div>
     );
   }
@@ -130,7 +131,7 @@ export default function AdminDashboard() {
   const recentBookings = stats?.recentBookings || [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#082052] sm:text-3xl">
@@ -373,9 +374,10 @@ export default function AdminDashboard() {
           <button
             type="submit"
             disabled={savingPhone}
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#082052] px-5 text-xs font-bold tracking-wider text-[#F8F0E5] transition-colors hover:bg-[#10264B] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#082052] px-5 text-xs font-bold tracking-wider text-[#F8F0E5] transition-colors hover:bg-[#10264B] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {savingPhone ? "Saving..." : "Save Changes"}
+            {savingPhone && <Loader size="small" label="" />}
+            <span>{savingPhone ? "Saving..." : "Save Changes"}</span>
           </button>
         </form>
       </div>

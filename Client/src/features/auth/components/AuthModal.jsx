@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { FiMail, FiPhone, FiShield, FiUser, FiX } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import Loader from "../../../components/Loader";
 import notify from "../../../lib/notify";
 import {
   registerUser,
@@ -371,22 +372,26 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
             <button
               type="submit"
               disabled={submitting}
-              className={authPrimaryButtonClass}
+              className={`${authPrimaryButtonClass} gap-2`}
             >
-              {submitting ? "VERIFYING..." : "VERIFY & CONTINUE"}
+              {submitting && <Loader size="small" label="" />}
+              <span>{submitting ? "VERIFYING..." : "VERIFY & CONTINUE"}</span>
             </button>
 
             <button
               type="button"
               onClick={handleResendOtp}
               disabled={resending || cooldown.isActive}
-              className={authSecondaryButtonClass}
+              className={`${authSecondaryButtonClass} gap-2`}
             >
-              {resending
-                ? "RESENDING..."
-                : cooldown.isActive
-                  ? `RESEND CODE IN ${cooldown.secondsLeft}S`
-                  : "RESEND CODE"}
+              {resending && <Loader size="small" label="" />}
+              <span>
+                {resending
+                  ? "RESENDING..."
+                  : cooldown.isActive
+                    ? `RESEND CODE IN ${cooldown.secondsLeft}S`
+                    : "RESEND CODE"}
+              </span>
             </button>
           </form>
         ) : mode === "login" ? (
@@ -446,9 +451,10 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
             <button
               type="submit"
               disabled={submitting}
-              className={authPrimaryButtonClass}
+              className={`${authPrimaryButtonClass} gap-2`}
             >
-              {submitting ? "SIGNING IN..." : "SIGN IN"}
+              {submitting && <Loader size="small" label="" />}
+              <span>{submitting ? "SIGNING IN..." : "SIGN IN"}</span>
             </button>
 
             <p className="pt-1 text-center text-xs text-white/65">
@@ -576,9 +582,10 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
             <button
               type="submit"
               disabled={submitting}
-              className={authPrimaryButtonClass}
+              className={`${authPrimaryButtonClass} gap-2`}
             >
-              {submitting ? "CREATING ACCOUNT..." : "SIGN UP"}
+              {submitting && <Loader size="small" label="" />}
+              <span>{submitting ? "CREATING ACCOUNT..." : "SIGN UP"}</span>
             </button>
 
             <p className="pt-1 text-center text-xs text-white/65">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import Loader from "../../../components/Loader";
 import { FiSearch, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { getAdminBookings } from "../../../services/admin.service";
 
@@ -122,8 +123,8 @@ export default function AdminBookings() {
       </div>
 
       {loading ? (
-        <div className="flex min-h-[40vh] items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#082052]/20 border-t-[#082052]" />
+        <div className="flex min-h-[70dvh] w-full items-center justify-center text-[#082052]">
+          <Loader size="medium" label="Loading bookings" />
         </div>
       ) : error ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">

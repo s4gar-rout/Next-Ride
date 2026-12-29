@@ -11,6 +11,7 @@ import {
   submitContactEnquiry,
 } from "../../../services/settings.service";
 import notify from "../../../lib/notify";
+import Loader from "../../../components/Loader";
 import usePageMeta from "../../../hooks/usePageMeta";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -140,10 +141,10 @@ export default function Contact() {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
       <div className="mx-auto max-w-6xl">
         {/* A. Hero */}
-        <section className="border-b border-[var(--nex-border)] pb-8">
+        <section className="border-b border-[var(--nex-border)] pb-5">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--nex-focus-ring)]">
             CONTACT NEXTRIDES
           </p>
@@ -155,7 +156,7 @@ export default function Contact() {
           </p>
         </section>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="mt-6 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
           {/* B. Contact Information & D. Direct Contact CTA */}
           <div className="space-y-6">
             <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6">
@@ -240,7 +241,7 @@ export default function Contact() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="space-y-4 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 sm:p-8"
+            className="space-y-4 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 sm:p-6"
           >
             <h2 className="text-lg font-extrabold">Send an Enquiry</h2>
 
@@ -376,8 +377,8 @@ export default function Contact() {
               disabled={submitting}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <FiSend size={14} />
-              {submitting ? "SENDING ENQUIRY..." : "SEND MESSAGE"}
+              {submitting ? <Loader size="small" label="" /> : <FiSend size={14} />}
+              <span>{submitting ? "SENDING ENQUIRY..." : "SEND MESSAGE"}</span>
             </button>
           </form>
         </div>

@@ -9,6 +9,7 @@ import {
 } from "../../../services/auth.service";
 
 import useAuth from "../../../hooks/useAuth";
+import Loader from "../../../components/Loader";
 import notify from "../../../lib/notify";
 import AuthAlert from "../components/AuthAlert";
 import AuthShell from "../components/AuthShell";
@@ -246,12 +247,12 @@ export default function Register() {
 
   if (loading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[var(--nex-bg)]">
-        <div
-          className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--nex-border)] border-t-[#80AFFF]"
-          aria-label="Loading session"
-        />
-      </main>
+      <Loader
+        size="medium"
+        label="Loading session"
+        fullScreen
+        className="text-[#80AFFF]"
+      />
     );
   }
 
@@ -386,9 +387,10 @@ export default function Register() {
             <button
               type="submit"
               disabled={submitting}
-              className={`${authPrimaryButtonClass} mt-2`}
+              className={`${authPrimaryButtonClass} mt-2 gap-2`}
             >
-              {submitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
+              {submitting && <Loader size="small" label="" />}
+              <span>{submitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}</span>
             </button>
           </form>
         </>
@@ -438,22 +440,26 @@ export default function Register() {
             <button
               type="submit"
               disabled={submitting}
-              className={authPrimaryButtonClass}
+              className={`${authPrimaryButtonClass} gap-2`}
             >
-              {submitting ? "VERIFYING..." : "VERIFY EMAIL"}
+              {submitting && <Loader size="small" label="" />}
+              <span>{submitting ? "VERIFYING..." : "VERIFY EMAIL"}</span>
             </button>
 
             <button
               type="button"
               onClick={handleResendOTP}
               disabled={resending || submitting || cooldown.isActive}
-              className={`w-full py-1 text-xs ${authLinkClass} disabled:cursor-not-allowed disabled:opacity-50`}
+              className={`inline-flex w-full items-center justify-center gap-2 py-1 text-xs ${authLinkClass} disabled:cursor-not-allowed disabled:opacity-50`}
             >
-              {resending
-                ? "Sending..."
-                : cooldown.isActive
-                  ? `Resend code in ${cooldown.secondsLeft}s`
-                  : "Resend verification code"}
+              {resending && <Loader size="small" label="" />}
+              <span>
+                {resending
+                  ? "Sending..."
+                  : cooldown.isActive
+                    ? `Resend code in ${cooldown.secondsLeft}s`
+                    : "Resend verification code"}
+              </span>
             </button>
 
             <button

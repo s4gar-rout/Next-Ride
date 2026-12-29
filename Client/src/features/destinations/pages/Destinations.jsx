@@ -7,9 +7,9 @@ export default function Destinations() {
   const { destinations, loading, error, refresh } = useDestinations();
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-8 border-b border-[var(--nex-border)] pb-6">
+        <div className="mb-6 border-b border-[var(--nex-border)] pb-4">
           <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-2 text-xs text-[var(--nex-text-muted)]">
             <Link to="/" className="hover:text-[var(--nex-focus-ring)] hover:underline">
               Home
@@ -66,7 +66,7 @@ export default function Destinations() {
             <p className="text-base font-semibold">No destinations available right now.</p>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {destinations.map((dest) => (
               <Link
                 key={dest.slug}

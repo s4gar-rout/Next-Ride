@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { FiMail } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import Loader from "../../../components/Loader";
 import notify from "../../../lib/notify";
 import AuthAlert from "../components/AuthAlert";
 import AuthShell from "../components/AuthShell";
@@ -113,12 +114,12 @@ export default function Login() {
 
   if (loading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[var(--nex-bg)]">
-        <div
-          className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--nex-border)] border-t-[#80AFFF]"
-          aria-label="Loading session"
-        />
-      </main>
+      <Loader
+        size="medium"
+        label="Loading session"
+        fullScreen
+        className="text-[#80AFFF]"
+      />
     );
   }
 
@@ -203,9 +204,10 @@ export default function Login() {
         <button
           type="submit"
           disabled={submitting}
-          className={`${authPrimaryButtonClass} mt-2`}
+          className={`${authPrimaryButtonClass} mt-2 gap-2`}
         >
-          {submitting ? "SIGNING IN..." : "SIGN IN"}
+          {submitting && <Loader size="small" label="" />}
+          <span>{submitting ? "SIGNING IN..." : "SIGN IN"}</span>
         </button>
       </form>
 

@@ -59,9 +59,9 @@ export default function Packages() {
   const hasAny = filteredLocal.length > 0 || filteredTour.length > 0;
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--nex-border)] pb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--nex-border)] pb-4">
           <div>
             <Link
               to="/"
@@ -119,11 +119,11 @@ export default function Packages() {
             </p>
           </div>
         ) : (
-          <div className="space-y-12">
+          <div className="space-y-8 sm:space-y-9">
             {filteredLocal.length > 0 && (
               <section>
-                <h2 className="mb-5 text-xl font-bold">Local Packages</h2>
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <h2 className="mb-4 text-xl font-bold">Local Packages</h2>
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredLocal.map((pkg) => (
                     <article
                       key={pkg._id}
@@ -175,8 +175,8 @@ export default function Packages() {
 
             {filteredTour.length > 0 && (
               <section>
-                <h2 className="mb-5 text-xl font-bold">Tour Packages</h2>
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <h2 className="mb-4 text-xl font-bold">Tour Packages</h2>
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredTour.map((pkg) => (
                     <article
                       key={pkg._id}

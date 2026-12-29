@@ -180,9 +180,9 @@ export default function Faqs() {
   }, [search, selectedCategory]);
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
       <div className="mx-auto max-w-4xl">
-        <div className="border-b border-[var(--nex-border)] pb-8">
+        <div className="border-b border-[var(--nex-border)] pb-5 sm:pb-6">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--nex-focus-ring)]">
             HELP CENTER
           </p>
@@ -239,7 +239,7 @@ export default function Faqs() {
         </div>
 
         {/* Accordion list */}
-        <div className="mt-8 space-y-3">
+        <div className="mt-6 space-y-3">
           {filteredFaqs.length === 0 ? (
             <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-8 text-center">
               <p className="text-sm font-semibold">
@@ -302,7 +302,7 @@ export default function Faqs() {
           )}
         </div>
 
-        <div className="mt-12 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 text-center sm:p-8">
+        <div className="mt-8 rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 text-center sm:p-6">
           <h2 className="text-lg font-extrabold">Still have a question?</h2>
           <p className="mt-1.5 text-sm text-[var(--nex-text-muted)]">
             Reach out to our team for route or booking assistance.

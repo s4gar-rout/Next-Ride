@@ -6,8 +6,8 @@ import {
   FiClock,
   FiCompass,
   FiMapPin,
-  FiTruck,
 } from "react-icons/fi";
+import { LuCarFront } from "react-icons/lu";
 import { getLocalPackageById } from "../../../services/localPackage.service";
 import { getTourPackageById } from "../../../services/package.service";
 import formatINR from "../../../lib/formatCurrency";
@@ -74,7 +74,7 @@ export default function PackageDetails() {
   const startingPrice = prices.length > 0 ? Math.min(...prices) : null;
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-20 pt-28 text-[var(--nex-text)] sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
       <div className="mx-auto max-w-4xl">
         <Link
           to="/packages"
@@ -104,7 +104,7 @@ export default function PackageDetails() {
             {error || "Package not found."}
           </div>
         ) : (
-          <div className="mt-6 overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]">
+          <div className="mt-5 overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]">
             {pkg.image?.url && (
               <img
                 src={pkg.image.url}
@@ -112,7 +112,7 @@ export default function PackageDetails() {
                 className="h-64 w-full object-cover sm:h-80"
               />
             )}
-            <div className="p-6 sm:p-8">
+            <div className="p-5 sm:p-6">
               <span className="text-[11px] font-bold tracking-widest text-[#C7A979]">
                 {category.toUpperCase()}
               </span>
@@ -156,7 +156,7 @@ export default function PackageDetails() {
               </div>
 
               {availableCars.length > 0 && (
-                <div className="mt-6 border-t border-[var(--nex-border)] pt-5">
+                <div className="mt-5 border-t border-[var(--nex-border)] pt-4">
                   <h2 className="text-sm font-extrabold">
                     Available Vehicles &amp; Pricing
                   </h2>
@@ -168,7 +168,7 @@ export default function PackageDetails() {
                           className="flex items-center justify-between rounded-xl border border-[var(--nex-border)] bg-[var(--nex-bg)] p-3 text-xs"
                         >
                           <span className="inline-flex items-center gap-1.5 font-bold">
-                            <FiTruck size={14} /> {entry.car.brand} {entry.car.model}
+                            <LuCarFront size={14} className="shrink-0" /> {entry.car.brand} {entry.car.model}
                           </span>
                           <span className="font-extrabold">
                             {formatINR(entry.packagePrice)}
@@ -180,7 +180,7 @@ export default function PackageDetails() {
                 </div>
               )}
 
-              <div className="mt-6 border-t border-[var(--nex-border)] pt-5 text-xs text-[var(--nex-text-muted)]">
+              <div className="mt-5 border-t border-[var(--nex-border)] pt-4 text-xs text-[var(--nex-text-muted)]">
                 <p className="font-bold text-[var(--nex-text)]">
                   Inclusions &amp; Policies
                 </p>
@@ -196,7 +196,7 @@ export default function PackageDetails() {
                 </ul>
               </div>
 
-              <div className="mt-8">
+              <div className="mt-6">
                 <Link
                   to={
                     category === "Local Package"
