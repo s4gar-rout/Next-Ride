@@ -20,19 +20,24 @@ export default function ComingSoon() {
     <main className="nex-launch-bg flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden px-3 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-[#F5F0E7] sm:px-6">
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
         {/* Brand Wordmark */}
-        <p className="text-sm font-extrabold uppercase tracking-[0.34em] text-[#F5F0E7] sm:text-base">
+        <p className="text-[21px] font-extrabold uppercase tracking-[0.34em] text-[#F5F0E7] sm:text-2xl">
           NEXTRIDES
         </p>
 
-        {/* Eyebrow */}
-        <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.28em] text-[#C7A979] sm:mt-6 sm:text-xs">
-          ELEVATED TRAVEL EXPERIENCES
+        {/* Primary Headline */}
+        <h1 className="mt-5 max-w-4xl text-[clamp(1.85rem,6vw,4rem)] font-extrabold uppercase leading-[1.04] tracking-[-0.03em] text-[#F5F0E7] sm:mt-6">
+          JHARSUGUDA, GET READY.
+        </h1>
+
+        {/* Subheadline */}
+        <p className="mt-3 text-xs font-bold uppercase tracking-[0.22em] text-[#A9C5EE] sm:mt-4 sm:text-sm md:text-base">
+          A NEW ERA OF TRAVEL IS COMING.
         </p>
 
-        {/* Primary Headline */}
-        <h1 className="mt-4 max-w-3xl text-[clamp(2rem,6.5vw,4.25rem)] font-extrabold uppercase leading-[1.04] tracking-[-0.03em] text-[#F5F0E7] sm:mt-5">
+        {/* Coming Soon Status */}
+        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.26em] text-[#C7A979] sm:mt-3.5 sm:text-xs">
           WE ARE COMING SOON.
-        </h1>
+        </p>
 
         {/* Countdown Region */}
         <section
@@ -41,7 +46,7 @@ export default function ComingSoon() {
               ? "Launch countdown complete: We are live"
               : `Launch countdown: ${days} days, ${hours} hours, ${minutes} minutes, ${seconds} seconds remaining`
           }
-          className="mt-9 w-full max-w-2xl sm:mt-11 lg:max-w-3xl"
+          className="mt-8 w-full max-w-2xl sm:mt-10 lg:max-w-3xl"
         >
           <div className="grid grid-cols-4 gap-1.5 sm:gap-4 md:gap-5">
             {units.map((unit) => (
