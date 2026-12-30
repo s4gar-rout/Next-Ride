@@ -1,6 +1,21 @@
 @import url("https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700,800&display=swap");
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+@font-face {
+  font-family: "Lastica";
+  src: url("./assets/fonts/lastica.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.nex-wordmark {
+  font-family: "Lastica", "Satoshi", sans-serif;
+  font-weight: 400;
+}
+
 @theme {
   --font-sans: "Satoshi", sans-serif;
 
@@ -12,6 +27,23 @@
 :root,
 [data-theme="dark"] {
   --nex-bg: #07152D;
+  --nex-bg-image:
+    radial-gradient(
+      ellipse at 85% 10%,
+      rgba(40, 104, 199, 0.25),
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse at 5% 90%,
+      rgba(128, 175, 255, 0.09),
+      transparent 42%
+    ),
+    linear-gradient(
+      135deg,
+      #07152D 0%,
+      #0B1E3D 55%,
+      #071329 100%
+    );
   --nex-surface: #10264B;
   --nex-surface-elevated: #142E5A;
   --nex-text: #F5F0E7;
@@ -51,15 +83,32 @@
 }
 
 [data-theme="light"] {
-  --nex-bg: #F5F0E7;
+  --nex-bg: #F8F0E5;
+  --nex-bg-image:
+    radial-gradient(
+      ellipse at 85% 10%,
+      rgba(128, 175, 255, 0.16),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 5% 90%,
+      rgba(8, 32, 82, 0.045),
+      transparent 40%
+    ),
+    linear-gradient(
+      135deg,
+      #F8F0E5 0%,
+      #FBF8F1 52%,
+      #F1F5FA 100%
+    );
   --nex-surface: #FFFFFF;
   --nex-surface-elevated: #FAF7F2;
-  --nex-text: #07152D;
-  --nex-text-muted: #475569;
-  --nex-border: #D8E0EA;
-  --nex-input-bg: #F8FAFC;
-  --nex-input-border: #CBD5E1;
-  --nex-hover-bg: rgba(7, 21, 45, 0.05);
+  --nex-text: #082052;
+  --nex-text-muted: #52627A;
+  --nex-border: rgba(8, 32, 82, 0.12);
+  --nex-input-bg: #FFFFFF;
+  --nex-input-border: rgba(8, 32, 82, 0.16);
+  --nex-hover-bg: rgba(8, 32, 82, 0.05);
   --nex-focus-ring: #082052;
   --nex-accent: #C7A979;
   --nex-brand: #082052;
@@ -113,6 +162,9 @@ body {
   overflow-x: clip;
   font-family: "Satoshi", sans-serif;
   background-color: var(--nex-bg);
+  background-image: var(--nex-bg-image, none);
+  background-repeat: no-repeat;
+  background-size: cover;
   color: var(--nex-text);
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -175,21 +227,6 @@ button {
 input[type="date"] {
   min-width: 0;
   max-width: 100%;
-}
-
-/* =====================================
-   DESTINATION BACKGROUND
-===================================== */
-
-.destination-background {
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-  animation: destinationImageReveal 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.destination-content {
-  animation: destinationContentReveal 550ms ease both;
 }
 
 /* =====================================
@@ -296,34 +333,6 @@ input[type="date"] {
 }
 
 /* =====================================
-   ANIMATIONS
-===================================== */
-
-@keyframes destinationImageReveal {
-  from {
-    opacity: 0.65;
-    transform: scale(1.04);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes destinationContentReveal {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* =====================================
    DESTINATION RESPONSIVE
 ===================================== */
 
@@ -362,8 +371,7 @@ input[type="date"] {
     ellipse at 50% 108%,
     rgba(35, 92, 180, 0.28) 0%,
     transparent 52%
-  ),
-  #06132F;
+  );
 }
 
 .nex-hero--light {
@@ -371,8 +379,7 @@ input[type="date"] {
     ellipse at 50% 108%,
     rgba(40, 104, 199, 0.08) 0%,
     transparent 52%
-  ),
-  #F8F0E5;
+  );
 }
 
 /* Subtle perspective grid */
@@ -431,7 +438,7 @@ input[type="date"] {
 
 .nex-booking-panel--light {
   background-color: #FFFFFF;
-  box-shadow: 0 20px 60px rgba(8, 32, 82, 0.1);
+  box-shadow: 0 18px 45px rgba(8, 32, 82, 0.07);
 }
 
 .nex-booking-field:focus-within {
@@ -597,10 +604,11 @@ html.nex-theme-transitioning * {
 
 ::view-transition-new(root) {
   z-index: 2;
+  will-change: clip-path;
   clip-path: circle(
     var(--nex-vt-radius, 0px) at var(--nex-vt-x, 100%) var(--nex-vt-y, 0%)
   );
-  animation: nexVtHold 660ms linear both;
+  animation: nexVtHold 720ms linear both;
 }
 
 @keyframes nexVtHold {
@@ -679,11 +687,6 @@ html.nex-theme-transitioning * {
 @media (prefers-reduced-motion: reduce) {
   :root {
     scroll-behavior: auto;
-  }
-
-  .destination-background,
-  .destination-content {
-    animation: none;
   }
 
   .ld-dashring {
@@ -965,4 +968,88 @@ html.nex-theme-transitioning * {
     animation-duration: 0.001ms !important;
     animation-delay: 0ms !important;
   }
+}
+
+/* =====================================
+   MOBILE STAGGERED MENU (NEXTRIDES NAVY)
+===================================== */
+
+.nex-ham-line {
+  position: absolute;
+  left: 0;
+  width: 16px;
+  height: 1.75px;
+  border-radius: 2px;
+  background-color: currentColor;
+  transform-origin: center;
+}
+
+.nex-sm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(4, 12, 28, 0.58);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nex-sm-prelayers {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  pointer-events: none;
+}
+
+.nex-sm-prelayer {
+  position: absolute;
+  inset: 0;
+}
+
+.nex-sm-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  background: #07152D;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nex-sm-item-wrap {
+  overflow: hidden;
+  line-height: 1.08;
+}
+
+.nex-sm-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  color: #F5F0E7;
+  transition: color 0.22s ease;
+}
+
+.nex-sm-item:hover,
+.nex-sm-item:focus-visible,
+.nex-sm-item[aria-current="page"] {
+  color: #7AAEFF;
+}
+
+[data-theme="light"] .nex-sm-backdrop {
+  background: rgba(8, 32, 82, 0.24);
+}
+
+[data-theme="light"] .nex-sm-panel {
+  background: #F8F0E5;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+[data-theme="light"] .nex-sm-item {
+  color: #082052;
+}
+
+[data-theme="light"] .nex-sm-item:hover,
+[data-theme="light"] .nex-sm-item:focus-visible,
+[data-theme="light"] .nex-sm-item[aria-current="page"] {
+  color: #2868C7;
 }

@@ -180,7 +180,7 @@ export default function Faqs() {
   }, [search, selectedCategory]);
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
+    <main className="min-h-screen bg-transparent px-5 pb-12 pt-5 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-8 lg:px-12 lg:pt-10">
       <div className="mx-auto max-w-4xl">
         <div className="border-b border-[var(--nex-border)] pb-5 sm:pb-6">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--nex-focus-ring)]">

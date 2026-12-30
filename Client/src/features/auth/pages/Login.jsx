@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { FiMail } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
 import Loader from "../../../components/Loader";
-import notify from "../../../lib/notify";
 import AuthAlert from "../components/AuthAlert";
 import AuthShell from "../components/AuthShell";
 import PasswordField from "../components/PasswordField";
@@ -95,7 +94,6 @@ export default function Login() {
         identifier: isEmail ? identifier.toLowerCase() : identifier,
         password,
       });
-      notify.success("Signed in successfully.");
       navigate(redirectTo, { replace: true });
     } catch (error) {
       const mapped = mapBackendErrors(error, ["identifier", "password"]);
@@ -129,8 +127,8 @@ export default function Login() {
 
   return (
     <AuthShell>
-      <div className="mb-6">
-        <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
+      <div className="mb-6 pr-10">
+        <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[#2868C7] dark:text-[#80AFFF]">
           WELCOME BACK
         </p>
 

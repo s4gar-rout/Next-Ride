@@ -139,7 +139,6 @@ export const estimateBookingPrice = async (req, res, next) => {
                 excludedCharges: [
                     'Toll tax (actuals)',
                     'Parking (actuals)',
-                    'State permit (if applicable)',
                 ],
             });
         }
@@ -176,7 +175,7 @@ export const estimateBookingPrice = async (req, res, next) => {
             driverAllowanceBasis: 'per-day',
             driverAllowanceRate,
             driverAllowanceUnits: safeDays,
-            excludedCharges: ['Toll tax (actuals)', 'Parking (actuals)', 'State permit (if applicable)'],
+            excludedCharges: ['Toll tax (actuals)', 'Parking (actuals)'],
         });
     } catch (error) {
         next(error);
@@ -389,23 +388,7 @@ export const createBooking = async (req, res, next) => {
             };
         }
 
-        // 5. Check overlapping active bookings
-        const overlappingBooking = await Booking.findOne({
-            car: carId,
-            status: { $in: ['pending', 'confirmed'] },
-            startDate: { $lt: parsedEndDate },
-            endDate: { $gt: parsedStartDate }
-        });
-
-        if (overlappingBooking) {
-            return sendError(
-                res,
-                HTTP_STATUS.CONFLICT,
-                'Car is already booked for the selected dates'
-            );
-        }
-
-        // 6. Create booking
+        // 5. Create booking (multiple customers may book the same available vehicle for the same dates)
         const booking = await Booking.create({
             user: req.user.id,
             car: carId,
@@ -723,22 +706,6 @@ export const updateBookingStatus = async (req, res, next) => {
             }
 
             updatePayload.finalAgreedFare = Number(parsedFare.toFixed(2));
-
-            const overlappingBooking = await Booking.findOne({
-                _id: { $ne: booking._id },
-                car: booking.car,
-                status: 'confirmed',
-                startDate: { $lt: booking.endDate },
-                endDate: { $gt: booking.startDate }
-            });
-
-            if (overlappingBooking) {
-                return sendError(
-                    res,
-                    HTTP_STATUS.CONFLICT,
-                    'Car is already confirmed for another booking during these dates'
-                );
-            }
         } else if (finalAgreedFare !== undefined && finalAgreedFare !== null && finalAgreedFare !== '') {
             const parsedFare = Number(finalAgreedFare);
             if (!Number.isFinite(parsedFare) || parsedFare < 0) {

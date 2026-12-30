@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Link, Routes, Route, useLocation } from "react-router-dom";
+import { Link, Navigate, Routes, Route, useLocation } from "react-router-dom";
 
 import { IS_LAUNCH_MODE } from "./config/launchConfig";
 import MainLayout from "./app/layouts/MainLayout";
@@ -11,7 +11,6 @@ import Home from "./features/home/pages/Home";
 import ComingSoon from "./features/launch/pages/ComingSoon";
 
 const AdminLayout = lazy(() => import("./features/admin/layouts/AdminLayout"));
-const AdminDashboard = lazy(() => import("./features/admin/pages/AdminDashboard"));
 const AdminCars = lazy(() => import("./features/admin/pages/AdminCars"));
 const AdminCarForm = lazy(() => import("./features/admin/pages/AdminCarForm"));
 const AdminBookings = lazy(() => import("./features/admin/pages/AdminBookings"));
@@ -19,6 +18,9 @@ const AdminBookingDetails = lazy(() => import("./features/admin/pages/AdminBooki
 const AdminLocalPackages = lazy(() => import("./features/admin/pages/AdminLocalPackages"));
 const AdminTourPackages = lazy(() => import("./features/admin/pages/AdminTourPackages"));
 const AdminIssues = lazy(() => import("./features/admin/pages/AdminIssues"));
+const AdminReviews = lazy(() => import("./features/admin/pages/AdminReviews"));
+const AdminSettings = lazy(() => import("./features/admin/pages/AdminSettings"));
+const AdminProfile = lazy(() => import("./features/admin/pages/AdminProfile"));
 
 const Cars = lazy(() => import("./features/cars/pages/Cars"));
 const Packages = lazy(() => import("./features/packages/pages/Packages"));
@@ -55,7 +57,7 @@ function RouteFallback() {
 
 function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--nex-bg)] px-5 text-center text-[var(--nex-text)]">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-transparent px-5 text-center text-[var(--nex-text)]">
       <p className="text-sm font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
         404 ERROR
       </p>
@@ -172,7 +174,7 @@ function App() {
             </AdminRoute>
           }
         >
-          <Route index element={<AdminDashboard />} />
+          <Route index element={<Navigate to="bookings" replace />} />
           <Route path="cars" element={<AdminCars />} />
           <Route path="cars/new" element={<AdminCarForm />} />
           <Route path="cars/:id/edit" element={<AdminCarForm />} />
@@ -181,6 +183,9 @@ function App() {
           <Route path="local-packages" element={<AdminLocalPackages />} />
           <Route path="tour-packages" element={<AdminTourPackages />} />
           <Route path="issues" element={<AdminIssues />} />
+          <Route path="reviews" element={<AdminReviews />} />
+          <Route path="settings" element={<AdminSettings />} />
+          <Route path="profile" element={<AdminProfile />} />
         </Route>
       </Routes>
       </AnimatedPage>

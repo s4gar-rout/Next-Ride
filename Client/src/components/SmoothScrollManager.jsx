@@ -22,10 +22,27 @@ const scrollToElement = (lenis, target, immediate = false) => {
   });
 };
 
+const resetScrollToTop = (lenis) => {
+  window.scrollTo(0, 0);
+  if (lenis) {
+    lenis.scrollTo(0, { immediate: true, force: true });
+  }
+};
+
 export default function SmoothScrollManager() {
   const { pathname, hash } = useLocation();
   const navigationType = useNavigationType();
   const lenisRef = useRef(null);
+
+  // Disable native browser scroll restoration so React Router + Lenis stay in sync
+  useEffect(() => {
+    if (!("scrollRestoration" in window.history)) return undefined;
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    return () => {
+      window.history.scrollRestoration = previous;
+    };
+  }, []);
 
   // Initialize a single Lenis instance at root, respecting prefers-reduced-motion
   useEffect(() => {
@@ -85,7 +102,7 @@ export default function SmoothScrollManager() {
   useEffect(() => {
     const lenis = lenisRef.current;
 
-    if (hash) {
+    if (hash && hash !== "#home") {
       const targetId = decodeURIComponent(hash.slice(1));
       let attempts = 0;
       let timerId = null;
@@ -109,12 +126,9 @@ export default function SmoothScrollManager() {
       };
     }
 
-    if (navigationType !== "POP") {
-      if (lenis) {
-        lenis.scrollTo(0, { immediate: true });
-      } else {
-        window.scrollTo(0, 0);
-      }
+    // Always start Home at top on initial load, normal navigation, or returning from other pages
+    if (pathname === "/" || navigationType !== "POP") {
+      resetScrollToTop(lenis);
     }
   }, [pathname, hash, navigationType]);
 
@@ -131,6 +145,16 @@ export default function SmoothScrollManager() {
       const linkPath = href.slice(0, hashIndex) || pathname;
       const linkHash = href.slice(hashIndex + 1);
       if (!linkHash || linkPath !== pathname) return;
+
+      if (linkHash === "home") {
+        event.preventDefault();
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(0);
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return;
+      }
 
       const target = document.getElementById(decodeURIComponent(linkHash));
       if (!target) return;

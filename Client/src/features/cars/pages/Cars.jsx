@@ -85,7 +85,7 @@ export default function Cars() {
   }, [cars, category, sortBy, journey.tripType]);
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
+    <main className="min-h-screen bg-transparent pb-12 pt-5 text-[var(--nex-text)] sm:pb-16 sm:pt-8 lg:pt-10">
       <CarsHero />
 
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">

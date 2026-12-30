@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Loader from "../../../components/Loader";
+import SlideToConfirmButton from "../../../components/SlideToConfirmButton";
+import DatePickerField from "../../../components/DatePickerField";
+import TimePickerField from "../../../components/TimePickerField";
 import {
   FiAlertCircle,
   FiArrowLeft,
@@ -9,11 +12,9 @@ import {
   FiCheckCircle,
   FiClock,
   FiInfo,
-  FiMail,
   FiMapPin,
   FiNavigation,
   FiPhone,
-  FiUser,
 } from "react-icons/fi";
 
 import useAuth from "../../../hooks/useAuth";
@@ -140,7 +141,15 @@ export default function Booking() {
   const [apiError, setApiError] = useState("");
   const [step, setStep] = useState("form"); // "form" | "summary" | "success"
   const [submitting, setSubmitting] = useState(false);
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState(null);
+  const confirmTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current) clearTimeout(confirmTimerRef.current);
+    };
+  }, []);
   const [estimating, setEstimating] = useState(false);
   const [estimateBreakdown, setEstimateBreakdown] = useState(null);
 
@@ -327,8 +336,8 @@ export default function Booking() {
   };
 
   const handleConfirmSubmit = async (event) => {
-    event.preventDefault();
-    if (submittingRef.current) return;
+    event?.preventDefault?.();
+    if (submittingRef.current || bookingConfirmed) return;
 
     setApiError("");
 
@@ -370,9 +379,12 @@ export default function Booking() {
 
       const booking = await createBooking(payload);
       setSubmittedBooking(booking);
-      setStep("success");
+      setBookingConfirmed(true);
       notify.success("Booking request submitted successfully.");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      confirmTimerRef.current = setTimeout(() => {
+        setStep("success");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 1100);
     } catch (error) {
       const rawFieldErrors = error.fieldErrors || {};
       const mapped = {};
@@ -403,9 +415,6 @@ export default function Booking() {
   const inputClass =
     "mt-2 h-11 w-full rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] px-4 text-sm font-medium text-[var(--nex-text)] outline-none transition-colors placeholder:text-[var(--nex-text-muted)] focus:border-[#80AFFF] focus:ring-2 focus:ring-[#80AFFF]/20";
 
-  const readonlyInputClass =
-    "mt-2 flex h-11 w-full items-center rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)]/60 px-4 text-sm font-medium text-[var(--nex-text-muted)]";
-
   const labelClass = "text-xs font-semibold text-[var(--nex-text)]";
 
   const renderError = (field) =>
@@ -418,7 +427,7 @@ export default function Booking() {
   // Customer-facing booking confirmation view (kept separate from internal DB status).
   if (step === "success" && submittedBooking) {
     return (
-      <main className="min-h-screen bg-[var(--nex-input-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
+      <main className="min-h-screen bg-transparent pb-12 pt-5 text-[var(--nex-text)] sm:pb-16 sm:pt-8 lg:pt-10">
         <div className="mx-auto max-w-2xl px-4 sm:px-6">
           <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 shadow-2xl sm:p-6">
             <div className="mb-5 flex items-start gap-3.5">
@@ -555,7 +564,7 @@ export default function Booking() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
+    <main className="min-h-screen bg-transparent pb-12 pt-5 text-[var(--nex-text)] sm:pb-16 sm:pt-8 lg:pt-10">
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10">
         {/* Header */}
         <div className="mb-4 sm:mb-5">
@@ -708,14 +717,14 @@ export default function Booking() {
                         </label>
                         <div className="relative">
                           <FiCalendar className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
-                          <input
+                          <DatePickerField
                             id="journeyDate"
-                            type="date"
                             name="journeyDate"
                             min={minDate}
                             value={form.journeyDate}
                             onChange={updateField}
-                            className={`${inputClass} nex-date-input-dark pl-11`}
+                            placeholder="Select journey date"
+                            className={`${inputClass} pl-11`}
                           />
                         </div>
                         {renderError("journeyDate")}
@@ -728,14 +737,14 @@ export default function Booking() {
                           </label>
                           <div className="relative">
                             <FiCalendar className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
-                            <input
+                            <DatePickerField
                               id="endDate"
-                              type="date"
                               name="endDate"
                               min={form.journeyDate || minDate}
                               value={form.endDate}
                               onChange={updateField}
-                              className={`${inputClass} nex-date-input-dark pl-11`}
+                              placeholder="Select return date"
+                              className={`${inputClass} pl-11`}
                             />
                           </div>
                           {renderError("endDate")}
@@ -750,13 +759,14 @@ export default function Booking() {
                           </label>
                           <div className="relative">
                             <FiClock className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
-                            <input
+                            <TimePickerField
                               id="pickupTime"
-                              type="time"
                               name="pickupTime"
                               value={form.pickupTime}
                               onChange={updateField}
-                              className={`${inputClass} nex-date-input-dark pl-11`}
+                              allowClear
+                              placeholder="Select pickup time"
+                              className={`${inputClass} pl-11`}
                             />
                           </div>
                         </div>
@@ -772,13 +782,14 @@ export default function Booking() {
                           </label>
                           <div className="relative">
                             <FiClock className="pointer-events-none absolute left-4 top-1/2 mt-1 -translate-y-1/2 text-[var(--nex-focus-ring)]" />
-                            <input
+                            <TimePickerField
                               id="pickupTime"
-                              type="time"
                               name="pickupTime"
                               value={form.pickupTime}
                               onChange={updateField}
-                              className={`${inputClass} nex-date-input-dark pl-11`}
+                              allowClear
+                              placeholder="Select pickup time"
+                              className={`${inputClass} pl-11`}
                             />
                           </div>
                         </div>
@@ -817,28 +828,7 @@ export default function Booking() {
                         Contact Details
                       </h3>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                      <div>
-                        <span className={labelClass}>Full name</span>
-                        <div className={readonlyInputClass}>
-                          <FiUser className="mr-3 shrink-0 text-[var(--nex-focus-ring)]" />
-                          <span className="truncate">
-                            {user?.name || "Account name"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className={labelClass}>Email address</span>
-                        <div className={readonlyInputClass}>
-                          <FiMail className="mr-3 shrink-0 text-[var(--nex-focus-ring)]" />
-                          <span className="truncate">
-                            {user?.email || "Account email"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="sm:col-span-2 xl:col-span-1">
+                      <div className="max-w-md">
                         <label htmlFor="phone" className={labelClass}>
                           Contact mobile number
                         </label>
@@ -859,8 +849,6 @@ export default function Booking() {
                         </div>
                         {renderError("phone")}
                       </div>
-
-                    </div>
                     </div>
                   </section>
 
@@ -971,7 +959,6 @@ export default function Booking() {
                 <p className="break-words"><span className="text-[var(--nex-text-muted)]">Drop:</span> {form.dropLocation}</p>
                 <p><span className="text-[var(--nex-text-muted)]">Distance:</span> {estimateBreakdown.actualKm} km</p>
                 {form.pickupTime && <p><span className="text-[var(--nex-text-muted)]">Time:</span> {form.pickupTime}</p>}
-                <p><span className="text-[var(--nex-text-muted)]">Customer:</span> {user?.name || "Guest"}</p>
                 <p><span className="text-[var(--nex-text-muted)]">Phone:</span> {form.phone}</p>
               </div>
 
@@ -1068,18 +1055,11 @@ export default function Booking() {
                     )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleConfirmSubmit}
-                  disabled={submitting}
-                  className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[var(--nex-btn-bg)] px-6 text-sm font-extrabold tracking-[0.1em] text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60 sm:text-xs"
-                >
-                  {submitting && <Loader size="small" label="" />}
-                  <span>
-                    {submitting ? "CONFIRMING BOOKING..." : "CONFIRM BOOKING"}
-                  </span>
-                  {!submitting && <FiArrowRight size={16} />}
-                </button>
+                <SlideToConfirmButton
+                  onConfirm={handleConfirmSubmit}
+                  submitting={submitting}
+                  confirmed={bookingConfirmed}
+                />
               </div>
             </div>
           </div>

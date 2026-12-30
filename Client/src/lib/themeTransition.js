@@ -39,9 +39,8 @@ function cleanupTransitionState() {
 }
 
 /**
- * Triggers a smooth GSAP-eased circular theme reveal originating from the
- * top-right corner of the viewport using the View Transitions API so both
- * old and new live UI remain visible without blanking the screen.
+ * Triggers the GSAP-eased circular theme reveal originating from the
+ * top-right corner of the viewport using the View Transitions API.
  */
 export function toggleThemeWithTransition(currentDark, setDark) {
   if (typeof setDark !== "function") return;
@@ -91,7 +90,8 @@ export function toggleThemeWithTransition(currentDark, setDark) {
         {
           "--nex-vt-radius": `${endRadius}px`,
           duration: TRANSITION_DURATION_SEC,
-          ease: "power3.inOut",
+          ease: "power2.inOut",
+          overwrite: "auto",
         }
       );
     })

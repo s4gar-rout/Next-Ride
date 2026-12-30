@@ -50,6 +50,12 @@ export const updateUserProfile = async (payload) => {
   return getResponseData(response)?.user;
 };
 
+// CHANGE PASSWORD
+export const changeUserPassword = async (payload) => {
+  const response = await api.patch("/auth/change-password", payload);
+  return response.data;
+};
+
 // REFRESH ACCESS TOKEN
 export const refreshAccessToken = async () => {
   const response = await api.post("/auth/refresh-token", null, {

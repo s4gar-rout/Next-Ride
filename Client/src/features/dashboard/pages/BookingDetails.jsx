@@ -13,6 +13,7 @@ import {
   FiNavigation,
   FiRefreshCw,
   FiSettings,
+  FiStar,
   FiUsers,
 } from "react-icons/fi";
 
@@ -20,6 +21,8 @@ import {
   cancelBooking,
   getBookingById,
 } from "../../../services/booking.service";
+import { getMyReviews, markReviewDismissed } from "../../../services/review.service";
+import ReviewModal from "../../reviews/components/ReviewModal";
 import {
   formatCurrency,
   formatDisplayDate,
@@ -50,6 +53,8 @@ export default function BookingDetails() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
   const [cancelSuccess, setCancelSuccess] = useState("");
+  const [existingReview, setExistingReview] = useState(null);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
 
   const cancellingRef = useRef(false);
   const currentKey = `${id || ""}:${reloadNonce}`;
@@ -59,9 +64,16 @@ export default function BookingDetails() {
 
     const controller = new AbortController();
 
-    getBookingById(id, controller.signal)
-      .then((result) => {
+    Promise.all([
+      getBookingById(id, controller.signal),
+      getMyReviews(controller.signal).catch(() => []),
+    ])
+      .then(([result, reviews]) => {
         if (controller.signal.aborted) return;
+        const matched = (reviews || []).find(
+          (r) => String(r.booking?._id || r.booking) === String(id)
+        );
+        setExistingReview(matched || null);
         setFetchState({
           requestKey: currentKey,
           booking: result || null,
@@ -140,7 +152,7 @@ export default function BookingDetails() {
   const canCancel = isBookingCancellable(booking?.status);
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
+    <main className="min-h-screen bg-transparent pb-12 pt-5 text-[var(--nex-text)] sm:pb-16 sm:pt-8 lg:pt-10">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Top Back Link */}
         <Link
@@ -197,19 +209,32 @@ export default function BookingDetails() {
             {/* Header */}
             <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-6 sm:flex-row sm:items-end">
               <div>
-                <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[var(--nex-focus-ring)]">
-                  NEXTRIDE · BOOKING DETAILS
-                </p>
-                <h1 className="text-3xl font-bold tracking-[-0.03em] text-[var(--nex-text)] sm:text-4xl">
+                <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--nex-text)] sm:text-4xl">
                   {booking.pickupLocation} → {booking.dropLocation}
                 </h1>
-                <p className="mt-2 font-mono text-xs text-[var(--nex-text-muted)]">
+                <p className="mt-1.5 font-mono text-xs text-[var(--nex-text-muted)]">
                   Booking ID: #{booking._id}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <BookingStatusBadge status={booking.status} />
+                {booking.status === "completed" &&
+                  (existingReview ? (
+                    <span className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#C7A979]/40 bg-[#C7A979]/15 px-4 text-xs font-bold text-[#C7A979]">
+                      <FiStar size={14} className="fill-current" />
+                      Reviewed {existingReview.rating}/5
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setReviewModalOpen(true)}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#80AFFF]/40 bg-[#80AFFF]/15 px-4 text-xs font-bold tracking-wide text-[var(--nex-focus-ring)] transition-colors hover:bg-[#80AFFF]/25"
+                    >
+                      <FiStar size={14} />
+                      RATE &amp; REVIEW
+                    </button>
+                  ))}
                 {canCancel && (
                   <button
                     type="button"
@@ -506,6 +531,20 @@ export default function BookingDetails() {
           if (!cancelling) setCancelModalOpen(false);
         }}
         onConfirm={handleConfirmCancel}
+      />
+
+      <ReviewModal
+        isOpen={reviewModalOpen}
+        booking={booking}
+        onClose={() => setReviewModalOpen(false)}
+        onDismissLater={(bId) => {
+          markReviewDismissed(bId);
+          setReviewModalOpen(false);
+        }}
+        onSubmitted={(createdReview) => {
+          if (booking?._id) markReviewDismissed(booking._id);
+          if (createdReview) setExistingReview(createdReview);
+        }}
       />
     </main>
   );

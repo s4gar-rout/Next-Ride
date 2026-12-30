@@ -291,11 +291,11 @@ export default function PackagesSection({ dark = true }) {
   const goNext = useCallback(() => stepCarousel(1), [stepCarousel]);
   const goPrev = useCallback(() => stepCarousel(-1), [stepCarousel]);
 
-  const sectionText = dark ? "text-[#F8F0E5]/70" : "text-[#082052]/70";
+  const sectionText = dark ? "text-[#F8F0E5]/70" : "text-[#52627A]";
 
   const cardStyle = dark
     ? "border-white/12 bg-[#082052]"
-    : "border-[#082052]/12 bg-white";
+    : "border-[#082052]/12 bg-white shadow-[0_6px_20px_rgba(8,32,82,0.04)]";
 
   const navButtonClass = dark
     ? "border-white/25 text-[#F8F0E5] hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052]"
@@ -304,8 +304,8 @@ export default function PackagesSection({ dark = true }) {
   return (
     <section
       id="packages"
-      className={`scroll-mt-28 overflow-x-hidden px-4 py-12 transition-colors duration-300 sm:px-6 sm:py-16 md:px-10 lg:py-20 ${
-        dark ? "bg-[#082052] text-[#F8F0E5]" : "bg-[#F8F0E5] text-[#082052]"
+      className={`scroll-mt-28 overflow-x-hidden bg-transparent px-4 py-12 transition-colors duration-300 sm:px-6 sm:py-16 md:px-10 lg:py-20 ${
+        dark ? "text-[#F8F0E5]" : "text-[#082052]"
       }`}
     >
       <RevealSection className="mx-auto max-w-[1450px]">

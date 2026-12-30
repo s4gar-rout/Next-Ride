@@ -3,10 +3,10 @@ import { useNavigate } from "react-router-dom";
 import {
   FiMapPin,
   FiCalendar,
-  FiNavigation,
   FiArrowRight,
   FiChevronDown,
 } from "react-icons/fi";
+import DatePickerField from "../../../components/DatePickerField";
 
 export default function BookingPanel({ dark = true }) {
   const navigate = useNavigate();
@@ -79,15 +79,15 @@ export default function BookingPanel({ dark = true }) {
 
   const fieldClass = `nex-booking-field flex min-w-0 flex-col justify-between rounded-xl border px-4 py-3.5 transition-colors duration-200 ${dark
     ? "border-white/15 bg-white/[0.06] hover:border-white/25 focus-within:border-[#80AFFF] focus-within:bg-white/[0.09]"
-    : "border-[#082052]/15 bg-[#F8F0E5]/55 hover:border-[#082052]/30 focus-within:border-[#082052] focus-within:bg-white"
+    : "border-[#082052]/14 bg-[#FAF7F2] hover:border-[#082052]/28 focus-within:border-[#082052] focus-within:bg-white"
     }`;
 
-  const labelClass = `mb-2 flex items-center gap-2 whitespace-nowrap text-[10px] font-bold leading-none tracking-[0.12em] ${dark ? "text-[#F8F0E5]/80" : "text-[#082052]/75"
+  const labelClass = `mb-2 flex items-center gap-2 whitespace-nowrap text-[10px] font-bold leading-none tracking-[0.12em] ${dark ? "text-[#F8F0E5]/80" : "text-[#082052]"
     }`;
 
   const inputClass = `block h-8 w-full min-w-0 bg-transparent text-sm font-semibold leading-8 outline-none ${dark
     ? "text-[#F8F0E5] placeholder:text-[#F8F0E5]/50"
-    : "text-[#082052] placeholder:text-[#082052]/45"
+    : "text-[#082052] placeholder:text-[#52627A]/75"
     }`;
 
   const iconClass = dark ? "shrink-0 text-[#80AFFF]" : "shrink-0 text-[#2868C7]";
@@ -95,7 +95,7 @@ export default function BookingPanel({ dark = true }) {
   return (
     <section
       id="booking"
-      className="relative z-20 -mt-12 scroll-mt-28 px-4 pb-12 sm:-mt-16 sm:px-6 md:px-8 md:pb-14"
+      className="relative z-20 mt-0 scroll-mt-28 px-4 pt-6 pb-12 sm:-mt-16 sm:px-6 sm:pt-0 md:px-8 md:pb-14"
     >
       <div
         className={`relative mx-auto max-w-[1350px] overflow-hidden rounded-[22px] border p-5 transition-colors duration-300 sm:rounded-[26px] sm:p-6 md:p-7 lg:p-8 ${dark
@@ -104,39 +104,27 @@ export default function BookingPanel({ dark = true }) {
           }`}
       >
         {/* Header */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
-          <div>
-            <span
-              className={`text-[10px] font-bold tracking-[0.2em] ${dark ? "text-[#80AFFF]" : "text-[#2868C7]"
-                }`}
-            >
-              START YOUR JOURNEY
-            </span>
-
-            <h2
-              className={`mt-2 text-2xl font-bold tracking-[-0.03em] md:text-3xl ${dark ? "text-[#F8F0E5]" : "text-[#082052]"
-                }`}
-            >
-              Where are we taking you?
-            </h2>
-
-            <p
-              className={`mt-1.5 text-sm font-medium ${dark ? "text-[#F8F0E5]/70" : "text-[#082052]/65"
-                }`}
-            >
-              Your journey begins with a few details.
-            </p>
-          </div>
-
-          <div
-            className={`hidden items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold sm:flex ${dark
-              ? "border-white/15 bg-white/[0.06] text-[#F8F0E5]/85"
-              : "border-[#082052]/12 bg-[#F8F0E5] text-[#082052]"
+        <div className="mb-5 sm:mb-6">
+          <span
+            className={`text-[10px] font-bold tracking-[0.2em] ${dark ? "text-[#80AFFF]" : "text-[#2868C7]"
               }`}
           >
-            <FiNavigation size={14} className={iconClass} />
-            Chauffeur-driven rides
-          </div>
+            START YOUR JOURNEY
+          </span>
+
+          <h2
+            className={`mt-2 text-2xl font-bold tracking-[-0.03em] md:text-3xl ${dark ? "text-[#F8F0E5]" : "text-[#082052]"
+              }`}
+          >
+            Where are we taking you?
+          </h2>
+
+          <p
+            className={`mt-1.5 text-sm font-medium ${dark ? "text-[#F8F0E5]/70" : "text-[#52627A]"
+              }`}
+          >
+            Your journey begins with a few details.
+          </p>
         </div>
 
         {/* Booking form */}
@@ -190,16 +178,15 @@ export default function BookingPanel({ dark = true }) {
                 TRAVEL DATE
               </label>
 
-              <input
+              <DatePickerField
                 id="date"
-                type="date"
                 name="date"
-                required
                 min={minDate}
                 value={form.date}
                 onChange={handleChange}
-                className={`${inputClass} ${dark ? "nex-date-input-dark" : "nex-date-input-light"
-                  }`}
+                dark={dark}
+                placeholder="Select date"
+                className={inputClass}
               />
             </div>
 
@@ -293,7 +280,7 @@ export default function BookingPanel({ dark = true }) {
               }`}
           >
             <p
-              className={`max-w-md text-xs font-medium leading-6 ${dark ? "text-[#F8F0E5]/65" : "text-[#082052]/65"
+              className={`max-w-md text-xs font-medium leading-6 ${dark ? "text-[#F8F0E5]/65" : "text-[#52627A]"
                 }`}
             >
               Booking confirmation is subject to company approval.
@@ -303,7 +290,7 @@ export default function BookingPanel({ dark = true }) {
               type="submit"
               className={`nex-booking-button flex min-h-12 w-full items-center justify-center gap-3 rounded-xl px-7 py-3.5 text-xs font-extrabold tracking-[0.1em] transition-all duration-200 hover:-translate-y-0.5 sm:w-auto ${dark
                 ? "bg-[#F8F0E5] text-[#082052] hover:bg-white"
-                : "bg-[#082052] text-[#F8F0E5] hover:bg-[#164DA0]"
+                : "bg-[#082052] text-[#F8F0E5] shadow-sm hover:bg-[#164DA0]"
                 }`}
             >
               FIND AVAILABLE CARS
