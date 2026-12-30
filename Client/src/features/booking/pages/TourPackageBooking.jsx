@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   FiAlertCircle,
@@ -12,7 +12,8 @@ import {
 import { LuCarFront } from "react-icons/lu";
 
 import useAuth from "../../../hooks/useAuth";
-import Loader from "../../../components/Loader";
+import SlideToConfirmButton from "../../../components/SlideToConfirmButton";
+import DatePickerField from "../../../components/DatePickerField";
 import formatINR from "../../../lib/formatCurrency";
 import notify from "../../../lib/notify";
 import { getTourPackageById } from "../../../services/package.service";
@@ -59,7 +60,15 @@ export default function TourPackageBooking() {
     data: null,
   });
   const [submitting, setSubmitting] = useState(false);
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState(null);
+  const confirmTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current) clearTimeout(confirmTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -202,8 +211,12 @@ export default function TourPackageBooking() {
       });
 
       setSubmittedBooking(created);
-      setStep("success");
+      setBookingConfirmed(true);
       notify.success("Tour package booking request submitted.");
+      confirmTimerRef.current = setTimeout(() => {
+        setStep("success");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 1100);
     } catch (err) {
       const message =
         err?.response?.data?.message ||
@@ -217,7 +230,7 @@ export default function TourPackageBooking() {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
+    <main className="min-h-screen bg-transparent px-5 pb-12 pt-5 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-8 lg:px-12 lg:pt-10">
       <div className="mx-auto max-w-6xl">
         <Link
           to={`/packages/${id}`}
@@ -375,13 +388,13 @@ export default function TourPackageBooking() {
                           size={15}
                           className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--nex-text-muted)]"
                         />
-                        <input
+                        <DatePickerField
                           id="tour-date"
                           name="journeyDate"
-                          type="date"
                           min={getTodayDateString()}
                           value={form.journeyDate}
                           onChange={handleChange}
+                          placeholder="Select travel date"
                           className="w-full rounded-xl border border-[var(--nex-border)] bg-[var(--nex-input-bg)] py-3 pl-10 pr-4 text-sm focus:border-[var(--nex-focus-ring)] focus:outline-none"
                         />
                       </div>
@@ -498,23 +511,19 @@ export default function TourPackageBooking() {
                     </div>
                   </dl>
 
-                  <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row">
+                  <div className="flex flex-col gap-3 pt-2">
+                    <SlideToConfirmButton
+                      onConfirm={handleConfirmBooking}
+                      submitting={submitting}
+                      confirmed={bookingConfirmed}
+                    />
                     <button
                       type="button"
-                      disabled={submitting}
+                      disabled={submitting || bookingConfirmed}
                       onClick={() => setStep("form")}
-                      className="h-11 whitespace-nowrap rounded-xl border border-[var(--nex-border)] px-5 text-xs font-bold hover:bg-[var(--nex-hover-bg)] disabled:opacity-50"
+                      className="h-11 w-full whitespace-nowrap rounded-xl border border-[var(--nex-border)] px-5 text-xs font-bold hover:bg-[var(--nex-hover-bg)] disabled:opacity-50"
                     >
                       EDIT DETAILS
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={handleConfirmBooking}
-                      className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--nex-btn-bg)] px-6 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] disabled:opacity-60 sm:flex-1"
-                    >
-                      {submitting && <Loader size="small" label="" />}
-                      <span>{submitting ? "CONFIRMING..." : "CONFIRM BOOKING"}</span>
                     </button>
                   </div>
                 </div>

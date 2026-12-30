@@ -28,7 +28,7 @@ export const authSecondaryButtonClass =
   "flex h-11 w-full items-center justify-center rounded-xl border border-[var(--nex-border)] bg-transparent px-4 text-xs font-bold tracking-[0.06em] text-[var(--nex-text)] transition-colors hover:border-[var(--nex-focus-ring)] hover:bg-[var(--nex-hover-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const authLinkClass =
-  "font-semibold text-[var(--nex-focus-ring)] transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)] rounded-sm";
+  "font-semibold text-[#2868C7] dark:text-[#80AFFF] transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)] rounded-sm";
 
 export const authErrorClass = "mt-1.5 text-xs font-medium text-[var(--nex-error)]";
 

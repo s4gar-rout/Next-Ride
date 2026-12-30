@@ -264,8 +264,8 @@ export default function Register() {
     <AuthShell>
       {!otpStep ? (
         <>
-          <div className="mb-6">
-            <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[var(--nex-focus-ring)]">
+          <div className="mb-6 pr-10">
+            <p className="mb-2 text-[11px] font-bold tracking-[0.2em] text-[#2868C7] dark:text-[#80AFFF]">
               GET STARTED
             </p>
 

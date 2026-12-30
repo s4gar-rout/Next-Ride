@@ -97,7 +97,7 @@ export default function MyReports() {
   const activeReport = loadingDetail ? null : detailState.report;
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
+    <main className="min-h-screen bg-transparent px-5 pb-12 pt-5 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-8 lg:px-12 lg:pt-10">
       <div className="mx-auto max-w-6xl">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--nex-border)] pb-4">
           <div>

@@ -10,6 +10,12 @@ export default function BookingPriceBreakdown({
     estimate?.packagePrice ?? selectedCarEntry?.packagePrice ?? null;
   const total = estimate?.estimatedTotal ?? packagePrice;
 
+  const excludedCharges = Array.isArray(estimate?.excludedCharges)
+    ? estimate.excludedCharges.filter(
+        (item) => !/state permit/i.test(String(item))
+      )
+    : [];
+
   return (
     <aside className="h-fit rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6">
       <h2 className="text-base font-extrabold text-[var(--nex-text)]">
@@ -56,14 +62,13 @@ export default function BookingPriceBreakdown({
             </div>
           )}
 
-          {Array.isArray(estimate?.excludedCharges) &&
-            estimate.excludedCharges.length > 0 && (
+          {excludedCharges.length > 0 && (
               <div className="space-y-1.5 border-t border-[var(--nex-border)] pt-3 text-xs text-[var(--nex-text-muted)]">
                 <p className="font-semibold text-[var(--nex-text)]">
                   Additional / Excluded Charges
                 </p>
                 <ul className="list-disc space-y-1 pl-4">
-                  {estimate.excludedCharges.map((item) => (
+                  {excludedCharges.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
                 </ul>

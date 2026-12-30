@@ -33,6 +33,7 @@ import adminRoutes from './src/routes/admin.routes.js';
 import settingsRoutes from './src/routes/settings.routes.js';
 import destinationRoutes from './src/routes/destination.routes.js';
 import issueRoutes from './src/routes/issue.routes.js';
+import reviewRoutes from './src/routes/review.routes.js';
 
 const app = express();
 
@@ -134,6 +135,7 @@ app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/settings', settingsRoutes);
 app.use('/api/v1/destinations', destinationRoutes);
 app.use('/api/v1/issues', issueRoutes);
+app.use('/api/v1/reviews', reviewRoutes);
 
 // 8. Not Found Middleware
 app.use(notFoundMiddleware);

@@ -6,6 +6,7 @@ import {
   FiMapPin,
   FiPhone,
 } from "react-icons/fi";
+import BrandLogo from "../../../components/BrandLogo";
 import useBusinessPhone from "../../../hooks/useBusinessPhone";
 import { RevealSection } from "../../../components/MotionPrimitives";
 
@@ -39,18 +40,18 @@ export default function Footer() {
           <div>
             <Link
               to="/"
-              className="inline-block text-3xl font-extrabold tracking-[-0.05em] transition-opacity hover:opacity-80"
+              className="inline-block transition-opacity hover:opacity-80"
               aria-label="NEXTRIDES home"
             >
-              NEXTRIDES<span className="text-[#80AFFF]">.</span>
+              <BrandLogo className="text-xl tracking-[0.24em] text-[#F8F0E5] sm:text-2xl" />
             </Link>
 
-            <p className="mt-5 max-w-xs text-sm font-medium leading-7 text-[#F8F0E5]/70">
+            <p className="mt-5 max-w-xs text-sm font-medium leading-7 text-[#F8F0E5]/78">
               Your journey, our priority. Discover a better way to travel with
               comfortable chauffeur-driven rides.
             </p>
 
-            <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#F8F0E5]/65">
+            <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#F8F0E5]/72">
               <FiMapPin className="shrink-0 text-[#80AFFF]" size={14} />
               Jharsuguda, Odisha, India
             </div>
@@ -167,7 +168,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col justify-between gap-4 pt-7 text-xs font-medium text-[#F8F0E5]/60 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 pt-7 text-xs font-medium text-[#F8F0E5]/68 sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} NEXTRIDES. All rights reserved.</p>
 
           <div className="flex flex-wrap gap-x-6 gap-y-2">

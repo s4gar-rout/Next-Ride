@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { FiMail, FiPhone, FiShield, FiUser, FiX } from "react-icons/fi";
 import useAuth from "../../../hooks/useAuth";
+import BrandLogo from "../../../components/BrandLogo";
 import Loader from "../../../components/Loader";
 import notify from "../../../lib/notify";
 import {
@@ -31,6 +32,18 @@ import {
 } from "./authStyles";
 
 export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
+  if (!isOpen) return null;
+
+  return (
+    <AuthModalContent
+      key={initialMode}
+      initialMode={initialMode}
+      onClose={onClose}
+    />
+  );
+}
+
+function AuthModalContent({ initialMode, onClose }) {
   const { login, setAuthenticatedUser } = useAuth();
   const [mode, setMode] = useState(initialMode); // "login" | "register"
   const [otpStep, setOtpStep] = useState(false);
@@ -66,8 +79,6 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
   const cooldown = useCooldown(0);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
-
     previousFocusRef.current = document.activeElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -91,9 +102,7 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
         previousFocusRef.current.focus();
       }
     };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [onClose]);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -142,7 +151,6 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
         identifier: isEmail ? identifier.toLowerCase() : identifier,
         password,
       });
-      notify.success("Signed in successfully.");
       onClose();
     } catch (error) {
       const mapped = mapBackendErrors(error, ["identifier", "password"]);
@@ -310,31 +318,31 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
       }}
     >
       <div
-        data-theme="dark"
-        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/25 bg-[#07152D]/45 p-6 text-[#F8F0E5] shadow-[0_24px_64px_rgba(0,0,0,0.5)] ring-1 ring-inset ring-white/15 backdrop-blur-2xl backdrop-saturate-150 sm:p-7"
+        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 text-[var(--nex-text)] shadow-[var(--nex-shadow)] dark:border-white/20 dark:bg-[#07152D]/95 dark:text-[#F5F0E7] dark:shadow-[0_24px_64px_rgba(0,0,0,0.5)] dark:ring-1 dark:ring-inset dark:ring-white/10 dark:backdrop-blur-2xl sm:p-7"
       >
         <button
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
-          aria-label="Close authentication modal"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#80AFFF]"
+          aria-label="Close authentication"
+          className="group absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--nex-border)] bg-[var(--nex-surface-elevated)] text-[#082052] transition-all duration-200 hover:scale-105 hover:border-[#082052]/35 hover:bg-[#EFE7DA] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)] motion-reduce:transition-none motion-reduce:hover:scale-100 dark:border-white/15 dark:bg-white/5 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
         >
-          <FiX size={18} />
+          <FiX
+            size={18}
+            className="transition-transform duration-300 ease-out group-hover:rotate-90 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+          />
         </button>
 
-        <div className="mb-5 pr-8">
-          <p className="text-[11px] font-bold tracking-[0.2em] text-[#C7A979]">
-            NEXTRIDES
-          </p>
-          <h2 id="auth-modal-title" className="mt-1 text-2xl font-bold text-white">
+        <div className="mb-5 pr-10">
+          <BrandLogo className="text-xs tracking-[0.26em] text-[var(--nex-text)] dark:text-[#F5F0E7]" />
+          <h2 id="auth-modal-title" className="mt-1.5 text-2xl font-bold text-[var(--nex-text)]">
             {otpStep
               ? "Verify your email"
               : mode === "login"
                 ? "Welcome back"
                 : "Create your account"}
           </h2>
-          <p className="mt-1 text-xs text-white/65">
+          <p className="mt-1 text-xs text-[var(--nex-text-muted)]">
             {otpStep
               ? `Enter the 6-digit code sent to ${emailForVerification}`
               : mode === "login"
@@ -457,7 +465,7 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
               <span>{submitting ? "SIGNING IN..." : "SIGN IN"}</span>
             </button>
 
-            <p className="pt-1 text-center text-xs text-white/65">
+            <p className="pt-1 text-center text-xs text-[var(--nex-text-muted)]">
               Don&apos;t have an account?{" "}
               <button
                 type="button"
@@ -588,7 +596,7 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
               <span>{submitting ? "CREATING ACCOUNT..." : "SIGN UP"}</span>
             </button>
 
-            <p className="pt-1 text-center text-xs text-white/65">
+            <p className="pt-1 text-center text-xs text-[var(--nex-text-muted)]">
               Already have an account?{" "}
               <button
                 type="button"
@@ -601,7 +609,7 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }) {
           </form>
         )}
 
-        <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-white/10 pt-3 text-[11px] text-white/45">
+        <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-[var(--nex-border)] pt-3 text-[11px] text-[var(--nex-text-muted)]">
           <FiShield size={12} />
           <span>Protected by NEXTRIDES HttpOnly cookie security</span>
         </div>

@@ -69,7 +69,7 @@ export default function About() {
   });
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] px-5 pb-12 pt-22 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-24 lg:px-12">
+    <main className="min-h-screen bg-transparent px-5 pb-12 pt-5 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-8 lg:px-12 lg:pt-10">
       <div className="mx-auto max-w-6xl space-y-10 sm:space-y-12">
         {/* A. Hero Section */}
         <section className="grid items-center gap-6 rounded-3xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-6 sm:p-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-8 lg:p-9">

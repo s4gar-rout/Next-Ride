@@ -7,9 +7,12 @@ import {
   FiMapPin,
   FiNavigation,
   FiRefreshCw,
+  FiStar,
 } from "react-icons/fi";
 
 import { getMyBookings } from "../../../services/booking.service";
+import { getMyReviews, markReviewDismissed } from "../../../services/review.service";
+import ReviewModal from "../../reviews/components/ReviewModal";
 import {
   formatCurrency,
   formatDisplayDate,
@@ -26,6 +29,7 @@ const STATUS_FILTERS = [
   { key: "all", label: "All" },
   { key: "pending", label: "Pending" },
   { key: "confirmed", label: "Confirmed" },
+  { key: "completed", label: "Completed" },
   { key: "cancelled", label: "Cancelled" },
   { key: "rejected", label: "Rejected" },
 ];
@@ -59,6 +63,8 @@ export default function MyBookings() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [reviewsByBooking, setReviewsByBooking] = useState({});
+  const [reviewTargetBooking, setReviewTargetBooking] = useState(null);
   const [fetchState, setFetchState] = useState({
     requestKey: "",
     bookings: [],
@@ -76,14 +82,24 @@ export default function MyBookings() {
       ...(statusFilter !== "all" && { status: statusFilter }),
     };
 
-    getMyBookings(params, controller.signal)
-      .then((data) => {
+    Promise.all([
+      getMyBookings(params, controller.signal),
+      getMyReviews(controller.signal).catch(() => []),
+    ])
+      .then(([data, reviews]) => {
         if (controller.signal.aborted) return;
 
         const list = Array.isArray(data?.bookings) ? data.bookings : [];
         const sortedNewestFirst = [...list].sort(
           (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
         );
+
+        const reviewMap = {};
+        for (const rev of reviews || []) {
+          const bId = String(rev.booking?._id || rev.booking);
+          reviewMap[bId] = rev;
+        }
+        setReviewsByBooking(reviewMap);
 
         setFetchState({
           requestKey: currentKey,
@@ -131,57 +147,43 @@ export default function MyBookings() {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--nex-bg)] pb-12 pt-22 text-[var(--nex-text)] sm:pb-16 sm:pt-24">
+    <main className="min-h-screen bg-transparent pb-12 pt-5 text-[var(--nex-text)] sm:pb-16 sm:pt-8 lg:pt-10">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-6 sm:flex-row sm:items-end">
-          <div>
-            <p className="mb-2 text-[10px] font-bold tracking-[0.22em] text-[var(--nex-focus-ring)]">
-              NEXTRIDE · CUSTOMER PORTAL
-            </p>
-            <h1 className="text-3xl font-bold tracking-[-0.03em] text-[var(--nex-text)] sm:text-4xl">
-              My Bookings
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--nex-text-muted)]">
-              Track your chauffeur-driven trips, view fare details, and manage
-              active booking requests.
-            </p>
+        {/* Filters & Primary Action */}
+        <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-6 sm:flex-row sm:items-center">
+          <div
+            role="tablist"
+            aria-label="Filter bookings by status"
+            className="flex flex-wrap gap-2"
+          >
+            {STATUS_FILTERS.map((filter) => {
+              const active = statusFilter === filter.key;
+              return (
+                <button
+                  key={filter.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleFilterChange(filter.key)}
+                  className={`h-10 rounded-xl border px-4 text-xs font-bold tracking-wide transition-colors ${
+                    active
+                      ? "border-[var(--nex-btn-bg)] bg-[var(--nex-btn-bg)] text-[var(--nex-btn-text)]"
+                      : "border-[var(--nex-border)] bg-[var(--nex-surface)] text-[var(--nex-text-muted)] hover:border-[#80AFFF]/50 hover:text-[var(--nex-text)]"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              );
+            })}
           </div>
 
           <Link
             to="/cars"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-5 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)] sm:h-11"
           >
             BOOK A RIDE
             <FiArrowRight size={15} />
           </Link>
-        </div>
-
-        {/* Status Filters */}
-        <div
-          role="tablist"
-          aria-label="Filter bookings by status"
-          className="mb-5 flex flex-wrap gap-2"
-        >
-          {STATUS_FILTERS.map((filter) => {
-            const active = statusFilter === filter.key;
-            return (
-              <button
-                key={filter.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => handleFilterChange(filter.key)}
-                className={`h-10 rounded-xl border px-4 text-xs font-bold tracking-wide transition-colors ${
-                  active
-                    ? "border-[var(--nex-btn-bg)] bg-[var(--nex-btn-bg)] text-[var(--nex-btn-text)]"
-                    : "border-[var(--nex-border)] bg-[var(--nex-surface)] text-[var(--nex-text-muted)] hover:border-[#80AFFF]/50 hover:text-[var(--nex-text)]"
-                }`}
-              >
-                {filter.label}
-              </button>
-            );
-          })}
         </div>
 
         {/* Loading State */}
@@ -356,13 +358,32 @@ export default function MyBookings() {
                           Booked on {formatDisplayDate(booking.createdAt)}
                         </p>
 
-                        <Link
-                          to={`/my-bookings/${booking._id}`}
-                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-4 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
-                        >
-                          VIEW DETAILS
-                          <FiArrowRight size={14} />
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {booking.status === "completed" &&
+                            (reviewsByBooking[booking._id] ? (
+                              <span className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#C7A979]/40 bg-[#C7A979]/15 px-3.5 text-xs font-bold text-[#C7A979]">
+                                <FiStar size={13} className="fill-current" />
+                                Rated {reviewsByBooking[booking._id].rating}/5
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setReviewTargetBooking(booking)}
+                                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#80AFFF]/40 bg-[#80AFFF]/10 px-3.5 text-xs font-bold tracking-wide text-[var(--nex-focus-ring)] transition-colors hover:bg-[#80AFFF]/20"
+                              >
+                                <FiStar size={13} />
+                                RATE &amp; REVIEW
+                              </button>
+                            ))}
+
+                          <Link
+                            to={`/my-bookings/${booking._id}`}
+                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--nex-btn-bg)] px-4 text-xs font-extrabold tracking-wide text-[var(--nex-btn-text)] transition-colors hover:bg-[var(--nex-btn-hover)]"
+                          >
+                            VIEW DETAILS
+                            <FiArrowRight size={14} />
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -401,6 +422,25 @@ export default function MyBookings() {
           </div>
         )}
       </div>
+
+      <ReviewModal
+        isOpen={Boolean(reviewTargetBooking)}
+        booking={reviewTargetBooking}
+        onClose={() => setReviewTargetBooking(null)}
+        onDismissLater={(bId) => {
+          markReviewDismissed(bId);
+          setReviewTargetBooking(null);
+        }}
+        onSubmitted={(createdReview) => {
+          if (reviewTargetBooking?._id && createdReview) {
+            markReviewDismissed(reviewTargetBooking._id);
+            setReviewsByBooking((prev) => ({
+              ...prev,
+              [reviewTargetBooking._id]: createdReview,
+            }));
+          }
+        }}
+      />
     </main>
   );
 }

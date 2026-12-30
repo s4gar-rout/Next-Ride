@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import gsap from "gsap";
 import {
   FiArrowLeft,
   FiArrowRight,
@@ -13,6 +13,23 @@ import {
 import useDestinations from "../../../hooks/useDestinations";
 import formatINR from "../../../lib/formatCurrency";
 import { RevealSection } from "../../../components/MotionPrimitives";
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (e) => setReduced(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  return reduced;
+}
 
 function DestinationPreviewCard({ destination, onSelect }) {
   const [imageFailed, setImageFailed] = useState(false);
@@ -33,6 +50,7 @@ function DestinationPreviewCard({ destination, onSelect }) {
           decoding="async"
           draggable="false"
           onError={() => setImageFailed(true)}
+          className="js-preview-img"
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-[#082052] text-white/40">
@@ -42,7 +60,7 @@ function DestinationPreviewCard({ destination, onSelect }) {
 
       <div className="destination-preview-overlay" />
 
-      <div className="destination-preview-info">
+      <div className="destination-preview-info js-preview-info">
         <p className="hidden text-[8px] font-bold uppercase tracking-widest text-[#80AFFF] sm:block">
           {destination.region}
         </p>
@@ -62,18 +80,38 @@ function DestinationPreviewCard({ destination, onSelect }) {
 }
 
 export default function DestinationsSection() {
-  const {
-    destinations,
-    loading,
-    error,
-    refresh,
-  } = useDestinations({ localOnly: true });
+  const { destinations, loading, error, refresh } = useDestinations({
+    localOnly: true,
+  });
 
-  const prefersReduced = useReducedMotion();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [slideDirection, setSlideDirection] = useState(1);
+  const prefersReduced = usePrefersReducedMotion();
+
+  const [navState, setNavState] = useState({
+    activeIndex: 0,
+    previousIndex: 0,
+    direction: 1,
+  });
+
+  // Refs for GSAP-animated elements (desktop & mobile)
+  const showcaseRef = useRef(null);
+  const bgActiveRef = useRef(null);
+  const bgOverlayRef = useRef(null);
+  const regionRef = useRef(null);
+  const titleRef = useRef(null);
+  const metaRef = useRef(null);
+  const ctaRef = useRef(null);
+  const previewTrackRef = useRef(null);
+  const progressBarRef = useRef(null);
+
+  const mobileCardRef = useRef(null);
+  const mobileBgRef = useRef(null);
+  const mobileContentRef = useRef(null);
+  const mobileProgressRef = useRef(null);
 
   const carouselRef = useRef(null);
+  const exitTweenRef = useRef(null);
+  const enterTlRef = useRef(null);
+  const hasMountedRef = useRef(false);
 
   const dragRef = useRef({
     startX: 0,
@@ -82,12 +120,22 @@ export default function DestinationsSection() {
     hasMoved: false,
   });
 
+  const touchSwipeRef = useRef({
+    startX: 0,
+    startY: 0,
+    tracking: false,
+  });
+
+  const total = destinations.length;
   const safeActiveIndex =
-    destinations.length > 0 && activeIndex < destinations.length
-      ? activeIndex
-      : 0;
+    total > 0 && navState.activeIndex < total ? navState.activeIndex : 0;
+  const safePreviousIndex =
+    total > 0 && navState.previousIndex < total
+      ? navState.previousIndex
+      : safeActiveIndex;
 
   const activeDestination = destinations[safeActiveIndex];
+  const previousDestination = destinations[safePreviousIndex];
 
   const previewDestinations = destinations
     .map((destination, index) => ({
@@ -96,24 +144,308 @@ export default function DestinationsSection() {
     }))
     .filter((destination) => destination.originalIndex !== safeActiveIndex);
 
-  const changeDestination = (index, direction = 1) => {
-    if (!destinations.length) return;
+  // Preload adjacent and remaining destination images to prevent flashes
+  useEffect(() => {
+    if (!total) return;
 
-    const nextIndex = (index + destinations.length) % destinations.length;
-    setSlideDirection(direction);
-    setActiveIndex(nextIndex);
+    const nextIdx = (safeActiveIndex + 1) % total;
+    const prevIdx = (safeActiveIndex - 1 + total) % total;
+    const priorityIndices = [
+      safeActiveIndex,
+      nextIdx,
+      prevIdx,
+      ...destinations.map((_, idx) => idx),
+    ];
 
-    carouselRef.current?.scrollTo({
-      left: 0,
-      behavior: "smooth",
+    const seen = new Set();
+    priorityIndices.forEach((idx) => {
+      const url = destinations[idx]?.image?.url;
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        const img = new Image();
+        img.src = url;
+      }
     });
-  };
+  }, [destinations, safeActiveIndex, total]);
 
-  const nextSlide = () => changeDestination(safeActiveIndex + 1, 1);
-  const previousSlide = () => changeDestination(safeActiveIndex - 1, -1);
+  // Clean up any active GSAP timelines on unmount
+  useEffect(() => {
+    return () => {
+      exitTweenRef.current?.kill();
+      enterTlRef.current?.kill();
+    };
+  }, []);
 
+  const changeDestination = useCallback(
+    (index, direction = 1) => {
+      if (!total) return;
+
+      const nextIndex = (index + total) % total;
+      if (nextIndex === safeActiveIndex) return;
+
+      carouselRef.current?.scrollTo({
+        left: 0,
+        behavior: prefersReduced ? "auto" : "smooth",
+      });
+
+      // Kill any in-flight exit/enter animations to prevent overlap on rapid clicks
+      exitTweenRef.current?.kill();
+      enterTlRef.current?.kill();
+
+      if (prefersReduced) {
+        setNavState({
+          activeIndex: nextIndex,
+          previousIndex: safeActiveIndex,
+          direction,
+        });
+        return;
+      }
+
+      const exitTargets = [
+        regionRef.current,
+        titleRef.current,
+        metaRef.current,
+        ctaRef.current,
+        mobileContentRef.current,
+      ].filter(Boolean);
+
+      if (exitTargets.length === 0) {
+        setNavState({
+          activeIndex: nextIndex,
+          previousIndex: safeActiveIndex,
+          direction,
+        });
+        return;
+      }
+
+      exitTweenRef.current = gsap.to(exitTargets, {
+        opacity: 0,
+        y: -8,
+        duration: 0.18,
+        ease: "power2.in",
+        overwrite: "auto",
+        onComplete: () => {
+          exitTweenRef.current = null;
+          setNavState({
+            activeIndex: nextIndex,
+            previousIndex: safeActiveIndex,
+            direction,
+          });
+        },
+      });
+    },
+    [total, safeActiveIndex, prefersReduced]
+  );
+
+  const nextSlide = useCallback(
+    () => changeDestination(safeActiveIndex + 1, 1),
+    [changeDestination, safeActiveIndex]
+  );
+
+  const previousSlide = useCallback(
+    () => changeDestination(safeActiveIndex - 1, -1),
+    [changeDestination, safeActiveIndex]
+  );
+
+  // GSAP entrance timeline synchronized with activeDestination state changes
+  useLayoutEffect(() => {
+    if (!activeDestination) return;
+
+    const progressRatio = (safeActiveIndex + 1) / Math.max(1, total);
+
+    // On initial mount, set progress bar without jarring entrance jump
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      if (progressBarRef.current) {
+        gsap.set(progressBarRef.current, { scaleX: progressRatio });
+      }
+      if (mobileProgressRef.current) {
+        gsap.set(mobileProgressRef.current, { scaleX: progressRatio });
+      }
+      return;
+    }
+
+    if (prefersReduced) {
+      const resetEls = [
+        bgActiveRef.current,
+        regionRef.current,
+        titleRef.current,
+        metaRef.current,
+        ctaRef.current,
+        mobileBgRef.current,
+        mobileContentRef.current,
+      ].filter(Boolean);
+      gsap.set(resetEls, { clearProps: "all", opacity: 1 });
+      if (progressBarRef.current) {
+        gsap.set(progressBarRef.current, { scaleX: progressRatio });
+      }
+      if (mobileProgressRef.current) {
+        gsap.set(mobileProgressRef.current, { scaleX: progressRatio });
+      }
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      enterTlRef.current?.kill();
+
+      const tl = gsap.timeline({
+        defaults: { ease: "power3.out" },
+      });
+      enterTlRef.current = tl;
+
+      // 1. Background crossfade & cinematic scale (1.04 -> 1)
+      if (bgActiveRef.current) {
+        tl.fromTo(
+          bgActiveRef.current,
+          { opacity: 0, scale: 1.04 },
+          { opacity: 1, scale: 1, duration: 0.78, ease: "power2.out", clearProps: "transform" },
+          0
+        );
+      }
+
+      if (bgOverlayRef.current) {
+        tl.fromTo(
+          bgOverlayRef.current,
+          { opacity: 0.88 },
+          { opacity: 1, duration: 0.65, ease: "power2.out" },
+          0
+        );
+      }
+
+      // Reset parent containers in case exit tween touched their opacity/y
+      const contentContainers = [
+        regionRef.current,
+        titleRef.current,
+        metaRef.current,
+        ctaRef.current,
+      ].filter(Boolean);
+      gsap.set(contentContainers, { opacity: 1, y: 0 });
+
+      // 2. Destination region/city label: subtle fade-in & upward movement
+      if (regionRef.current) {
+        tl.fromTo(
+          regionRef.current,
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: 0.42 },
+          0.08
+        );
+      }
+
+      // 3. Main destination title: smooth word-by-word reveal
+      const titleWords = titleRef.current?.querySelectorAll(".js-title-word");
+      if (titleWords && titleWords.length > 0) {
+        tl.fromTo(
+          titleWords,
+          { yPercent: 105, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.55,
+            stagger: 0.045,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+          0.14
+        );
+      } else if (titleRef.current) {
+        tl.fromTo(
+          titleRef.current,
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, duration: 0.5 },
+          0.14
+        );
+      }
+
+      // 4. Package availability & starting price: staggered fade-in
+      const metaItems = metaRef.current?.querySelectorAll(".js-meta-item");
+      if (metaItems && metaItems.length > 0) {
+        tl.fromTo(
+          metaItems,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.4, stagger: 0.07 },
+          0.26
+        );
+      }
+
+      // 5. Explore Destination CTA: subtle upward entrance
+      if (ctaRef.current) {
+        tl.fromTo(
+          ctaRef.current,
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: 0.42, clearProps: "transform" },
+          0.34
+        );
+      }
+
+      // 6. Preview cards: subtle opacity & scale transition
+      const previewImgs =
+        previewTrackRef.current?.querySelectorAll(".js-preview-img");
+      const previewInfos =
+        previewTrackRef.current?.querySelectorAll(".js-preview-info");
+      if (previewImgs && previewImgs.length > 0) {
+        tl.fromTo(
+          previewImgs,
+          { opacity: 0.72, scale: 1.05 },
+          {
+            opacity: 1,
+            scale: 1,
+            duration: 0.55,
+            stagger: 0.035,
+            ease: "power2.out",
+            clearProps: "transform",
+          },
+          0.12
+        );
+      }
+      if (previewInfos && previewInfos.length > 0) {
+        tl.fromTo(
+          previewInfos,
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0, duration: 0.4, stagger: 0.035 },
+          0.18
+        );
+      }
+
+      // 7. Mobile showcase background & content
+      if (mobileBgRef.current) {
+        tl.fromTo(
+          mobileBgRef.current,
+          { opacity: 0.45, scale: 1.04 },
+          { opacity: 1, scale: 1, duration: 0.65, ease: "power2.out", clearProps: "transform" },
+          0
+        );
+      }
+      if (mobileContentRef.current) {
+        tl.fromTo(
+          mobileContentRef.current,
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: 0.45, clearProps: "transform" },
+          0.1
+        );
+      }
+
+      // 8. Smooth progress bar animation (desktop & mobile)
+      if (progressBarRef.current) {
+        tl.to(
+          progressBarRef.current,
+          { scaleX: progressRatio, duration: 0.55, ease: "power3.out" },
+          0.05
+        );
+      }
+      if (mobileProgressRef.current) {
+        tl.to(
+          mobileProgressRef.current,
+          { scaleX: progressRatio, duration: 0.55, ease: "power3.out" },
+          0.05
+        );
+      }
+    }, showcaseRef);
+
+    return () => ctx.revert();
+  }, [activeDestination, safeActiveIndex, total, prefersReduced]);
+
+  // Desktop mouse drag-to-scroll on preview carousel
   const handlePointerDown = (event) => {
-    // Only manage manual drag for mouse pointers; let touch use native horizontal swipe.
     if (event.pointerType !== "mouse" || event.button !== 0) return;
 
     const carousel = carouselRef.current;
@@ -168,7 +500,32 @@ export default function DestinationsSection() {
       return;
     }
 
-    changeDestination(index);
+    changeDestination(index, 1);
+  };
+
+  // Mobile touch swipe handlers
+  const handleTouchStart = (event) => {
+    if (total <= 1 || !event.touches[0]) return;
+    touchSwipeRef.current = {
+      startX: event.touches[0].clientX,
+      startY: event.touches[0].clientY,
+      tracking: true,
+    };
+  };
+
+  const handleTouchEnd = (event) => {
+    if (!touchSwipeRef.current.tracking || !event.changedTouches[0]) return;
+    const dx = event.changedTouches[0].clientX - touchSwipeRef.current.startX;
+    const dy = event.changedTouches[0].clientY - touchSwipeRef.current.startY;
+    touchSwipeRef.current.tracking = false;
+
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) {
+        nextSlide();
+      } else {
+        previousSlide();
+      }
+    }
   };
 
   // Loading state
@@ -176,7 +533,7 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-12 sm:px-6 sm:py-14 md:px-10 lg:py-20"
+        className="scroll-mt-28 bg-transparent px-4 py-12 dark:bg-[#F8F0E5] sm:px-6 sm:py-14 md:px-10 lg:py-20"
       >
         <div className="mx-auto max-w-[1450px]">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
@@ -214,7 +571,7 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-12 sm:px-6 sm:py-14 md:px-10 lg:py-20"
+        className="scroll-mt-28 bg-transparent px-4 py-16 dark:bg-[#F8F0E5] sm:px-6 md:px-10 lg:py-24"
       >
         <div className="mx-auto max-w-[1450px] text-center">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
@@ -225,7 +582,7 @@ export default function DestinationsSection() {
             Places worth exploring.
           </h2>
 
-          <p className="mt-8 text-sm text-[#082052]/70">
+          <p className="mt-8 text-sm text-[#52627A]">
             Unable to load destinations. Please try again.
           </p>
 
@@ -246,7 +603,7 @@ export default function DestinationsSection() {
     return (
       <section
         id="destinations"
-        className="scroll-mt-28 bg-[#F8F0E5] px-4 py-12 sm:px-6 sm:py-14 md:px-10 lg:py-20"
+        className="scroll-mt-28 bg-transparent px-4 py-16 dark:bg-[#F8F0E5] sm:px-6 md:px-10 lg:py-24"
       >
         <div className="mx-auto max-w-[1450px] text-center">
           <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[#2868C7]">
@@ -257,7 +614,7 @@ export default function DestinationsSection() {
             Places worth exploring.
           </h2>
 
-          <p className="mt-6 text-sm text-[#082052]/70">
+          <p className="mt-6 text-sm text-[#52627A]">
             New destinations are coming soon.
           </p>
         </div>
@@ -268,11 +625,16 @@ export default function DestinationsSection() {
   const currentNumber = String(safeActiveIndex + 1).padStart(2, "0");
   const totalNumber = String(destinations.length).padStart(2, "0");
   const activeImage = activeDestination.image?.url;
+  const previousImage = previousDestination?.image?.url || activeImage;
+  const titleWords = String(activeDestination.name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
 
   return (
     <section
       id="destinations"
-      className="scroll-mt-28 bg-[#F8F0E5] px-4 py-12 sm:px-6 md:px-10 md:py-14 lg:py-20"
+      className="scroll-mt-28 bg-transparent px-4 py-12 dark:bg-[#F8F0E5] sm:px-6 md:px-10 md:py-14 lg:py-20"
     >
       <RevealSection className="mx-auto max-w-[1450px]">
         {/* Section heading */}
@@ -293,46 +655,34 @@ export default function DestinationsSection() {
           </p>
         </div>
 
-        {/* Mobile-only Single-Card Swipeable Showcase (< 768px) */}
-        <div className="md:hidden">
-          <div className="relative overflow-hidden rounded-[20px] bg-[#082052] text-[#F8F0E5]">
-            <AnimatePresence initial={false} mode="wait" custom={slideDirection}>
-              <motion.div
-                key={activeDestination._id}
-                custom={slideDirection}
-                initial={
-                  prefersReduced
-                    ? false
-                    : { opacity: 0, x: slideDirection > 0 ? 44 : -44 }
-                }
-                animate={{ opacity: 1, x: 0 }}
-                exit={
-                  prefersReduced
-                    ? { opacity: 0, transition: { duration: 0 } }
-                    : { opacity: 0, x: slideDirection > 0 ? -44 : 44 }
-                }
-                transition={
-                  prefersReduced
-                    ? { duration: 0 }
-                    : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                }
-                drag={destinations.length > 1 && !prefersReduced ? "x" : false}
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.25}
-                onDragEnd={(_event, info) => {
-                  if (info.offset.x < -50 || info.velocity.x < -350) {
-                    nextSlide();
-                  } else if (info.offset.x > 50 || info.velocity.x > 350) {
-                    previousSlide();
-                  }
-                }}
-                className="relative flex min-h-[420px] touch-pan-y flex-col justify-between p-5"
-              >
-                {/* Background image */}
+        <div ref={showcaseRef}>
+          {/* Mobile-only Single-Card Swipeable Showcase (< 768px) */}
+          <div className="md:hidden">
+            <div
+              ref={mobileCardRef}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              className="relative overflow-hidden rounded-[20px] bg-[#082052] text-[#F8F0E5]"
+            >
+              <div className="relative flex min-h-[420px] touch-pan-y flex-col justify-between p-5">
+                {/* Background image layers */}
                 <div
                   className="absolute inset-0 bg-cover bg-center"
                   style={{
-                    backgroundImage: activeImage ? `url("${activeImage}")` : "none",
+                    backgroundImage: previousImage
+                      ? `url("${previousImage}")`
+                      : "none",
+                  }}
+                  aria-hidden="true"
+                />
+                <div
+                  ref={mobileBgRef}
+                  key={`mobile-bg-${activeDestination._id}`}
+                  className="absolute inset-0 bg-cover bg-center will-change-transform"
+                  style={{
+                    backgroundImage: activeImage
+                      ? `url("${activeImage}")`
+                      : "none",
                   }}
                   aria-hidden="true"
                 />
@@ -350,7 +700,7 @@ export default function DestinationsSection() {
                 </div>
 
                 {/* Card content */}
-                <div className="relative z-10 mt-auto pt-12">
+                <div ref={mobileContentRef} className="relative z-10 mt-auto pt-12">
                   <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#80AFFF]">
                     {activeDestination.region}
                   </p>
@@ -366,7 +716,10 @@ export default function DestinationsSection() {
                     <span className="flex items-center gap-1.5">
                       <FiMapPin className="shrink-0 text-[#80AFFF]" />
                       {activeDestination.totalPackages}{" "}
-                      {activeDestination.totalPackages === 1 ? "Package" : "Packages"} Available
+                      {activeDestination.totalPackages === 1
+                        ? "Package"
+                        : "Packages"}{" "}
+                      Available
                     </span>
 
                     {activeDestination.startingPrice !== null && (
@@ -385,209 +738,241 @@ export default function DestinationsSection() {
                     <FiArrowUpRight size={15} className="shrink-0" />
                   </Link>
                 </div>
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Mobile slider navigation */}
-            <div className="relative z-10 flex items-center gap-3 border-t border-white/15 bg-[#06132F]/90 px-4 py-3.5">
-              <button
-                type="button"
-                onClick={previousSlide}
-                disabled={destinations.length <= 1}
-                aria-label="Previous destination"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <FiArrowLeft size={16} />
-              </button>
-
-              <button
-                type="button"
-                onClick={nextSlide}
-                disabled={destinations.length <= 1}
-                aria-label="Next destination"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <FiArrowRight size={16} />
-              </button>
-
-              <div
-                className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"
-                role="progressbar"
-                aria-label="Destination progress"
-                aria-valuemin={1}
-                aria-valuemax={destinations.length}
-                aria-valuenow={safeActiveIndex + 1}
-              >
-                <div
-                  className="h-full rounded-full bg-[#80AFFF] transition-all duration-500"
-                  style={{
-                    width: `${((safeActiveIndex + 1) / destinations.length) * 100}%`,
-                  }}
-                />
               </div>
 
-              <span className="shrink-0 text-[11px] font-bold tracking-widest text-white/85">
-                {currentNumber}
-              </span>
+              {/* Mobile slider navigation */}
+              <div className="relative z-10 flex items-center gap-3 border-t border-white/15 bg-[#06132F]/90 px-4 py-3.5">
+                <button
+                  type="button"
+                  onClick={previousSlide}
+                  disabled={destinations.length <= 1}
+                  aria-label="Previous destination"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <FiArrowLeft size={16} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={nextSlide}
+                  disabled={destinations.length <= 1}
+                  aria-label="Next destination"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <FiArrowRight size={16} />
+                </button>
+
+                <div
+                  className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"
+                  role="progressbar"
+                  aria-label="Destination progress"
+                  aria-valuemin={1}
+                  aria-valuemax={destinations.length}
+                  aria-valuenow={safeActiveIndex + 1}
+                >
+                  <div
+                    ref={mobileProgressRef}
+                    className="h-full w-full origin-left rounded-full bg-[#80AFFF]"
+                  />
+                </div>
+
+                <span className="shrink-0 text-[11px] font-bold tracking-widest text-white/85">
+                  {currentNumber}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Tablet & Desktop Multi-Card Destination Showcase (>= 768px) */}
-        <div className="relative hidden min-h-[600px] w-full overflow-hidden rounded-[22px] bg-[#082052] text-[#F8F0E5] md:block lg:min-h-[640px]">
-          {/* Background image */}
-          <div
-            key={activeDestination._id}
-            className="destination-background absolute inset-0"
-            style={{
-              backgroundImage: activeImage ? `url("${activeImage}")` : "none",
-            }}
-            aria-hidden="true"
-          />
+          {/* Tablet & Desktop Multi-Card Destination Showcase (>= 768px) */}
+          <div className="relative hidden min-h-[600px] w-full overflow-hidden rounded-[22px] bg-[#082052] text-[#F8F0E5] md:block lg:min-h-[640px]">
+            {/* Previous background image (prevents blank frames during crossfade) */}
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{
+                backgroundImage: previousImage
+                  ? `url("${previousImage}")`
+                  : "none",
+              }}
+              aria-hidden="true"
+            />
 
-          <div className="absolute inset-0 bg-gradient-to-r from-[#06132F]/92 via-[#06132F]/60 to-[#06132F]/20" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#06132F]/90 via-transparent to-[#06132F]/25" />
+            {/* Active background image (crossfades + scales in via GSAP) */}
+            <div
+              ref={bgActiveRef}
+              key={`bg-${activeDestination._id}`}
+              className="absolute inset-0 bg-cover bg-center will-change-transform"
+              style={{
+                backgroundImage: activeImage ? `url("${activeImage}")` : "none",
+              }}
+              aria-hidden="true"
+            />
 
-          {/* Main content */}
-          <div
-            key={`content-${activeDestination._id}`}
-            className="destination-content relative z-10 flex min-h-[600px] flex-col justify-between px-10 py-10 lg:min-h-[640px] lg:px-14"
-          >
-            {/* Top information */}
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] text-white/85">
-                <FiMapPin className="shrink-0 text-[#80AFFF]" />
-                NEXTRIDE DESTINATIONS
-              </div>
-
-              <span className="shrink-0 text-xs font-semibold tracking-widest text-white/85">
-                {currentNumber} / {totalNumber}
-              </span>
+            {/* Consistent readability overlays */}
+            <div ref={bgOverlayRef} className="pointer-events-none absolute inset-0">
+              <div className="absolute inset-0 bg-gradient-to-r from-[#06132F]/92 via-[#06132F]/60 to-[#06132F]/20" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#06132F]/90 via-transparent to-[#06132F]/25" />
             </div>
 
-            {/* Main grid */}
-            <div className="grid flex-1 grid-cols-1 items-center gap-8 py-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12">
-              {/* Destination details */}
-              <div className="w-full min-w-0 max-w-xl self-center">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#80AFFF]">
-                  {activeDestination.region}
-                </p>
-
-                <h3
-                  aria-live="polite"
-                  className="break-words text-[clamp(2rem,5.5vw,4.25rem)] font-extrabold leading-[1.03] tracking-[-0.04em] text-[#F8F0E5]"
-                >
-                  {activeDestination.name}
-                </h3>
-
-                {/* Travel metadata */}
-                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2.5 text-xs font-semibold text-white/90">
-                  <span className="flex items-center gap-2">
-                    <FiMapPin className="shrink-0 text-[#80AFFF]" />
-                    {activeDestination.totalPackages}{" "}
-                    {activeDestination.totalPackages === 1 ? "Package" : "Packages"} Available
-                  </span>
-
-                  {activeDestination.startingPrice !== null && (
-                    <span className="flex items-center gap-2">
-                      <FiTag className="shrink-0 text-[#80AFFF]" />
-                      Starting {formatINR(activeDestination.startingPrice)}
-                    </span>
-                  )}
+            {/* Main content */}
+            <div className="relative z-10 flex min-h-[600px] flex-col justify-between px-10 py-10 lg:min-h-[640px] lg:px-14">
+              {/* Top information */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] text-white/85">
+                  <FiMapPin className="shrink-0 text-[#80AFFF]" />
+                  NEXTRIDE DESTINATIONS
                 </div>
 
-                {/* Explore destination */}
-                <Link
-                  to={`/destinations/${activeDestination.slug}`}
-                  className="btn fx-4 mt-7 inline-flex min-h-12 items-center gap-3 rounded-lg bg-[#F8F0E5] px-6 py-3.5 text-xs font-bold tracking-wider text-[#082052]"
-                >
-                  EXPLORE DESTINATION
-                  <FiArrowUpRight size={16} className="shrink-0" />
-                </Link>
+                <span className="shrink-0 text-xs font-semibold tracking-widest text-white/85">
+                  {currentNumber} / {totalNumber}
+                </span>
               </div>
 
-              {/* Preview carousel */}
-              {previewDestinations.length > 0 && (
-                <div className="w-full min-w-0 max-w-full overflow-hidden self-center lg:justify-self-end">
-                  <div
-                    ref={carouselRef}
-                    className="destination-carousel"
-                    onPointerDown={handlePointerDown}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={endMouseDrag}
-                    onPointerCancel={endMouseDrag}
-                    onLostPointerCapture={endMouseDrag}
-                    onClickCapture={(event) => {
-                      if (dragRef.current.hasMoved) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        dragRef.current.hasMoved = false;
-                      }
-                    }}
-                    aria-label="Destination previews"
+              {/* Main grid */}
+              <div className="grid flex-1 grid-cols-1 items-center gap-8 py-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12">
+                {/* Destination details */}
+                <div className="w-full min-w-0 max-w-xl self-center">
+                  <p
+                    ref={regionRef}
+                    className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#80AFFF]"
                   >
-                    <div className="destination-carousel-track">
-                      {previewDestinations.map((destination) => (
-                        <DestinationPreviewCard
-                          key={destination._id}
-                          destination={destination}
-                          onSelect={() =>
-                            handleCardClick(destination.originalIndex)
-                          }
-                        />
-                      ))}
-                    </div>
+                    {activeDestination.region}
+                  </p>
+
+                  <h3
+                    ref={titleRef}
+                    aria-live="polite"
+                    className="break-words text-[clamp(2rem,5.5vw,4.25rem)] font-extrabold leading-[1.03] tracking-[-0.04em] text-[#F8F0E5]"
+                  >
+                    {titleWords.map((word, idx) => (
+                      <span
+                        key={`${activeDestination._id}-word-${idx}`}
+                        className="mr-[0.24em] inline-block overflow-hidden align-bottom last:mr-0"
+                      >
+                        <span className="js-title-word inline-block">
+                          {word}
+                        </span>
+                      </span>
+                    ))}
+                  </h3>
+
+                  {/* Travel metadata */}
+                  <div
+                    ref={metaRef}
+                    className="mt-5 flex flex-wrap gap-x-6 gap-y-2.5 text-xs font-semibold text-white/90"
+                  >
+                    <span className="js-meta-item flex items-center gap-2">
+                      <FiMapPin className="shrink-0 text-[#80AFFF]" />
+                      {activeDestination.totalPackages}{" "}
+                      {activeDestination.totalPackages === 1
+                        ? "Package"
+                        : "Packages"}{" "}
+                      Available
+                    </span>
+
+                    {activeDestination.startingPrice !== null && (
+                      <span className="js-meta-item flex items-center gap-2">
+                        <FiTag className="shrink-0 text-[#80AFFF]" />
+                        Starting {formatINR(activeDestination.startingPrice)}
+                      </span>
+                    )}
                   </div>
 
-                  <p className="mt-3 text-right text-[10px] font-semibold tracking-widest text-white/65">
-                    SWIPE OR DRAG TO EXPLORE
-                  </p>
+                  {/* Explore destination */}
+                  <div ref={ctaRef} className="mt-7 inline-block">
+                    <Link
+                      to={`/destinations/${activeDestination.slug}`}
+                      className="btn fx-4 inline-flex min-h-12 items-center gap-3 rounded-lg bg-[#F8F0E5] px-6 py-3.5 text-xs font-bold tracking-wider text-[#082052]"
+                    >
+                      EXPLORE DESTINATION
+                      <FiArrowUpRight size={16} className="shrink-0" />
+                    </Link>
+                  </div>
                 </div>
-              )}
-            </div>
 
-            {/* Slider navigation */}
-            <div className="flex items-center gap-4 border-t border-white/20 pt-5">
-              <button
-                type="button"
-                onClick={previousSlide}
-                disabled={destinations.length <= 1}
-                aria-label="Previous destination"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <FiArrowLeft size={17} />
-              </button>
+                {/* Preview carousel */}
+                {previewDestinations.length > 0 && (
+                  <div className="w-full min-w-0 max-w-full overflow-hidden self-center lg:justify-self-end">
+                    <div
+                      ref={carouselRef}
+                      className="destination-carousel"
+                      onPointerDown={handlePointerDown}
+                      onPointerMove={handlePointerMove}
+                      onPointerUp={endMouseDrag}
+                      onPointerCancel={endMouseDrag}
+                      onLostPointerCapture={endMouseDrag}
+                      onClickCapture={(event) => {
+                        if (dragRef.current.hasMoved) {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          dragRef.current.hasMoved = false;
+                        }
+                      }}
+                      aria-label="Destination previews"
+                    >
+                      <div
+                        ref={previewTrackRef}
+                        className="destination-carousel-track"
+                      >
+                        {previewDestinations.map((destination) => (
+                          <DestinationPreviewCard
+                            key={destination._id}
+                            destination={destination}
+                            onSelect={() =>
+                              handleCardClick(destination.originalIndex)
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
 
-              <button
-                type="button"
-                onClick={nextSlide}
-                disabled={destinations.length <= 1}
-                aria-label="Next destination"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <FiArrowRight size={17} />
-              </button>
-
-              {/* Progress indicator */}
-              <div
-                className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"
-                role="progressbar"
-                aria-label="Destination progress"
-                aria-valuemin={1}
-                aria-valuemax={destinations.length}
-                aria-valuenow={safeActiveIndex + 1}
-              >
-                <div
-                  className="h-full rounded-full bg-[#80AFFF] transition-all duration-500"
-                  style={{
-                    width: `${((safeActiveIndex + 1) / destinations.length) * 100}%`,
-                  }}
-                />
+                    <p className="mt-3 text-right text-[10px] font-semibold tracking-widest text-white/65">
+                      SWIPE OR DRAG TO EXPLORE
+                    </p>
+                  </div>
+                )}
               </div>
 
-              <span className="shrink-0 text-[11px] font-bold tracking-widest text-white/85">
-                {currentNumber}
-              </span>
+              {/* Slider navigation */}
+              <div className="flex items-center gap-4 border-t border-white/20 pt-5">
+                <button
+                  type="button"
+                  onClick={previousSlide}
+                  disabled={destinations.length <= 1}
+                  aria-label="Previous destination"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <FiArrowLeft size={17} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={nextSlide}
+                  disabled={destinations.length <= 1}
+                  aria-label="Next destination"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 text-white transition hover:border-[#80AFFF] hover:bg-[#80AFFF] hover:text-[#082052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80AFFF] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <FiArrowRight size={17} />
+                </button>
+
+                {/* Progress indicator */}
+                <div
+                  className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"
+                  role="progressbar"
+                  aria-label="Destination progress"
+                  aria-valuemin={1}
+                  aria-valuemax={destinations.length}
+                  aria-valuenow={safeActiveIndex + 1}
+                >
+                  <div
+                    ref={progressBarRef}
+                    className="h-full w-full origin-left rounded-full bg-[#80AFFF]"
+                  />
+                </div>
+
+                <span className="shrink-0 text-[11px] font-bold tracking-widest text-white/85">
+                  {currentNumber}
+                </span>
+              </div>
             </div>
           </div>
         </div>

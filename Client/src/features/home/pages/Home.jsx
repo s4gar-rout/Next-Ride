@@ -11,19 +11,17 @@ import TestimonialsSection from "../components/TestimonialsSection";
 import Footer from "../components/Footer";
 
 export default function Home() {
-  const { dark } = useOutletContext();
+  const { dark, revealReady = true } = useOutletContext();
 
   return (
     <main
-      className={`min-h-screen font-sans transition-colors duration-300 ${
-        dark
-          ? "bg-[#06132F] text-[#F8F0E5]"
-          : "bg-[#F8F0E5] text-[#082052]"
+      className={`min-h-screen bg-transparent font-sans transition-colors duration-300 ${
+        dark ? "text-[#F8F0E5]" : "text-[#082052]"
       }`}
     >
-      <HeroSection dark={dark} />
+      <HeroSection dark={dark} revealReady={revealReady} />
 
-   <BookingPanel dark={dark} />
+      <BookingPanel dark={dark} />
 
       <FleetSection dark={dark} />
 

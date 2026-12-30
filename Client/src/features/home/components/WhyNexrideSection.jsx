@@ -58,7 +58,7 @@ export default function WhyNexrideSection({ dark = true }) {
             <span className="nex-gradient-text">confidence.</span>
           </h2>
 
-          <p className="mt-4 max-w-md text-sm font-medium leading-7 text-[#F8F0E5]/75 md:text-base">
+          <p className="mt-4 max-w-md text-sm font-medium leading-7 text-[#F8F0E5]/80 md:text-base">
             From choosing your vehicle to reaching your destination, NEXTRIDE
             makes chauffeur-driven travel simple, comfortable, and convenient.
           </p>
@@ -83,7 +83,7 @@ export default function WhyNexrideSection({ dark = true }) {
                     {benefit.title}
                   </h3>
 
-                  <p className="mt-2 max-w-md text-sm font-medium leading-6 text-[#F8F0E5]/70">
+                  <p className="mt-2 max-w-md text-sm font-medium leading-6 text-[#F8F0E5]/75">
                     {benefit.description}
                   </p>
                 </div>

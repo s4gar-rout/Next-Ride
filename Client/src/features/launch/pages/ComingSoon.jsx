@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import BrandLogo from "../../../components/BrandLogo";
 import CountdownUnit from "../components/CountdownUnit";
 import useLaunchCountdown from "../hooks/useLaunchCountdown";
 
@@ -20,9 +21,7 @@ export default function ComingSoon() {
     <main className="nex-launch-bg flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden px-3 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-[#F5F0E7] sm:px-6">
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
         {/* Brand Wordmark */}
-        <p className="text-[21px] font-extrabold uppercase tracking-[0.34em] text-[#F5F0E7] sm:text-2xl">
-          NEXTRIDES
-        </p>
+        <BrandLogo className="text-[20px] tracking-[0.34em] text-[#F5F0E7] sm:text-2xl" />
 
         {/* Primary Headline */}
         <h1 className="mt-5 max-w-4xl text-[clamp(1.85rem,6vw,4rem)] font-extrabold uppercase leading-[1.04] tracking-[-0.03em] text-[#F5F0E7] sm:mt-6">

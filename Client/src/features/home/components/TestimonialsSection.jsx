@@ -36,8 +36,7 @@ const highlights = [
 export default function TestimonialsSection({ dark = true }) {
   return (
     <section
-      className={`px-4 py-12 transition-colors duration-300 sm:px-6 sm:py-16 md:px-10 lg:py-20 ${dark ? "bg-[#082052]" : "bg-[#F8F0E5]"
-        }`}
+      className="bg-transparent px-4 py-12 transition-colors duration-300 sm:px-6 sm:py-16 md:px-10 lg:py-20"
     >
       <div className="mx-auto max-w-[1450px]">
         {/* Section heading */}
@@ -59,7 +58,7 @@ export default function TestimonialsSection({ dark = true }) {
           </h2>
 
           <p
-            className={`mt-4 text-sm font-medium leading-7 sm:text-base ${dark ? "text-[#F8F0E5]/75" : "text-[#082052]/70"
+            className={`mt-4 text-sm font-medium leading-7 sm:text-base ${dark ? "text-[#F8F0E5]/75" : "text-[#52627A]"
               }`}
           >
             Every journey should feel comfortable, convenient, and thoughtfully
@@ -82,7 +81,7 @@ export default function TestimonialsSection({ dark = true }) {
                   className={`group flex h-full w-full flex-col rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5 sm:p-6 ${
                     dark
                       ? "border-white/12 bg-[#06132F]/65 hover:border-[#80AFFF]/40"
-                      : "border-[#082052]/12 bg-white hover:border-[#2868C7]/40 hover:shadow-md hover:shadow-[#082052]/5"
+                      : "border-[#082052]/12 bg-white shadow-[0_6px_20px_rgba(8,32,82,0.04)] hover:border-[#2868C7]/40 hover:shadow-[0_12px_28px_rgba(8,32,82,0.08)]"
                   }`}
                 >
                 <div className="mb-5 flex items-center justify-between gap-4 sm:mb-6">
@@ -111,7 +110,7 @@ export default function TestimonialsSection({ dark = true }) {
                 </h3>
 
                 <p
-                  className={`mt-3 text-sm font-medium leading-7 ${dark ? "text-[#F8F0E5]/75" : "text-[#082052]/70"
+                  className={`mt-3 text-sm font-medium leading-7 ${dark ? "text-[#F8F0E5]/75" : "text-[#52627A]"
                     }`}
                 >
                   {item.message}

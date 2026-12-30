@@ -1,5 +1,6 @@
 import Car from '../models/car.model.js';
 import Booking from '../models/booking.model.js';
+import Review from '../models/review.model.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendResponse } from '../utils/ApiResponse.js';
 
@@ -10,7 +11,8 @@ export const getAdminDashboardStats = async (req, res, next) => {
             availableCars,
             unavailableCars,
             bookingCounts,
-            recentBookings
+            recentBookings,
+            reviewStatsAgg
         ] = await Promise.all([
             Car.countDocuments({ isDeleted: false }),
             Car.countDocuments({ isDeleted: false, isAvailable: true }),
@@ -27,8 +29,32 @@ export const getAdminDashboardStats = async (req, res, next) => {
                 .populate('user', 'name email phone')
                 .populate('car', 'brand model category registrationNumber images')
                 .sort({ createdAt: -1 })
-                .limit(8)
+                .limit(8),
+            Review.aggregate([
+                {
+                    $group: {
+                        _id: '$status',
+                        count: { $sum: 1 },
+                        ratingSum: { $sum: '$rating' }
+                    }
+                }
+            ])
         ]);
+
+        let totalReviews = 0;
+        let pendingReviews = 0;
+        let approvedReviews = 0;
+        let totalRatingSum = 0;
+
+        for (const item of reviewStatsAgg) {
+            totalReviews += item.count;
+            totalRatingSum += item.ratingSum;
+            if (item._id === 'pending') pendingReviews = item.count;
+            if (item._id === 'approved') approvedReviews = item.count;
+        }
+
+        const averageRating =
+            totalReviews > 0 ? Number((totalRatingSum / totalReviews).toFixed(1)) : 0;
 
         const statusMap = {
             pending: 0,
@@ -62,6 +88,12 @@ export const getAdminDashboardStats = async (req, res, next) => {
                 bookings: {
                     total: totalBookings,
                     ...statusMap
+                },
+                reviews: {
+                    total: totalReviews,
+                    pending: pendingReviews,
+                    approved: approvedReviews,
+                    averageRating
                 },
                 recentBookings
             }
