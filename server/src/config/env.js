@@ -36,7 +36,7 @@ export const configs = {
     NODE_ENV: process.env.NODE_ENV,
 
     MONGO_URI: process.env.MONGO_URI,
-    CLIENT_URL: process.env.CLIENT_URLS,
+    CLIENT_URLS: process.env.CLIENT_URLS,
 
     JWT_SECRET: process.env.JWT_SECRET,
     ACCESS_TOKEN_SECRET: process.env.ACCESS_TOKEN_SECRET,

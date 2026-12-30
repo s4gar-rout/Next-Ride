@@ -37,13 +37,14 @@ import { generateOTP } from '../utils/Otp.utils.js';
 import { hashOTP, verifyOTP } from '../utils/crypto.utils.js';
 
 // Cookie options
+const isProduction = configs.NODE_ENV === 'production';
+
 const cookieOptions = {
     httpOnly: true,
-    secure: configs.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     path: '/'
 };
-
 // Set authentication cookies
 const setAuthCookies = (res, accessToken, refreshToken) => {
     res.cookie('accessToken', accessToken, {
