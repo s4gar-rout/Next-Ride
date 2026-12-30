@@ -6,7 +6,7 @@ import { logger } from '../utils/logger.js';
 const normalizeOrigin = (origin) =>
     typeof origin === 'string' ? origin.trim().replace(/\/+$/, '') : '';
 
-const allowedOrigins = configs.CLIENT_URL
+const allowedOrigins = configs.CLIENT_URLS
     .split(',')
     .map(normalizeOrigin)
     .filter(Boolean);

@@ -60,7 +60,7 @@ app.use(express.urlencoded({
 app.use(cookieParser());
 
 // 3. CORS Configuration
-const allowedOrigins = configs.CLIENT_URL
+const allowedOrigins = configs.CLIENT_URLS
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);

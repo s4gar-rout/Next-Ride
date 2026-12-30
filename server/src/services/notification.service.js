@@ -3,8 +3,8 @@ import Booking from '../models/booking.model.js';
 import { configs } from '../config/env.js';
 
 const getAdminBookingUrl = (bookingId) => {
-    if (!configs.CLIENT_URL) return '';
-    const firstOrigin = configs.CLIENT_URL.split(',')[0]?.trim();
+    if (!configs.CLIENT_URLS) return '';
+    const firstOrigin = configs.CLIENT_URLS.split(',')[0]?.trim();
     if (!firstOrigin) return '';
     return `${firstOrigin.replace(/\/+$/, '')}/admin/bookings/${bookingId}`;
 };
