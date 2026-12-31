@@ -23,6 +23,7 @@ import {
 import useAuth from "../../../hooks/useAuth";
 import BrandLogo from "../../../components/BrandLogo";
 import notify from "../../../lib/notify";
+import AdminBottomNav from "../components/AdminBottomNav";
 
 const THEME_STORAGE_KEY = "nextrides-theme";
 
@@ -498,12 +499,15 @@ export default function AdminLayout() {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-x-hidden p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-8">
           <div className="mx-auto max-w-7xl">
             <Outlet context={{ dark, setDark }} />
           </div>
         </main>
       </div>
+
+      {/* Mobile-only Admin Bottom Navigation */}
+      <AdminBottomNav dark={dark} onNavigate={closeMenu} />
 
       {/* Mobile-only GSAP StaggeredMenu Drawer (portaled to body) */}
       {menuRendered &&

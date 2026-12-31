@@ -1,15 +1,7 @@
-import { configs } from '../config/env.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendError } from '../utils/ApiError.js';
 import { logger } from '../utils/logger.js';
-
-const normalizeOrigin = (origin) =>
-    typeof origin === 'string' ? origin.trim().replace(/\/+$/, '') : '';
-
-const allowedOrigins = configs.CLIENT_URLS
-    .split(',')
-    .map(normalizeOrigin)
-    .filter(Boolean);
+import { isAllowedOrigin, normalizeOrigin } from '../utils/origin.js';
 
 const safeMethods = ['GET', 'HEAD', 'OPTIONS'];
 
@@ -21,7 +13,7 @@ export const csrfProtection = (req, res, next) => {
     const origin = normalizeOrigin(req.get('Origin'));
     const csrfHeader = req.get('X-CSRF-Protection');
 
-    if (!origin || !allowedOrigins.includes(origin)) {
+    if (!isAllowedOrigin(origin)) {
         logger.warn('CSRF rejected invalid origin', {
             path: req.originalUrl,
             method: req.method,

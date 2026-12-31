@@ -59,23 +59,18 @@ app.use(express.urlencoded({
 
 app.use(cookieParser());
 
-// 3. CORS Configuration
-const allowedOrigins = configs.CLIENT_URLS
-    .split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
+import { isAllowedOrigin, normalizeOrigin } from './src/utils/origin.js';
 
+// 3. CORS Configuration
 app.use(cors({
     origin: (origin, callback) => {
-        const normalizedOrigin = origin
-            ? origin.trim().replace(/\/+$/, '')
-            : null;
+        const normalizedOrigin = normalizeOrigin(origin);
 
         if (!normalizedOrigin) {
             return callback(null, true);
         }
 
-        if (allowedOrigins.includes(normalizedOrigin)) {
+        if (isAllowedOrigin(normalizedOrigin)) {
             return callback(null, true);
         }
 
