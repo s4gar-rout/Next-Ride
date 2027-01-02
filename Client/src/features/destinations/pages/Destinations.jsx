@@ -70,7 +70,7 @@ export default function Destinations() {
             {destinations.map((dest) => (
               <Link
                 key={dest.slug}
-                to={`/destinations/${dest.slug}`}
+                to={dest.primaryBookingPath || `/destinations/${dest.slug}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] transition-transform duration-300 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nex-focus-ring)]"
               >
                 <div className="relative h-52 w-full overflow-hidden bg-[#082052]">

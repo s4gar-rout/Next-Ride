@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { FiArrowLeft, FiArrowUpRight, FiClock, FiMapPin } from "react-icons/fi";
+import { FiArrowLeft, FiArrowUpRight } from "react-icons/fi";
 import { getLocalPackages } from "../../../services/localPackage.service";
 import { getTourPackages } from "../../../services/package.service";
+import LocalPackagesCarousel from "../components/LocalPackagesCarousel";
 
 export default function Packages() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -119,62 +120,13 @@ export default function Packages() {
             </p>
           </div>
         ) : (
-          <div className="space-y-8 sm:space-y-9">
+          <div id="all-packages" className="space-y-8 sm:space-y-9">
             {filteredLocal.length > 0 && (
-              <section>
-                <h2 className="mb-4 text-xl font-bold">Local Packages</h2>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {filteredLocal.map((pkg) => (
-                    <article
-                      key={pkg._id}
-                      className="flex flex-col overflow-hidden rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)]"
-                    >
-                      {pkg.image?.url && (
-                        <img
-                          src={pkg.image.url}
-                          alt={pkg.packageName}
-                          className="h-48 w-full object-cover"
-                        />
-                      )}
-                      <div className="flex flex-1 flex-col p-5">
-                        <span className="text-[10px] font-bold tracking-widest text-[var(--nex-focus-ring)]">
-                          LOCAL PACKAGE
-                        </span>
-                        <h3 className="mt-1 text-lg font-bold">{pkg.packageName}</h3>
-                        <p className="mt-2 line-clamp-2 text-sm text-[var(--nex-text-muted)]">
-                          {pkg.description}
-                        </p>
-                        <div className="mt-4 flex flex-wrap gap-3 text-xs text-[var(--nex-text-muted)]">
-                          <span className="inline-flex items-center gap-1">
-                            <FiClock size={13} /> {pkg.durationHours} hrs
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <FiMapPin size={13} /> {pkg.includedKm} km
-                          </span>
-                        </div>
-                        <div className="mt-auto flex gap-2 pt-5">
-                          <Link
-                            to={`/packages/${pkg._id}`}
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--nex-border)] px-3 py-2.5 text-xs font-bold tracking-wider hover:bg-[var(--nex-hover-bg)]"
-                          >
-                            DETAILS
-                          </Link>
-                          <Link
-                            to={`/booking/local-package/${pkg._id}`}
-                            className="btn fx-4 inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--nex-btn-bg)] px-3 py-2.5 text-xs font-extrabold tracking-wider text-[var(--nex-btn-text)]"
-                          >
-                            BOOK NOW <FiArrowUpRight size={14} />
-                          </Link>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
+              <LocalPackagesCarousel packages={filteredLocal} />
             )}
 
             {filteredTour.length > 0 && (
-              <section>
+              <section id="tour-packages" className="scroll-mt-24">
                 <h2 className="mb-4 text-xl font-bold">Tour Packages</h2>
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredTour.map((pkg) => (
