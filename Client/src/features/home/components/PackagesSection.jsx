@@ -5,6 +5,7 @@ import {
   FiAlertCircle,
   FiArrowLeft,
   FiArrowRight,
+  FiArrowUpRight,
   FiClock,
   FiCompass,
   FiRefreshCw,
@@ -90,6 +91,7 @@ function StackedPackageCard({
   total,
   isCompact,
   prefersReduced,
+  swipeOutDir = 0,
   onSwipeNext,
   onSwipePrev,
 }) {
@@ -100,26 +102,45 @@ function StackedPackageCard({
   const dragRotate = useTransform(dragX, [-220, 0, 220], [-8, 0, 8]);
 
   const isActive = offset === 0;
+  const isSwipingOut = isActive && swipeOutDir !== 0;
   const imageUrl = item.image?.url;
   const { formattedPrice, carCount } = getPackageMeta(item);
   const stackPose = getStackTransform(offset, total, isCompact, prefersReduced);
+
+  const animatePose = isSwipingOut
+    ? {
+        x: swipeOutDir * (isCompact ? 185 : 270),
+        y: -10,
+        scale: 0.96,
+        rotateY: 0,
+        rotateZ: swipeOutDir * 8,
+        opacity: 0,
+      }
+    : {
+        x: stackPose.x,
+        y: stackPose.y,
+        scale: stackPose.scale,
+        rotateY: stackPose.rotateY,
+        rotateZ: 0,
+        opacity: stackPose.opacity,
+      };
 
   return (
     <motion.article
       style={{
         x: dragX,
-        zIndex: stackPose.zIndex,
+        zIndex: isSwipingOut ? total + 6 : stackPose.zIndex,
         transformPerspective: 1200,
       }}
       initial={false}
-      animate={{
-        x: stackPose.x,
-        y: stackPose.y,
-        scale: stackPose.scale,
-        rotateY: stackPose.rotateY,
-        opacity: stackPose.opacity,
-      }}
-      transition={prefersReduced ? { duration: 0 } : STACK_SPRING}
+      animate={animatePose}
+      transition={
+        prefersReduced
+          ? { duration: 0 }
+          : isSwipingOut
+            ? { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+            : STACK_SPRING
+      }
       drag={isActive && total > 1 && !prefersReduced ? "x" : false}
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.42}
@@ -132,9 +153,9 @@ function StackedPackageCard({
         const swipedRight = info.offset.x > 60 || info.velocity.x > 400;
 
         if (swipedLeft) {
-          onSwipeNext();
+          onSwipeNext(true);
         } else if (swipedRight) {
-          onSwipePrev();
+          onSwipePrev(true);
         }
 
         window.setTimeout(() => {
@@ -257,39 +278,94 @@ export default function PackagesSection({ dark = true }) {
 
   const prefersReduced = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [swipeOutDir, setSwipeOutDir] = useState(0);
   const [isCompact, setIsCompact] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 640 : false
   );
   const lastStepTimeRef = useRef(0);
+  const swipeTimerRef = useRef(null);
+  const isHoveredRef = useRef(false);
+  const isFocusedRef = useRef(false);
 
   useEffect(() => {
     const handleResize = () => {
       setIsCompact(window.innerWidth < 640);
     };
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (swipeTimerRef.current) {
+        window.clearTimeout(swipeTimerRef.current);
+      }
+    };
   }, []);
 
   const total = packages.length;
   const safeActiveIndex = total > 0 && activeIndex < total ? activeIndex : 0;
 
   const stepCarousel = useCallback(
-    (delta) => {
+    (delta, immediate = false) => {
       if (total <= 1) return;
       const now = performance.now();
-      if (now - lastStepTimeRef.current < 180) return;
+      if (now - lastStepTimeRef.current < 320) return;
       lastStepTimeRef.current = now;
 
-      setActiveIndex((prev) => {
-        const base = prev < total ? prev : 0;
-        return (base + delta + total) % total;
-      });
+      if (immediate || prefersReduced) {
+        if (swipeTimerRef.current) {
+          window.clearTimeout(swipeTimerRef.current);
+          swipeTimerRef.current = null;
+        }
+        setSwipeOutDir(0);
+        setActiveIndex((prev) => {
+          const base = prev < total ? prev : 0;
+          return (base + delta + total) % total;
+        });
+        return;
+      }
+
+      if (swipeTimerRef.current) {
+        window.clearTimeout(swipeTimerRef.current);
+      }
+
+      setSwipeOutDir(delta > 0 ? -1 : 1);
+      swipeTimerRef.current = window.setTimeout(() => {
+        swipeTimerRef.current = null;
+        setSwipeOutDir(0);
+        setActiveIndex((prev) => {
+          const base = prev < total ? prev : 0;
+          return (base + delta + total) % total;
+        });
+      }, 280);
     },
-    [total]
+    [total, prefersReduced]
   );
 
-  const goNext = useCallback(() => stepCarousel(1), [stepCarousel]);
-  const goPrev = useCallback(() => stepCarousel(-1), [stepCarousel]);
+  const goNext = useCallback(
+    (immediate = false) => stepCarousel(1, immediate),
+    [stepCarousel]
+  );
+  const goPrev = useCallback(
+    (immediate = false) => stepCarousel(-1, immediate),
+    [stepCarousel]
+  );
+
+  // Automatic card-stack advance with pause on hover, focus, and hidden tab
+  useEffect(() => {
+    if (total <= 1 || prefersReduced) return;
+
+    const timer = window.setInterval(() => {
+      if (
+        document.visibilityState === "hidden" ||
+        isHoveredRef.current ||
+        isFocusedRef.current
+      ) {
+        return;
+      }
+      goNext();
+    }, 4500);
+
+    return () => window.clearInterval(timer);
+  }, [total, prefersReduced, goNext]);
 
   const sectionText = dark ? "text-[#F8F0E5]/70" : "text-[#52627A]";
 
@@ -334,16 +410,17 @@ export default function PackagesSection({ dark = true }) {
 
           <Link
             to="/packages"
-            className={`group flex w-fit items-center gap-2 whitespace-nowrap text-sm font-bold transition ${
+            className={`btn fx-4 group inline-flex h-10 w-fit items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[11px] font-bold tracking-[0.06em] transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] sm:text-xs ${
               dark
-                ? "text-[#F8F0E5] hover:text-[#80AFFF]"
-                : "text-[#082052] hover:text-[#2868C7]"
+                ? "border-white/20 [--btn-bg:rgba(255,255,255,0.1)] [--btn-ink:#F8F0E5] [--btn-fill:#80AFFF] [--btn-hover-ink:#082052]"
+                : "border-[#082052] [--btn-bg:#082052] [--btn-ink:#F8F0E5] [--btn-fill:#164DA0] [--btn-hover-ink:#F8F0E5]"
             }`}
           >
-            VIEW ALL PACKAGES
-            <FiArrowRight
-              size={17}
-              className="shrink-0 transition-transform group-hover:translate-x-1"
+            <span>VIEW ALL PACKAGES</span>
+            <FiArrowUpRight
+              size={14}
+              aria-hidden="true"
+              className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
             />
           </Link>
         </div>
@@ -418,6 +495,20 @@ export default function PackagesSection({ dark = true }) {
             aria-roledescription="carousel"
             aria-label="Tour packages"
             tabIndex={0}
+            onMouseEnter={() => {
+              isHoveredRef.current = true;
+            }}
+            onMouseLeave={() => {
+              isHoveredRef.current = false;
+            }}
+            onFocus={() => {
+              isFocusedRef.current = true;
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                isFocusedRef.current = false;
+              }
+            }}
             onKeyDown={(event) => {
               if (event.key === "ArrowRight") {
                 event.preventDefault();
@@ -445,6 +536,7 @@ export default function PackagesSection({ dark = true }) {
                       total={total}
                       isCompact={isCompact}
                       prefersReduced={Boolean(prefersReduced)}
+                      swipeOutDir={offset === 0 ? swipeOutDir : 0}
                       onSwipeNext={goNext}
                       onSwipePrev={goPrev}
                     />
@@ -458,7 +550,7 @@ export default function PackagesSection({ dark = true }) {
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={goPrev}
+                      onClick={() => goPrev(false)}
                       aria-label="Previous tour package"
                       className={`grid h-11 w-11 place-items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] ${navButtonClass}`}
                     >
@@ -467,7 +559,7 @@ export default function PackagesSection({ dark = true }) {
 
                     <button
                       type="button"
-                      onClick={goNext}
+                      onClick={() => goNext(false)}
                       aria-label="Next tour package"
                       className={`grid h-11 w-11 place-items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] ${navButtonClass}`}
                     >
@@ -506,6 +598,14 @@ export default function PackagesSection({ dark = true }) {
                     {String(total).padStart(2, "0")}
                   </span>
                 </div>
+              )}
+
+              {total > 1 && (
+                <p
+                  className={`mt-3 text-center text-[10px] font-semibold tracking-[0.18em] ${sectionText}`}
+                >
+                  SWIPE OR DRAG CARD
+                </p>
               )}
             </div>
           </div>

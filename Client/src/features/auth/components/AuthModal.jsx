@@ -13,6 +13,7 @@ import {
 } from "../../../services/auth.service";
 import useCooldown from "../hooks/useCooldown";
 import AuthAlert from "./AuthAlert";
+import AuthModeToggle from "./AuthModeToggle";
 import OtpInput from "./OtpInput";
 import PasswordField from "./PasswordField";
 import {
@@ -333,9 +334,16 @@ function AuthModalContent({ initialMode, onClose }) {
           />
         </button>
 
-        <div className="mb-5 pr-10">
+        <div className="mb-4 pr-10">
           <BrandLogo className="text-xs tracking-[0.26em] text-[var(--nex-text)] dark:text-[#F5F0E7]" />
-          <h2 id="auth-modal-title" className="mt-1.5 text-2xl font-bold text-[var(--nex-text)]">
+        </div>
+
+        {!otpStep && (
+          <AuthModeToggle mode={mode} onChange={switchMode} className="mb-5" />
+        )}
+
+        <div className="mb-5">
+          <h2 id="auth-modal-title" className="text-2xl font-bold text-[var(--nex-text)]">
             {otpStep
               ? "Verify your email"
               : mode === "login"
@@ -402,8 +410,13 @@ function AuthModalContent({ initialMode, onClose }) {
               </span>
             </button>
           </form>
-        ) : mode === "login" ? (
-          <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
+        ) : (
+          <div
+            key={mode}
+            className="animate-[fadeSlideIn_240ms_ease-out] motion-reduce:animate-none"
+          >
+            {mode === "login" ? (
+              <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
             <div>
               <label htmlFor="modal-identifier" className={authLabelClass}>
                 Email or phone number
@@ -464,20 +477,9 @@ function AuthModalContent({ initialMode, onClose }) {
               {submitting && <Loader size="small" label="" />}
               <span>{submitting ? "SIGNING IN..." : "SIGN IN"}</span>
             </button>
-
-            <p className="pt-1 text-center text-xs text-[var(--nex-text-muted)]">
-              Don&apos;t have an account?{" "}
-              <button
-                type="button"
-                onClick={() => switchMode("register")}
-                className={authLinkClass}
-              >
-                Sign Up
-              </button>
-            </p>
           </form>
-        ) : (
-          <form onSubmit={handleRegisterSubmit} noValidate className="space-y-3.5">
+            ) : (
+              <form onSubmit={handleRegisterSubmit} noValidate className="space-y-3.5">
             <div>
               <label htmlFor="modal-name" className={authLabelClass}>
                 Full name
@@ -593,20 +595,11 @@ function AuthModalContent({ initialMode, onClose }) {
               className={`${authPrimaryButtonClass} gap-2`}
             >
               {submitting && <Loader size="small" label="" />}
-              <span>{submitting ? "CREATING ACCOUNT..." : "SIGN UP"}</span>
+              <span>{submitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}</span>
             </button>
-
-            <p className="pt-1 text-center text-xs text-[var(--nex-text-muted)]">
-              Already have an account?{" "}
-              <button
-                type="button"
-                onClick={() => switchMode("login")}
-                className={authLinkClass}
-              >
-                Sign In
-              </button>
-            </p>
           </form>
+            )}
+          </div>
         )}
 
         <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-[var(--nex-border)] pt-3 text-[11px] text-[var(--nex-text-muted)]">

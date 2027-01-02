@@ -16,18 +16,10 @@ import {
   FiUser,
   FiX,
 } from "react-icons/fi";
-import {
-  LuCalendarCheck,
-  LuCarFront,
-  LuHouse,
-  LuPackage,
-  LuUserRound,
-} from "react-icons/lu";
 
 import useAuth from "../../../hooks/useAuth";
 import notify from "../../../lib/notify";
-import AuthModal from "../../auth/components/AuthModal";
-import AdminBottomNav from "../../admin/components/AdminBottomNav";
+import MobileBottomNav from "../../../components/MobileBottomNav";
 
 const links = [
   { name: "Home", href: "/" },
@@ -37,8 +29,12 @@ const links = [
   { name: "About", href: "/#about" },
 ];
 
-const authButtonClass =
-  "group inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#082052]/12 bg-[#F5F0E7] px-4 text-xs font-bold tracking-[0.02em] text-[#082052] transition-all duration-200 hover:scale-[1.02] hover:bg-[#EFE7DA] active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]";
+const getAuthButtonClass = (dark, paddingClass = "px-4 gap-2") =>
+  `group inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full border text-xs font-bold tracking-[0.02em] transition-all duration-200 hover:scale-[1.02] active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] ${paddingClass} ${
+    dark
+      ? "border-[#082052]/12 bg-[#F5F0E7] text-[#082052] hover:bg-[#EFE7DA]"
+      : "border-[#082052] bg-[#082052] text-[#F8F0E5] hover:bg-[#102E66]"
+  }`;
 
 function getFirstName(user) {
   const fullName = (user?.name || "").trim();
@@ -140,7 +136,6 @@ export default function Navbar({ dark = true, setDark, revealReady = true }) {
   const [menuRendered, setMenuRendered] = useState(false);
   const [visible, setVisible] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const location = useLocation();
@@ -543,7 +538,11 @@ export default function Navbar({ dark = true, setDark, revealReady = true }) {
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-50 mx-auto max-w-[1450px] bg-transparent px-0 pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-out lg:top-4 lg:px-10 lg:pt-0 ${
+      className={`sticky top-0 z-50 w-full border-b pt-[env(safe-area-inset-top)] backdrop-blur-md transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out ${
+        dark
+          ? "border-white/10 bg-[#07152D]/95 shadow-[0_8px_28px_rgba(3,10,24,0.32)]"
+          : "border-[#082052]/10 bg-[#FAF7F2]/95 shadow-[0_6px_24px_rgba(8,32,82,0.06)]"
+      } ${
         visible || menuOpen || profileOpen
           ? "translate-y-0"
           : "-translate-y-[120%]"
@@ -551,11 +550,7 @@ export default function Navbar({ dark = true, setDark, revealReady = true }) {
     >
       <nav
         aria-label="Primary navigation"
-        className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 backdrop-blur-md transition-colors duration-300 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:border-0 lg:bg-transparent lg:px-0 lg:py-1.5 lg:backdrop-blur-none ${
-          dark
-            ? "border-white/10 bg-[#07152D]/95"
-            : "border-[#082052]/12 bg-[#F8F0E5]/95"
-        }`}
+        className="mx-auto flex w-full max-w-[1450px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:px-10 lg:py-3"
       >
         {/* Brand Wordmark (Lastica, left) */}
         <Link
@@ -674,22 +669,26 @@ export default function Navbar({ dark = true, setDark, revealReady = true }) {
               )}
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => {
-                closeMenus();
-                setAuthModalMode("login");
-              }}
-              className={authButtonClass}
+            <Link
+              to="/login"
+              state={{ from: location }}
+              onClick={closeMenus}
+              className={getAuthButtonClass(dark)}
             >
-              <FiUser size={14} className="shrink-0 text-[#082052]/85" aria-hidden="true" />
+              <FiUser
+                size={14}
+                className={`shrink-0 ${dark ? "text-[#082052]/85" : "text-[#F8F0E5]/90"}`}
+                aria-hidden="true"
+              />
               <span>Sign In / Sign Up</span>
               <FiArrowUpRight
                 size={14}
-                className="shrink-0 text-[#082052]/75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                className={`shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+                  dark ? "text-[#082052]/75" : "text-[#F8F0E5]/80"
+                }`}
                 aria-hidden="true"
               />
-            </button>
+            </Link>
           )}
         </div>
 
@@ -736,22 +735,26 @@ export default function Navbar({ dark = true, setDark, revealReady = true }) {
                 />
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenus();
-                  setAuthModalMode("login");
-                }}
-                className="group inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#082052]/12 bg-[#F5F0E7] px-3 text-xs font-bold tracking-[0.02em] text-[#082052] transition-all duration-200 hover:bg-[#EFE7DA] active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF]"
+              <Link
+                to="/login"
+                state={{ from: location }}
+                onClick={closeMenus}
+                className={getAuthButtonClass(dark, "px-3 gap-1.5")}
               >
-                <FiUser size={13} className="shrink-0 text-[#082052]/85" aria-hidden="true" />
+                <FiUser
+                  size={13}
+                  className={`shrink-0 ${dark ? "text-[#082052]/85" : "text-[#F8F0E5]/90"}`}
+                  aria-hidden="true"
+                />
                 <span>Sign In</span>
                 <FiArrowUpRight
                   size={13}
-                  className="shrink-0 text-[#082052]/75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  className={`shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+                    dark ? "text-[#082052]/75" : "text-[#F8F0E5]/80"
+                  }`}
                   aria-hidden="true"
                 />
-              </button>
+              </Link>
             ))}
           <button
             type="button"
@@ -1035,17 +1038,11 @@ export default function Navbar({ dark = true, setDark, revealReady = true }) {
                   </div>
                 ) : (
                   <div className="js-sm-footer">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeMenus();
-                        setAuthModalMode("login");
-                      }}
-                      className={
-                        dark
-                          ? `${authButtonClass} w-full`
-                          : "group inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#082052] bg-[#082052] px-4 text-xs font-bold tracking-[0.02em] text-[#F8F0E5] transition-all duration-200 hover:bg-[#164DA0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#082052]"
-                      }
+                    <Link
+                      to="/login"
+                      state={{ from: location }}
+                      onClick={closeMenus}
+                      className={`${getAuthButtonClass(dark)} w-full`}
                     >
                       <FiUser
                         size={14}
@@ -1062,7 +1059,7 @@ export default function Navbar({ dark = true, setDark, revealReady = true }) {
                         }`}
                         aria-hidden="true"
                       />
-                    </button>
+                    </Link>
                   </div>
                 )}
               </div>
@@ -1071,99 +1068,8 @@ export default function Navbar({ dark = true, setDark, revealReady = true }) {
           document.body
         )}
 
-      <AuthModal
-        isOpen={Boolean(authModalMode)}
-        initialMode={authModalMode || "login"}
-        onClose={() => setAuthModalMode(null)}
-      />
-
-      {/* Mobile-only Fixed Bottom Navigation (Admin vs Customer) */}
-      {isAuthenticated && user?.role === "admin" ? (
-        <AdminBottomNav dark={dark} onNavigate={closeMenus} />
-      ) : (
-        createPortal(
-          <nav
-            aria-label="Mobile bottom navigation"
-            className={`fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-lg transition-colors duration-300 md:hidden ${
-              dark
-                ? "border-white/10 bg-[#07152D]/95 text-[#F5F0E7]"
-                : "border-[#082052]/12 bg-[#F8F0E5]/95 text-[#082052]"
-            }`}
-          >
-            <div
-              className={`mx-auto grid max-w-md gap-0.5 px-1.5 py-1.5 ${
-                isAuthenticated ? "grid-cols-5" : "grid-cols-4"
-              }`}
-            >
-              {[
-                {
-                  label: "Home",
-                  to: "/",
-                  icon: LuHouse,
-                  active: pathname === "/" && (!hash || hash === "#home"),
-                },
-                {
-                  label: "Fleet",
-                  to: "/#fleet",
-                  icon: LuCarFront,
-                  active:
-                    (pathname === "/" && hash === "#fleet") ||
-                    pathname.startsWith("/cars"),
-                },
-                ...(isAuthenticated
-                  ? [
-                      {
-                        label: "Packages",
-                        to: "/packages",
-                        icon: LuPackage,
-                        active:
-                          (pathname === "/" && hash === "#packages") ||
-                          pathname.startsWith("/packages"),
-                      },
-                    ]
-                  : []),
-                {
-                  label: "Bookings",
-                  to: "/my-bookings",
-                  icon: LuCalendarCheck,
-                  active:
-                    pathname.startsWith("/my-bookings") ||
-                    pathname.startsWith("/booking"),
-                },
-                {
-                  label: "Profile",
-                  to: "/profile",
-                  icon: LuUserRound,
-                  active: pathname.startsWith("/profile"),
-                },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.label}
-                    to={item.to}
-                    onClick={closeMenus}
-                    aria-current={item.active ? "page" : undefined}
-                    className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] sm:px-2 sm:text-[11px] ${
-                      item.active
-                        ? dark
-                          ? "bg-[#80AFFF]/16 text-[#80AFFF]"
-                          : "bg-[#80AFFF]/25 text-[#082052]"
-                        : dark
-                          ? "text-[#F5F0E7]/70 hover:bg-white/[0.05] hover:text-[#F5F0E7]"
-                          : "text-[#082052]/65 hover:bg-[#082052]/[0.05] hover:text-[#082052]"
-                    }`}
-                  >
-                    <Icon size={19} className="shrink-0" aria-hidden="true" />
-                    <span className="leading-none">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>,
-          document.body
-        )
-      )}
+      {/* Mobile-only Fixed Bottom Navigation */}
+      <MobileBottomNav dark={dark} onNavigate={closeMenus} />
     </header>
   );
 }

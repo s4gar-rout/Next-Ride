@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import {
   FiAlertCircle,
   FiArrowLeft,
@@ -10,6 +10,7 @@ import {
 } from "react-icons/fi";
 import { getDestinationBySlug } from "../../../services/destination.service";
 import formatINR from "../../../lib/formatCurrency";
+import LocalPackagesCarousel from "../../packages/components/LocalPackagesCarousel";
 
 function getStartingPrice(pkg) {
   const prices = (pkg.availableCars || [])
@@ -164,6 +165,16 @@ export default function DestinationDetails() {
       ? ""
       : fetchState.error;
 
+  const directBookingPath = localPackages[0]
+    ? `/booking/local-package/${localPackages[0]._id}`
+    : tourPackages[0]
+      ? `/booking/tour-package/${tourPackages[0]._id}`
+      : "";
+
+  if (!loading && !error && directBookingPath) {
+    return <Navigate to={directBookingPath} replace />;
+  }
+
   return (
     <main className="min-h-screen bg-transparent px-5 pb-12 pt-5 text-[var(--nex-text)] sm:px-8 sm:pb-16 sm:pt-8 lg:px-12 lg:pt-10">
       <div className="mx-auto max-w-6xl">
@@ -284,29 +295,23 @@ export default function DestinationDetails() {
             </section>
 
             {/* Local Packages for this destination */}
-            <section>
-              <div className="mb-5 flex items-baseline justify-between gap-4">
-                <h2 className="text-xl font-extrabold sm:text-2xl">
-                  Local Packages
-                </h2>
-                <span className="text-xs font-semibold text-[var(--nex-text-muted)]">
-                  {localPackages.length}{" "}
-                  {localPackages.length === 1 ? "package" : "packages"}
-                </span>
-              </div>
-
-              {localPackages.length === 0 ? (
+            {localPackages.length === 0 ? (
+              <section>
+                <div className="mb-5 flex items-baseline justify-between gap-4">
+                  <h2 className="text-xl font-extrabold sm:text-2xl">
+                    Local Packages
+                  </h2>
+                  <span className="text-xs font-semibold text-[var(--nex-text-muted)]">
+                    0 packages
+                  </span>
+                </div>
                 <div className="rounded-2xl border border-[var(--nex-border)] bg-[var(--nex-surface)] p-5 text-sm text-[var(--nex-text-muted)]">
                   No local packages are currently configured for {destination.name}.
                 </div>
-              ) : (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {localPackages.map((pkg) => (
-                    <PackageDiscoveryCard key={pkg._id} pkg={pkg} type="local" />
-                  ))}
-                </div>
-              )}
-            </section>
+              </section>
+            ) : (
+              <LocalPackagesCarousel packages={localPackages} />
+            )}
 
             {/* Tour Packages for this destination */}
             <section>

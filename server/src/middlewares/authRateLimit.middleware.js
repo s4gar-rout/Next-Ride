@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { configs } from '../config/env.js';
 import redisClient from '../config/redis.js';
 import { logger } from '../utils/logger.js';
 
@@ -43,6 +44,10 @@ export const authRateLimit = ({
     identityField
 }) => {
     return async (req, res, next) => {
+        if (configs.NODE_ENV !== 'production') {
+            return next();
+        }
+
         try {
             const ipAddress =
                 req.ip ||

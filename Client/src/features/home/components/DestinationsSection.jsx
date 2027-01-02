@@ -112,6 +112,8 @@ export default function DestinationsSection() {
   const exitTweenRef = useRef(null);
   const enterTlRef = useRef(null);
   const hasMountedRef = useRef(false);
+  const isHoveredRef = useRef(false);
+  const isFocusedRef = useRef(false);
 
   const dragRef = useRef({
     startX: 0,
@@ -246,6 +248,26 @@ export default function DestinationsSection() {
     () => changeDestination(safeActiveIndex - 1, -1),
     [changeDestination, safeActiveIndex]
   );
+
+  // Automatic carousel advance with pause on hover, focus, drag/touch, and hidden tab
+  useEffect(() => {
+    if (total <= 1 || prefersReduced) return;
+
+    const timer = window.setInterval(() => {
+      if (
+        document.visibilityState === "hidden" ||
+        isHoveredRef.current ||
+        isFocusedRef.current ||
+        dragRef.current.isDragging ||
+        touchSwipeRef.current.tracking
+      ) {
+        return;
+      }
+      nextSlide();
+    }, 4500);
+
+    return () => window.clearInterval(timer);
+  }, [total, prefersReduced, nextSlide]);
 
   // GSAP entrance timeline synchronized with activeDestination state changes
   useLayoutEffect(() => {
@@ -649,13 +671,42 @@ export default function DestinationsSection() {
             </h2>
           </div>
 
-          <p className="max-w-sm text-[13px] font-medium leading-5 text-[#082052]/70 md:text-sm md:leading-6">
-            Discover beautiful destinations and make every journey a memorable
-            experience.
-          </p>
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+            <p className="max-w-sm text-[13px] font-medium leading-5 text-[#082052]/70 sm:text-right md:text-sm md:leading-6">
+              Discover beautiful destinations and make every journey a memorable
+              experience.
+            </p>
+            <Link
+              to="/destinations"
+              className="btn fx-4 group inline-flex h-10 w-fit items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#082052] px-4 text-[11px] font-bold tracking-[0.06em] transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] [--btn-bg:#082052] [--btn-ink:#F8F0E5] [--btn-fill:#164DA0] [--btn-hover-ink:#F8F0E5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] sm:text-xs"
+            >
+              <span>VIEW ALL DESTINATIONS</span>
+              <FiArrowUpRight
+                size={14}
+                aria-hidden="true"
+                className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              />
+            </Link>
+          </div>
         </div>
 
-        <div ref={showcaseRef}>
+        <div
+          ref={showcaseRef}
+          onMouseEnter={() => {
+            isHoveredRef.current = true;
+          }}
+          onMouseLeave={() => {
+            isHoveredRef.current = false;
+          }}
+          onFocus={() => {
+            isFocusedRef.current = true;
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              isFocusedRef.current = false;
+            }
+          }}
+        >
           {/* Mobile-only Single-Card Swipeable Showcase (< 768px) */}
           <div className="md:hidden">
             <div
@@ -731,7 +782,10 @@ export default function DestinationsSection() {
                   </div>
 
                   <Link
-                    to={`/destinations/${activeDestination.slug}`}
+                    to={
+                      activeDestination.primaryBookingPath ||
+                      `/destinations/${activeDestination.slug}`
+                    }
                     className="btn fx-4 mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#F8F0E5] px-5 py-3 text-xs font-bold tracking-wider text-[#082052]"
                   >
                     EXPLORE DESTINATION
@@ -779,6 +833,18 @@ export default function DestinationsSection() {
                 <span className="shrink-0 text-[11px] font-bold tracking-widest text-white/85">
                   {currentNumber}
                 </span>
+
+                <Link
+                  to="/packages"
+                  className="group hidden shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-bold tracking-[0.06em] text-[#F8F0E5] backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#80AFFF] hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] sm:inline-flex"
+                >
+                  <span>EXPLORE ALL PACKAGES</span>
+                  <FiArrowUpRight
+                    size={14}
+                    aria-hidden="true"
+                    className="shrink-0 text-[#80AFFF] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  />
+                </Link>
               </div>
             </div>
           </div>
@@ -880,7 +946,10 @@ export default function DestinationsSection() {
                   {/* Explore destination */}
                   <div ref={ctaRef} className="mt-7 inline-block">
                     <Link
-                      to={`/destinations/${activeDestination.slug}`}
+                      to={
+                        activeDestination.primaryBookingPath ||
+                        `/destinations/${activeDestination.slug}`
+                      }
                       className="btn fx-4 inline-flex min-h-12 items-center gap-3 rounded-lg bg-[#F8F0E5] px-6 py-3.5 text-xs font-bold tracking-wider text-[#082052]"
                     >
                       EXPLORE DESTINATION
@@ -972,6 +1041,18 @@ export default function DestinationsSection() {
                 <span className="shrink-0 text-[11px] font-bold tracking-widest text-white/85">
                   {currentNumber}
                 </span>
+
+                <Link
+                  to="/packages"
+                  className="group hidden shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-bold tracking-[0.06em] text-[#F8F0E5] backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#80AFFF] hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80AFFF] sm:inline-flex"
+                >
+                  <span>EXPLORE ALL PACKAGES</span>
+                  <FiArrowUpRight
+                    size={14}
+                    aria-hidden="true"
+                    className="shrink-0 text-[#80AFFF] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  />
+                </Link>
               </div>
             </div>
           </div>

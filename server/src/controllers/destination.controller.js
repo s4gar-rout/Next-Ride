@@ -167,6 +167,12 @@ const buildDestinationsCatalog = async () => {
 
     return Array.from(destinationMap.values()).map((dest) => {
         const allPackages = [...dest.tourPackages, ...dest.localPackages];
+        const primaryBookingPath = dest.localPackages[0]
+            ? `/booking/local-package/${dest.localPackages[0]._id}`
+            : dest.tourPackages[0]
+              ? `/booking/tour-package/${dest.tourPackages[0]._id}`
+              : null;
+
         return {
             _id: dest._id,
             slug: dest.slug,
@@ -176,6 +182,7 @@ const buildDestinationsCatalog = async () => {
             description: dest.description,
             image: dest.image,
             highlights: dest.highlights,
+            primaryBookingPath,
             startingPrice: getStartingPrice(allPackages),
             localStartingPrice: getStartingPrice(dest.localPackages),
             tourPackageCount: dest.tourPackages.length,
